@@ -8,6 +8,8 @@
 export { DiscordMessageBuilder } from "./DiscordMessageBuilder";
 export type { DiscordMessageBuilderProps } from "./DiscordMessageBuilder";
 export { DiscordPreview, MessageComponents } from "./DiscordPreview";
+// Names for <@id>, <@&id> and <#id>, for a host that previews a message outside the builder
+export { useMentionNames, mentionedUserIds } from "./mentions";
 // Discord-flavoured markdown as the preview draws it, for hosts that show
 // message text elsewhere (a channel view, a report)
 export { Markdown, previewVars, variablesToMap, type Mentions, type PreviewVars } from "./markdown";
@@ -26,7 +28,7 @@ export {
   substituteVariables,
   type PlaceholderSyntax,
 } from "./syntax";
-export type { BuilderIntegrations, ChannelLite, UserLite, EmojiLite, MediaAsset, MediaLibrary, SavedButtonAction } from "./context";
+export type { BuilderIntegrations, ChannelLite, UserLite, RoleLite, EmojiLite, MediaAsset, MediaLibrary, SavedButtonAction } from "./context";
 
 export { serialize, serializeJson, validate, countEmbedChars, isEmptyEmbed } from "./serialize";
 export type { SerializedMessage, ValidationIssue } from "./serialize";

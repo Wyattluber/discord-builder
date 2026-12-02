@@ -73,6 +73,11 @@ interface UserLite {
     name: string;
     avatar?: string | null;
 }
+interface RoleLite {
+    id: string;
+    name: string;
+    color?: string | null;
+}
 interface EmojiLite {
     name: string;
     id: string;
@@ -97,8 +102,19 @@ interface SavedButtonAction {
     action: ButtonActionData;
 }
 interface BuilderIntegrations {
+    /** Channels a button may post to. */
     channels?: ChannelLite[];
+    /**
+     * Every channel a message may name (<#id>), for the # suggestions, the
+     * channel picker and the preview. `channels` when left out, which may hold
+     * only the channels the bot can post in.
+     */
+    mentionChannels?: ChannelLite[];
+    /** The server's roles, for the @ suggestions and the preview. */
+    roles?: RoleLite[];
     searchUsers?: (query: string) => Promise<UserLite[]>;
+    /** Names for user ids a message already mentions, so the preview shows them instead of "@user". */
+    resolveUsers?: (ids: string[]) => Promise<UserLite[]>;
     emojis?: EmojiLite[];
     media?: MediaLibrary;
     /**
@@ -208,4 +224,13 @@ declare function DiscordPreview({ model, variables, mentions, botName, botAvatar
     className?: string;
 }): react.JSX.Element;
 
-export { type ActionEditorProps, BuilderContext, type BuilderIntegrations, Button, ButtonActionData, type ChannelLite, DiscordActionEditor, DiscordMessageBuilder, type DiscordMessageBuilderProps, DiscordPreview, EmojiGrid, type EmojiLite, Input, Markdown, type MediaAsset, type MediaLibrary, type Mentions, MessageComponents, MessageFormat, MessageModel, Modal, type ModalProps, PlaceholderSyntax, Popover, type PreviewVars, type SavedButtonAction, Skeleton, Switch, SyntaxContext, TemplateVariable, Textarea, type UploadFileFn, type UploadImageFn, type UserLite, previewVars, variablesToMap };
+/** The user ids a message mentions, each once. */
+declare function mentionedUserIds(model: MessageModel): string[];
+declare function useMentionNames({ model, channels, roles, resolveUsers }: {
+    model: MessageModel;
+    channels?: ChannelLite[];
+    roles?: RoleLite[];
+    resolveUsers?: (ids: string[]) => Promise<UserLite[]>;
+}): Mentions;
+
+export { type ActionEditorProps, BuilderContext, type BuilderIntegrations, Button, ButtonActionData, type ChannelLite, DiscordActionEditor, DiscordMessageBuilder, type DiscordMessageBuilderProps, DiscordPreview, EmojiGrid, type EmojiLite, Input, Markdown, type MediaAsset, type MediaLibrary, type Mentions, MessageComponents, MessageFormat, MessageModel, Modal, type ModalProps, PlaceholderSyntax, Popover, type PreviewVars, type RoleLite, type SavedButtonAction, Skeleton, Switch, SyntaxContext, TemplateVariable, Textarea, type UploadFileFn, type UploadImageFn, type UserLite, mentionedUserIds, previewVars, useMentionNames, variablesToMap };

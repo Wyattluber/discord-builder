@@ -18,6 +18,7 @@ import { VariablePalette } from "./VariablePalette";
 import { BlockCard, type DragProps, type MoveProps } from "./BlockCard";
 import { AddComponentBar, AddComponentCards, BLOCK_ICONS } from "./AddComponent";
 import { DiscordPreview } from "./DiscordPreview";
+import { MentionNamesContext, useMentionNames } from "./mentions";
 import { EmbedEditor } from "./EmbedEditor";
 import { reorderList, useDragReorder, type DropPos } from "./reorder";
 import { useIsCompact, useVisibleHeight } from "./useCompact";
@@ -155,11 +156,13 @@ export function DiscordMessageBuilder({ value: incoming, onChange, formats = DEF
     ),
     [variables, sampleOverrides],
   );
-  // Resolve channel mentions (<#id>) to names in the preview.
-  const previewMentions = useMemo(
-    () => ({ channels: Object.fromEntries((integrations?.channels ?? []).map((c) => [c.id, c.name])) }),
-    [integrations?.channels],
-  );
+  // Mentions by name, in the preview and in the text boxes
+  const previewMentions = useMentionNames({
+    model: value,
+    channels: integrations?.mentionChannels ?? integrations?.channels,
+    roles: integrations?.roles,
+    resolveUsers: integrations?.resolveUsers,
+  });
 
   const set = (components: RootNode[]) => onChange({ components });
   const toggle = (id: string) =>
@@ -314,6 +317,7 @@ export function DiscordMessageBuilder({ value: incoming, onChange, formats = DEF
     <BuilderContext.Provider value={integrations ?? {}}>
     <SyntaxContext.Provider value={syntax}>
     <PaletteContext.Provider value={paletteApi}>
+    <MentionNamesContext.Provider value={previewMentions}>
     <div className={className}>
       {compact && (
         <div className="mb-3 flex rounded-lg border border-border/60 bg-card p-1 text-sm">
@@ -414,6 +418,7 @@ export function DiscordMessageBuilder({ value: incoming, onChange, formats = DEF
       </div>
       </div>
     </div>
+    </MentionNamesContext.Provider>
     </PaletteContext.Provider>
     </SyntaxContext.Provider>
     </BuilderContext.Provider>

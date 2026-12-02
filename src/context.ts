@@ -11,6 +11,7 @@ import { PERCENT_PLACEHOLDERS, type PlaceholderSyntax } from "./syntax";
 
 export interface ChannelLite { id: string; name: string }
 export interface UserLite { id: string; name: string; avatar?: string | null }
+export interface RoleLite { id: string; name: string; color?: string | null }
 export interface EmojiLite { name: string; id: string; animated: boolean }
 export interface MediaAsset { id: string; name: string | null; type: string | null; size: number; url: string; created_at: string }
 export interface MediaLibrary {
@@ -26,8 +27,19 @@ export interface SavedButtonAction {
 }
 
 export interface BuilderIntegrations {
+  /** Channels a button may post to. */
   channels?: ChannelLite[];
+  /**
+   * Every channel a message may name (<#id>), for the # suggestions, the
+   * channel picker and the preview. `channels` when left out, which may hold
+   * only the channels the bot can post in.
+   */
+  mentionChannels?: ChannelLite[];
+  /** The server's roles, for the @ suggestions and the preview. */
+  roles?: RoleLite[];
   searchUsers?: (query: string) => Promise<UserLite[]>;
+  /** Names for user ids a message already mentions, so the preview shows them instead of "@user". */
+  resolveUsers?: (ids: string[]) => Promise<UserLite[]>;
   emojis?: EmojiLite[];
   media?: MediaLibrary;
   /**

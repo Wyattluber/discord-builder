@@ -40,7 +40,7 @@ import {
 } from "./chunk-CMSDHKDR.js";
 
 // src/DiscordMessageBuilder.tsx
-import { useMemo, useRef as useRef5, useState as useState7 } from "react";
+import { useMemo as useMemo3, useRef as useRef6, useState as useState8 } from "react";
 import { Percent as Percent2 } from "lucide-react";
 
 // src/BlockBody.tsx
@@ -198,21 +198,22 @@ var PaletteContext = createContext({ open: () => {
 var usePalette = () => useContext(PaletteContext);
 
 // src/fields.tsx
-import { useEffect as useEffect4, useRef as useRef3, useState as useState2 } from "react";
+import { useEffect as useEffect5, useMemo as useMemo2, useRef as useRef4, useState as useState3 } from "react";
 import { AtSign, Bold, Hash, Heading, Image as ImageIcon, Italic, List, Loader2 as Loader22, Paperclip, Percent, Smile, Strikethrough, Upload } from "lucide-react";
 
 // src/EmojiTextarea.tsx
 import { forwardRef as forwardRef2, useEffect as useEffect2, useImperativeHandle, useLayoutEffect as useLayoutEffect2, useRef as useRef2 } from "react";
 import { jsx as jsx2, jsxs as jsxs2 } from "react/jsx-runtime";
 var useBrowserLayoutEffect2 = typeof window === "undefined" ? useEffect2 : useLayoutEffect2;
-var TOKEN = /<(a?):(\w{2,32}):(\d{17,20})>/g;
+var TOKEN = /<(a?):(\w{2,32}):(\d{17,20})>|<(@!?|@&|#)(\d{15,25})>/g;
 function splitEmoji(value) {
   const out = [];
   let last = 0;
   for (const m of value.matchAll(TOKEN)) {
     const at = m.index ?? 0;
     if (at > last) out.push({ text: value.slice(last, at) });
-    out.push({ token: m[0], animated: m[1] === "a", name: m[2], id: m[3] });
+    if (m[3]) out.push({ token: m[0], kind: "emoji", animated: m[1] === "a", name: m[2], id: m[3] });
+    else out.push({ token: m[0], kind: m[4] === "#" ? "channel" : m[4] === "@&" ? "role" : "user", id: m[5] });
     last = at + m[0].length;
   }
   if (last < value.length) out.push({ text: value.slice(last) });
@@ -265,10 +266,21 @@ function emojiNode(seg) {
   };
   return img;
 }
-function render(root, value) {
+var FALLBACK = { user: "@user", role: "@role", channel: "#channel" };
+function mentionNode(seg, names) {
+  const name = seg.kind === "channel" ? names?.channels?.[seg.id] : seg.kind === "role" ? names?.roles?.[seg.id] : names?.users?.[seg.id];
+  const chip = document.createElement("span");
+  chip.textContent = name ? `${seg.kind === "channel" ? "#" : "@"}${name}` : FALLBACK[seg.kind];
+  chip.title = seg.token;
+  chip.contentEditable = "false";
+  chip.dataset.token = seg.token;
+  chip.style.cssText = "padding:0 0.15em;border-radius:0.25em;background:rgba(88,101,242,0.3);color:rgb(201,205,251);font-weight:500";
+  return chip;
+}
+function render(root, value, names) {
   const frag = document.createDocumentFragment();
   for (const seg of splitEmoji(value)) {
-    frag.appendChild("text" in seg ? document.createTextNode(seg.text) : emojiNode(seg));
+    frag.appendChild("text" in seg ? document.createTextNode(seg.text) : seg.kind === "emoji" ? emojiNode(seg) : mentionNode(seg, names));
   }
   if (value.endsWith("\n")) {
     const br = document.createElement("br");
@@ -365,8 +377,10 @@ function writeSelection(root, start, end = start) {
   sel.removeAllRanges();
   sel.addRange(r);
 }
-var EmojiTextarea = forwardRef2(function EmojiTextarea2({ value, onChange, rows = 4, max, placeholder, ariaLabel, onKeyDown, onBlur, onCaret, className = "" }, ref) {
+var EmojiTextarea = forwardRef2(function EmojiTextarea2({ value, onChange, rows = 4, max, placeholder, ariaLabel, onKeyDown, onBlur, onCaret, mentions, className = "" }, ref) {
   const root = useRef2(null);
+  const names = useRef2(mentions);
+  names.current = mentions;
   const lastSel = useRef2({ start: value.length, end: value.length });
   const pending = useRef2(null);
   const composing = useRef2(false);
@@ -386,7 +400,7 @@ var EmojiTextarea = forwardRef2(function EmojiTextarea2({ value, onChange, rows 
     if (!el || composing.current) return;
     const sel = pending.current ?? (focused() ? readSelection(el) : null);
     const redraw = !isCanonical(el, v);
-    if (redraw) render(el, v);
+    if (redraw) render(el, v, names.current);
     if ((redraw || pending.current) && sel && focused()) {
       const s = Math.min(sel.start, v.length), e = Math.min(sel.end, v.length);
       writeSelection(el, s, e);
@@ -397,6 +411,13 @@ var EmojiTextarea = forwardRef2(function EmojiTextarea2({ value, onChange, rows 
   useBrowserLayoutEffect2(() => {
     sync(value);
   }, [value]);
+  useBrowserLayoutEffect2(() => {
+    const el = root.current;
+    if (!el || composing.current || !/<(?:@|#)/.test(valueRef.current)) return;
+    const sel = focused() ? readSelection(el) : null;
+    render(el, valueRef.current, mentions);
+    if (sel) writeSelection(el, sel.start, sel.end);
+  }, [mentions]);
   useEffect2(() => {
     const onSel = () => {
       const el = root.current;
@@ -606,6 +627,41 @@ function MediaPicker({
   ] }) }) });
 }
 
+// src/mentions.ts
+import { createContext as createContext2, useContext as useContext2, useEffect as useEffect4, useMemo, useRef as useRef3, useState as useState2 } from "react";
+var USER_MENTION = /<@!?(\d{15,25})>/g;
+function mentionedUserIds(model) {
+  return [...new Set(Array.from(JSON.stringify(model).matchAll(USER_MENTION), (m) => m[1]))];
+}
+var byId = (list) => Object.fromEntries((list ?? []).map((x) => [x.id, x.name]));
+function useMentionNames({ model, channels, roles, resolveUsers }) {
+  const [users, setUsers] = useState2({});
+  const asked = useRef3(/* @__PURE__ */ new Set());
+  const wanted = useMemo(() => mentionedUserIds(model).join(","), [model]);
+  useEffect4(() => {
+    if (!resolveUsers || !wanted) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      const missing = wanted.split(",").filter((id) => !asked.current.has(id));
+      if (missing.length === 0) return;
+      missing.forEach((id) => asked.current.add(id));
+      resolveUsers(missing).then((found) => {
+        if (active && found.length > 0) setUsers((prev) => ({ ...prev, ...Object.fromEntries(found.map((u) => [u.id, u.name])) }));
+      }).catch(() => {
+      });
+    }, 300);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [wanted, resolveUsers]);
+  const channelNames = useMemo(() => byId(channels), [channels]);
+  const roleNames = useMemo(() => byId(roles), [roles]);
+  return useMemo(() => ({ channels: channelNames, roles: roleNames, users }), [channelNames, roleNames, users]);
+}
+var MentionNamesContext = createContext2(void 0);
+var useMentionNamesContext = () => useContext2(MentionNamesContext);
+
 // src/fields.tsx
 import { Images } from "lucide-react";
 import { Fragment as Fragment2, jsx as jsx4, jsxs as jsxs4 } from "react/jsx-runtime";
@@ -624,9 +680,9 @@ function Popover({
   children,
   align = "end"
 }) {
-  const [open, setOpen] = useState2(false);
-  const ref = useRef3(null);
-  useEffect4(() => {
+  const [open, setOpen] = useState3(false);
+  const ref = useRef4(null);
+  useEffect5(() => {
     if (!open) return;
     const onDoc = (e) => {
       if (ref.current && !ref.current.contains(e.target)) setOpen(false);
@@ -667,11 +723,11 @@ function isImageVariable(name) {
 function EmojiGrid({ onPick }) {
   const { emojis } = useBuilderIntegrations();
   const server = emojis ?? [];
-  const [tab, setTab] = useState2("standard");
-  const [q, setQ] = useState2("");
+  const [tab, setTab] = useState3("standard");
+  const [q, setQ] = useState3("");
   const query = q.trim().toLowerCase();
-  const [search, setSearch] = useState2(() => emojiSearch);
-  useEffect4(() => {
+  const [search, setSearch] = useState3(() => emojiSearch);
+  useEffect5(() => {
     if (search) return;
     let active = true;
     loadEmojiSearch().then((fn) => {
@@ -713,10 +769,49 @@ function EmojiGrid({ onPick }) {
     }, className: "h-6 w-6 object-contain" }) }, e.id)) }) : /* @__PURE__ */ jsx4("p", { className: "px-1 py-2 text-xs text-muted-foreground", children: "No server emoji found." }) })
   ] });
 }
+function ranked(list, query, limit) {
+  const q = query.trim().toLowerCase();
+  const bare = (name) => name.toLowerCase().replace(/^[^\p{L}\p{N}]+/u, "");
+  return list.map((item) => ({ item, score: bare(item.name).startsWith(q) ? 0 : item.name.toLowerCase().includes(q) ? 1 : -1 })).filter((r) => r.score >= 0).sort((a, b) => a.score - b.score).slice(0, limit).map((r) => r.item);
+}
+function useNameableChannels() {
+  const { channels, mentionChannels } = useBuilderIntegrations();
+  return mentionChannels ?? channels ?? [];
+}
+function useUserSearch(query) {
+  const { searchUsers } = useBuilderIntegrations();
+  const [results, setResults] = useState3([]);
+  const [busy, setBusy] = useState3(false);
+  useEffect5(() => {
+    const q = query?.trim() ?? "";
+    if (!searchUsers || q.length < 1) {
+      setResults([]);
+      setBusy(false);
+      return;
+    }
+    let active = true;
+    setBusy(true);
+    const t = setTimeout(async () => {
+      try {
+        const r = await searchUsers(q);
+        if (active) setResults(r);
+      } catch {
+        if (active) setResults([]);
+      } finally {
+        if (active) setBusy(false);
+      }
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(t);
+    };
+  }, [query, searchUsers]);
+  return { results, busy };
+}
 function ChannelPicker({ onPick }) {
-  const { channels } = useBuilderIntegrations();
-  const [q, setQ] = useState2("");
-  const list = (channels ?? []).filter((c) => c.name.toLowerCase().includes(q.toLowerCase().trim())).slice(0, 60);
+  const channels = useNameableChannels();
+  const [q, setQ] = useState3("");
+  const list = ranked(channels, q, 60);
   return /* @__PURE__ */ jsxs4("div", { className: "w-[min(14rem,calc(100vw-3rem))]", children: [
     /* @__PURE__ */ jsx4(Input, { value: q, onChange: (e) => setQ(e.target.value), placeholder: "Search channels\u2026", className: "mb-1 h-7 text-xs" }),
     /* @__PURE__ */ jsxs4("div", { className: "max-h-48 overflow-auto overscroll-contain", children: [
@@ -728,42 +823,33 @@ function ChannelPicker({ onPick }) {
     ] })
   ] });
 }
-function UserPicker({ onPick }) {
-  const { searchUsers } = useBuilderIntegrations();
-  const [q, setQ] = useState2("");
-  const [results, setResults] = useState2([]);
-  const [busy, setBusy] = useState2(false);
-  useEffect4(() => {
-    if (!searchUsers || q.trim().length < 2) {
-      setResults([]);
-      return;
-    }
-    let active = true;
-    setBusy(true);
-    const t = setTimeout(async () => {
-      try {
-        const r = await searchUsers(q.trim());
-        if (active) setResults(r);
-      } catch {
-        if (active) setResults([]);
-      } finally {
-        if (active) setBusy(false);
-      }
-    }, 300);
-    return () => {
-      active = false;
-      clearTimeout(t);
-    };
-  }, [q, searchUsers]);
+var roleColor = (color) => color && color !== "#000000" ? color : void 0;
+function MentionPicker({ onPick }) {
+  const { roles, searchUsers } = useBuilderIntegrations();
+  const [q, setQ] = useState3("");
+  const { results, busy } = useUserSearch(q);
+  const roleHits = ranked(roles ?? [], q, 30);
   return /* @__PURE__ */ jsxs4("div", { className: "w-[min(15rem,calc(100vw-3rem))]", children: [
-    /* @__PURE__ */ jsx4(Input, { value: q, onChange: (e) => setQ(e.target.value), placeholder: "Search users\u2026", className: "mb-1 h-7 text-xs" }),
+    /* @__PURE__ */ jsx4(
+      Input,
+      {
+        value: q,
+        onChange: (e) => setQ(e.target.value),
+        placeholder: searchUsers ? roles?.length ? "Search members and roles\u2026" : "Search members\u2026" : "Search roles\u2026",
+        className: "mb-1 h-7 text-xs"
+      }
+    ),
     /* @__PURE__ */ jsxs4("div", { className: "max-h-48 overflow-auto overscroll-contain", children: [
       busy && /* @__PURE__ */ jsx4("p", { className: "px-1 py-2 text-xs text-muted-foreground", children: "Searching\u2026" }),
-      !busy && results.map((u) => /* @__PURE__ */ jsxs4("button", { type: "button", onClick: () => onPick(u.id), className: "flex w-full items-center gap-2 rounded px-1 py-1 text-left text-xs hover:bg-muted/50", children: [
+      !busy && results.map((u) => /* @__PURE__ */ jsxs4("button", { type: "button", onClick: () => onPick(`<@${u.id}>`), className: "flex w-full items-center gap-2 rounded px-1 py-1 text-left text-xs hover:bg-muted/50", children: [
         u.avatar ? /* @__PURE__ */ jsx4("img", { src: u.avatar, alt: "", className: "h-5 w-5 rounded-full" }) : /* @__PURE__ */ jsx4("span", { className: "h-5 w-5 rounded-full bg-muted" }),
         /* @__PURE__ */ jsx4("span", { className: "truncate", children: u.name })
       ] }, u.id)),
-      !busy && q.trim().length >= 2 && results.length === 0 && /* @__PURE__ */ jsx4("p", { className: "px-1 py-2 text-xs text-muted-foreground", children: "No users found." })
+      roleHits.map((r) => /* @__PURE__ */ jsxs4("button", { type: "button", onClick: () => onPick(`<@&${r.id}>`), className: "flex w-full items-center gap-2 rounded px-1 py-1 text-left text-xs hover:bg-muted/50", children: [
+        /* @__PURE__ */ jsx4(AtSign, { className: "h-3.5 w-3.5 shrink-0", style: { color: roleColor(r.color) } }),
+        /* @__PURE__ */ jsx4("span", { className: "truncate", children: r.name })
+      ] }, r.id)),
+      !busy && results.length === 0 && roleHits.length === 0 && /* @__PURE__ */ jsx4("p", { className: "px-1 py-2 text-xs text-muted-foreground", children: q.trim() ? "Nothing found." : "Type a name." })
     ] })
   ] });
 }
@@ -776,49 +862,73 @@ function MarkdownField({
   max = 4e3,
   placeholder
 }) {
-  const ref = useRef3(null);
-  const { channels, searchUsers } = useBuilderIntegrations();
+  const ref = useRef4(null);
+  const { roles, searchUsers } = useBuilderIntegrations();
+  const channels = useNameableChannels();
+  const names = useMentionNamesContext();
   const palette = usePalette();
   const syntax = useSyntax();
-  const [ac, setAc] = useState2(null);
-  const [acIndex, setAcIndex] = useState2(0);
-  const acMatches = ac && variables ? variables.filter((v) => v.name.toLowerCase().startsWith(ac.prefix.toLowerCase())).slice(0, 8) : [];
+  const [ac, setAc] = useState3(null);
+  const [acIndex, setAcIndex] = useState3(0);
+  const { results: userHits } = useUserSearch(ac?.kind === "mention" ? ac.prefix : null);
+  const suggestions = useMemo2(() => {
+    if (!ac) return [];
+    if (ac.kind === "variable") {
+      return (variables ?? []).filter((v) => v.name.toLowerCase().startsWith(ac.prefix.toLowerCase())).slice(0, 8).map((v) => ({
+        key: v.name,
+        insert: wrapVariable(v.name, syntax),
+        kind: "variable",
+        label: wrapVariable(v.name, syntax),
+        group: v.group ?? "Message",
+        detail: v.description,
+        image: isImageVariable(v.name)
+      }));
+    }
+    if (ac.kind === "channel") {
+      return ranked(channels, ac.prefix, 8).map((c) => ({ key: c.id, insert: `<#${c.id}>`, kind: "channel", label: c.name }));
+    }
+    return [
+      ...userHits.slice(0, 5).map((u) => ({ key: `u${u.id}`, insert: `<@${u.id}>`, kind: "user", label: u.name, avatar: u.avatar })),
+      ...ranked(roles ?? [], ac.prefix, 6).map((r) => ({ key: `r${r.id}`, insert: `<@&${r.id}>`, kind: "role", label: r.name, color: r.color }))
+    ];
+  }, [ac, variables, syntax, channels, roles, userHits]);
   function refreshAutocomplete(text, caret) {
-    if (!variables || variables.length === 0) {
-      setAc(null);
+    const before = text.slice(0, caret);
+    if (variables && variables.length > 0) {
+      const blanked = before.replace(variablePattern(syntax, "g"), (m3) => " ".repeat(m3.length));
+      const m2 = partialVariablePattern(syntax).exec(blanked);
+      if (m2 && !closingVariablePattern(syntax).test(text.slice(caret))) {
+        setAc({ kind: "variable", prefix: m2[1], start: caret - m2[1].length - syntax.open.length, end: caret });
+        setAcIndex(0);
+        return;
+      }
+    }
+    const m = /(?:^|[\s(*_~>|])([#@])([^\s#@<>`*_~|]{0,32})$/.exec(before);
+    const offered = m && (m[1] === "#" ? channels.length > 0 : (roles?.length ?? 0) > 0 || !!searchUsers);
+    if (m && offered) {
+      setAc({ kind: m[1] === "#" ? "channel" : "mention", prefix: m[2], start: caret - m[2].length - 1, end: caret });
+      setAcIndex(0);
       return;
     }
-    const before = text.slice(0, caret).replace(variablePattern(syntax, "g"), (m2) => " ".repeat(m2.length));
-    const m = partialVariablePattern(syntax).exec(before);
-    if (!m) {
-      setAc(null);
-      return;
-    }
-    if (closingVariablePattern(syntax).test(text.slice(caret))) {
-      setAc(null);
-      return;
-    }
-    setAc({ prefix: m[1], start: caret - m[1].length - syntax.open.length });
-    setAcIndex(0);
-  }
-  function acceptVariable(name) {
-    if (!ac) return;
-    const caret = ac.start + syntax.open.length + ac.prefix.length;
-    const placeholder2 = wrapVariable(name, syntax);
     setAc(null);
-    edit(`${value.slice(0, ac.start)}${placeholder2}${value.slice(caret)}`, ac.start + placeholder2.length);
+  }
+  function accept(s) {
+    if (!ac) return;
+    const text = s.insert + (s.kind !== "variable" && value[ac.end] !== " " ? " " : "");
+    setAc(null);
+    edit(`${value.slice(0, ac.start)}${text}${value.slice(ac.end)}`, ac.start + text.length);
   }
   function onKeyDown(e) {
-    if (!ac || acMatches.length === 0) return;
+    if (!ac || suggestions.length === 0) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setAcIndex((i) => (i + 1) % acMatches.length);
+      setAcIndex((i) => (i + 1) % suggestions.length);
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setAcIndex((i) => (i - 1 + acMatches.length) % acMatches.length);
+      setAcIndex((i) => (i - 1 + suggestions.length) % suggestions.length);
     } else if (e.key === "Enter" || e.key === "Tab") {
       e.preventDefault();
-      acceptVariable(acMatches[acIndex].name);
+      accept(suggestions[Math.min(acIndex, suggestions.length - 1)]);
     } else if (e.key === "Escape") {
       setAc(null);
     }
@@ -844,6 +954,7 @@ function MarkdownField({
     const lineStart = value.lastIndexOf("\n", start - 1) + 1;
     edit(value.slice(0, lineStart) + prefix + value.slice(lineStart), start + prefix.length);
   }
+  const active = Math.min(acIndex, Math.max(0, suggestions.length - 1));
   return /* @__PURE__ */ jsxs4("div", { className: "min-w-0 space-y-1", children: [
     /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap items-center justify-between gap-x-2 gap-y-1", children: [
       /* @__PURE__ */ jsxs4(FieldLabel, { children: [
@@ -864,14 +975,14 @@ function MarkdownField({
           insert(e);
           close();
         } }) }),
-        searchUsers ? /* @__PURE__ */ jsx4(Popover, { trigger: /* @__PURE__ */ jsx4(ToolbarButton, { title: "Mention a user", onClick: () => {
-        }, children: /* @__PURE__ */ jsx4(AtSign, { className: "h-3.5 w-3.5" }) }), children: (close) => /* @__PURE__ */ jsx4(UserPicker, { onPick: (id) => {
-          insert(`<@${id}>`);
+        searchUsers || roles?.length ? /* @__PURE__ */ jsx4(Popover, { trigger: /* @__PURE__ */ jsx4(ToolbarButton, { title: "Mention a member or role", onClick: () => {
+        }, children: /* @__PURE__ */ jsx4(AtSign, { className: "h-3.5 w-3.5" }) }), children: (close) => /* @__PURE__ */ jsx4(MentionPicker, { onPick: (token) => {
+          insert(`${token} `);
           close();
         } }) }) : /* @__PURE__ */ jsx4(ToolbarButton, { title: "Mention", onClick: () => insert("<@USER_ID>"), children: /* @__PURE__ */ jsx4(AtSign, { className: "h-3.5 w-3.5" }) }),
-        channels && channels.length > 0 ? /* @__PURE__ */ jsx4(Popover, { trigger: /* @__PURE__ */ jsx4(ToolbarButton, { title: "Mention a channel", onClick: () => {
+        channels.length > 0 ? /* @__PURE__ */ jsx4(Popover, { trigger: /* @__PURE__ */ jsx4(ToolbarButton, { title: "Mention a channel", onClick: () => {
         }, children: /* @__PURE__ */ jsx4(Hash, { className: "h-3.5 w-3.5" }) }), children: (close) => /* @__PURE__ */ jsx4(ChannelPicker, { onPick: (id) => {
-          insert(`<#${id}>`);
+          insert(`<#${id}> `);
           close();
         } }) }) : /* @__PURE__ */ jsx4(ToolbarButton, { title: "Channel", onClick: () => insert("<#CHANNEL_ID>"), children: /* @__PURE__ */ jsx4(Hash, { className: "h-3.5 w-3.5" }) }),
         /* @__PURE__ */ jsx4("span", { className: "mx-0.5 h-4 w-px bg-border/60" }),
@@ -895,25 +1006,32 @@ function MarkdownField({
           onChange,
           onCaret: refreshAutocomplete,
           onKeyDown,
-          onBlur: () => setAc(null)
+          onBlur: () => setAc(null),
+          mentions: names
         }
       ),
-      ac && acMatches.length > 0 && /* @__PURE__ */ jsxs4("div", { className: "absolute left-0 top-full z-50 mt-1 w-96 max-w-[calc(100vw-3rem)] rounded-md border border-border/60 bg-popover p-1 shadow-lg", children: [
-        acMatches.map((v, i) => /* @__PURE__ */ jsxs4(
+      ac && suggestions.length > 0 && /* @__PURE__ */ jsxs4("div", { className: "absolute left-0 top-full z-50 mt-1 w-96 max-w-[calc(100vw-3rem)] rounded-md border border-border/60 bg-popover p-1 shadow-lg", children: [
+        suggestions.map((s, i) => /* @__PURE__ */ jsx4(
           "button",
           {
             type: "button",
             onMouseDown: (e) => e.preventDefault(),
-            onClick: () => acceptVariable(v.name),
-            className: `flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs ${i === acIndex ? "bg-muted/50" : "hover:bg-muted/50"}`,
-            children: [
-              isImageVariable(v.name) && /* @__PURE__ */ jsx4(ImageIcon, { className: "h-3 w-3 shrink-0 text-muted-foreground" }),
-              /* @__PURE__ */ jsx4("span", { className: "shrink-0 font-mono font-semibold text-amber-300", children: wrapVariable(v.name, syntax) }),
-              /* @__PURE__ */ jsx4("span", { className: "shrink-0 rounded bg-dbx-accent-500/15 px-1 py-px text-[9px] font-bold uppercase tracking-wide text-dbx-accent-300", children: v.group ?? "Message" }),
-              v.description && /* @__PURE__ */ jsx4("span", { className: "ml-auto min-w-0 truncate text-right text-[10px] text-muted-foreground", children: v.description })
-            ]
+            onClick: () => accept(s),
+            className: `flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs ${i === active ? "bg-muted/50" : "hover:bg-muted/50"}`,
+            children: s.kind === "variable" ? /* @__PURE__ */ jsxs4(Fragment2, { children: [
+              s.image && /* @__PURE__ */ jsx4(ImageIcon, { className: "h-3 w-3 shrink-0 text-muted-foreground" }),
+              /* @__PURE__ */ jsx4("span", { className: "shrink-0 font-mono font-semibold text-amber-300", children: s.label }),
+              /* @__PURE__ */ jsx4("span", { className: "shrink-0 rounded bg-dbx-accent-500/15 px-1 py-px text-[9px] font-bold uppercase tracking-wide text-dbx-accent-300", children: s.group }),
+              s.detail && /* @__PURE__ */ jsx4("span", { className: "ml-auto min-w-0 truncate text-right text-[10px] text-muted-foreground", children: s.detail })
+            ] }) : /* @__PURE__ */ jsxs4(Fragment2, { children: [
+              s.kind === "channel" && /* @__PURE__ */ jsx4(Hash, { className: "h-3.5 w-3.5 shrink-0 text-muted-foreground" }),
+              s.kind === "role" && /* @__PURE__ */ jsx4(AtSign, { className: "h-3.5 w-3.5 shrink-0", style: { color: roleColor(s.color) ?? void 0 } }),
+              s.kind === "user" && (s.avatar ? /* @__PURE__ */ jsx4("img", { src: s.avatar, alt: "", className: "h-5 w-5 shrink-0 rounded-full" }) : /* @__PURE__ */ jsx4("span", { className: "h-5 w-5 shrink-0 rounded-full bg-muted" })),
+              /* @__PURE__ */ jsx4("span", { className: "min-w-0 truncate", children: s.label }),
+              s.kind === "role" && /* @__PURE__ */ jsx4("span", { className: "ml-auto shrink-0 text-[10px] text-muted-foreground", children: "Role" })
+            ] })
           },
-          v.name
+          s.key
         )),
         /* @__PURE__ */ jsx4("p", { className: "border-t border-border/60 px-2 pb-0.5 pt-1 text-[10px] text-muted-foreground", children: "Enter to insert, Esc to close" })
       ] })
@@ -969,10 +1087,10 @@ function ImageField({
   onUpload,
   placeholder
 }) {
-  const inputRef = useRef3(null);
-  const [busy, setBusy] = useState2(false);
-  const [error, setError] = useState2(null);
-  const [pickerOpen, setPickerOpen] = useState2(false);
+  const inputRef = useRef4(null);
+  const [busy, setBusy] = useState3(false);
+  const [error, setError] = useState3(null);
+  const [pickerOpen, setPickerOpen] = useState3(false);
   const { media } = useBuilderIntegrations();
   async function handleFile(file) {
     if (!file || !onUpload) return;
@@ -1030,9 +1148,9 @@ function FileField({
   onUpload,
   placeholder
 }) {
-  const inputRef = useRef3(null);
-  const [busy, setBusy] = useState2(false);
-  const [error, setError] = useState2(null);
+  const inputRef = useRef4(null);
+  const [busy, setBusy] = useState3(false);
+  const [error, setError] = useState3(null);
   async function handleFile(file) {
     if (!file || !onUpload) return;
     setBusy(true);
@@ -1405,7 +1523,7 @@ function BlockBody({
 }
 
 // src/VariablePalette.tsx
-import { useState as useState3 } from "react";
+import { useState as useState4 } from "react";
 import { Check, Image as ImageIcon2, X as X2 } from "lucide-react";
 import { jsx as jsx7, jsxs as jsxs7 } from "react/jsx-runtime";
 function groupVariables(vars) {
@@ -1424,8 +1542,8 @@ function groupVariables(vars) {
 var isImage = (name) => /avatar|icon|image/i.test(name);
 function VariablePalette({ variables, onClose }) {
   const syntax = useSyntax();
-  const [q, setQ] = useState3("");
-  const [copied, setCopied] = useState3(null);
+  const [q, setQ] = useState4("");
+  const [copied, setCopied] = useState4(null);
   const query = q.trim().toLowerCase();
   const filtered = query ? variables.filter((v) => v.name.toLowerCase().includes(query) || (v.description ?? "").toLowerCase().includes(query)) : variables;
   const pick = (v) => {
@@ -1483,7 +1601,7 @@ function VariablePalette({ variables, onClose }) {
 }
 
 // src/BlockCard.tsx
-import { useRef as useRef4 } from "react";
+import { useRef as useRef5 } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, GripVertical, Trash2 as Trash23 } from "lucide-react";
 import { Fragment as Fragment4, jsx as jsx8, jsxs as jsxs8 } from "react/jsx-runtime";
 function BlockCard({
@@ -1501,7 +1619,7 @@ function BlockCard({
   children,
   headerExtra
 }) {
-  const cardRef = useRef4(null);
+  const cardRef = useRef5(null);
   const dragEnabled = !!drag && !compact;
   const iconBtn = compact ? "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded" : "inline-flex shrink-0 items-center justify-center rounded p-1";
   return /* @__PURE__ */ jsxs8(
@@ -1641,7 +1759,7 @@ function AddComponentBar({ kinds, onAdd }) {
 }
 
 // src/DiscordPreview.tsx
-import { createContext as createContext2, useContext as useContext2 } from "react";
+import { createContext as createContext3, useContext as useContext3 } from "react";
 import { ExternalLink } from "lucide-react";
 
 // src/markdown.tsx
@@ -1853,7 +1971,7 @@ function LineBlock({ line, vars, mentions }) {
 
 // src/DiscordPreview.tsx
 import { Fragment as Fragment5, jsx as jsx11, jsxs as jsxs11 } from "react/jsx-runtime";
-var MentionsCtx = createContext2(void 0);
+var MentionsCtx = createContext3(void 0);
 var BTN_CLASS = {
   primary: "bg-[#5865f2] text-white",
   secondary: "bg-[#4e5058] text-white",
@@ -1926,7 +2044,7 @@ function Gallery({ items, vars }) {
   return /* @__PURE__ */ jsx11("div", { className: "space-y-1", children: rows.map((row, r) => /* @__PURE__ */ jsx11("div", { className: `grid gap-1 ${row.length === 1 ? "grid-cols-1" : row.length === 2 ? "grid-cols-2" : "grid-cols-3"}`, children: row.map((it) => /* @__PURE__ */ jsx11("div", { className: row.length === 1 ? "aspect-video" : "aspect-square", children: /* @__PURE__ */ jsx11(ImageTile, { url: it.url, label: it.description, vars, fill: true }) }, it.id)) }, r)) });
 }
 function Child({ node, vars }) {
-  const mentions = useContext2(MentionsCtx);
+  const mentions = useContext3(MentionsCtx);
   switch (node.type) {
     case "text":
       return /* @__PURE__ */ jsx11("div", { className: "text-sm text-[#dbdee1]", children: /* @__PURE__ */ jsx11(Markdown, { text: node.content, vars, mentions }) });
@@ -1987,7 +2105,7 @@ function Icon({ url, size }) {
 }
 var footnoteWords = (footnote) => footnote.replace(/^-#\s*/, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
 function Embed({ embed: e, vars, footnote }) {
-  const mentions = useContext2(MentionsCtx);
+  const mentions = useContext3(MentionsCtx);
   const titleUrl = resolveUrl(e.url, vars);
   const authorUrl = resolveUrl(e.author.url, vars);
   const image = resolveUrl(e.imageUrl, vars);
@@ -2031,7 +2149,7 @@ function Embed({ embed: e, vars, footnote }) {
   ] });
 }
 function EmbedMessage({ model, vars, footnote }) {
-  const mentions = useContext2(MentionsCtx);
+  const mentions = useContext3(MentionsCtx);
   const content = model.content ?? "";
   const embeds = model.embeds ?? [];
   const rows = model.components.filter((n) => n.type === "action_row");
@@ -2083,11 +2201,11 @@ function DiscordPreview({
 }
 
 // src/EmbedEditor.tsx
-import { useState as useState5 } from "react";
+import { useState as useState6 } from "react";
 import { PanelLeft, Plus as Plus3, TextCursorInput } from "lucide-react";
 
 // src/reorder.ts
-import { useState as useState4 } from "react";
+import { useState as useState5 } from "react";
 function reorderList(list, fromId, toId, pos) {
   const from = list.findIndex((x) => x.id === fromId);
   if (from < 0) return list;
@@ -2111,8 +2229,8 @@ function movePropsIn(list, id, apply) {
   return { canUp: i > 0, canDown: i >= 0 && i < list.length - 1, up: () => shift(-1), down: () => shift(1) };
 }
 function useDragReorder() {
-  const [drag, setDrag] = useState4(null);
-  const [over, setOver] = useState4(null);
+  const [drag, setDrag] = useState5(null);
+  const [over, setOver] = useState5(null);
   return function dragPropsFor(zone, id, onReorder) {
     const active = !!drag && drag.zone === zone && drag.id !== id;
     return {
@@ -2246,7 +2364,7 @@ function EmbedEditor({
   onUploadImage,
   compact
 }) {
-  const [collapsed, setCollapsed] = useState5(/* @__PURE__ */ new Set());
+  const [collapsed, setCollapsed] = useState6(/* @__PURE__ */ new Set());
   const dragFor = useDragReorder();
   const content = model.content ?? "";
   const embeds = model.embeds ?? [];
@@ -2332,12 +2450,12 @@ function EmbedEditor({
 }
 
 // src/useCompact.ts
-import { useEffect as useEffect5, useState as useState6 } from "react";
+import { useEffect as useEffect6, useState as useState7 } from "react";
 function useMediaQuery(query) {
-  const [matches, setMatches] = useState6(
+  const [matches, setMatches] = useState7(
     () => typeof window === "undefined" ? false : window.matchMedia(query).matches
   );
-  useEffect5(() => {
+  useEffect6(() => {
     const mql = window.matchMedia(query);
     const onChange = () => setMatches(mql.matches);
     onChange();
@@ -2357,8 +2475,8 @@ function scrollParent(el) {
   return null;
 }
 function useVisibleHeight(ref, enabled, inset = 32) {
-  const [height, setHeight] = useState6(null);
-  useEffect5(() => {
+  const [height, setHeight] = useState7(null);
+  useEffect6(() => {
     const el = ref.current;
     if (!enabled || !el) {
       setHeight(null);
@@ -2416,37 +2534,39 @@ function summarize(node) {
 var DEFAULT_FORMATS = ["components"];
 function DiscordMessageBuilder({ value: incoming, onChange, formats = DEFAULT_FORMATS, variables, syntax = PERCENT_PLACEHOLDERS, sampleOverrides, onUploadImage, onUploadFile, botName, botAvatar, watermark, integrations, className = "" }) {
   const offered = formats.length > 0 ? formats : DEFAULT_FORMATS;
-  const value = useMemo(
+  const value = useMemo3(
     () => offered.includes(messageFormat(incoming)) || !isBlankMessage(incoming) ? incoming : blankMessage(offered[0]),
     [incoming, offered.join()]
   );
   const format = messageFormat(value);
-  const stash = useRef5({});
+  const stash = useRef6({});
   const switchable = FORMAT_OPTIONS.filter((o) => offered.includes(o.value) || o.value === format || stash.current[o.value]);
   const switchFormat = (next) => {
     if (next === format) return;
     stash.current[format] = value;
     onChange(stash.current[next] ?? blankMessage(next));
   };
-  const [collapsed, setCollapsed] = useState7(/* @__PURE__ */ new Set());
+  const [collapsed, setCollapsed] = useState8(/* @__PURE__ */ new Set());
   const dragFor = useDragReorder();
   const compact = useIsCompact();
-  const [pane, setPane] = useState7("editor");
-  const [paletteOpen, setPaletteOpen] = useState7(false);
-  const paletteApi = useMemo(() => ({ open: () => setPaletteOpen(true) }), []);
-  const previewRef = useRef5(null);
+  const [pane, setPane] = useState8("editor");
+  const [paletteOpen, setPaletteOpen] = useState8(false);
+  const paletteApi = useMemo3(() => ({ open: () => setPaletteOpen(true) }), []);
+  const previewRef = useRef6(null);
   const previewMax = useVisibleHeight(previewRef, !compact);
-  const allVariables = useMemo(
+  const allVariables = useMemo3(
     () => applyVariableSamples(
       mergeVariables(variables).map((v) => ({ ...v, group: v.group ?? "This message" })),
       sampleOverrides
     ),
     [variables, sampleOverrides]
   );
-  const previewMentions = useMemo(
-    () => ({ channels: Object.fromEntries((integrations?.channels ?? []).map((c) => [c.id, c.name])) }),
-    [integrations?.channels]
-  );
+  const previewMentions = useMentionNames({
+    model: value,
+    channels: integrations?.mentionChannels ?? integrations?.channels,
+    roles: integrations?.roles,
+    resolveUsers: integrations?.resolveUsers
+  });
   const set = (components) => onChange({ components });
   const toggle = (id) => setCollapsed((prev) => {
     const next = new Set(prev);
@@ -2564,7 +2684,7 @@ function DiscordMessageBuilder({ value: incoming, onChange, formats = DEFAULT_FO
   const usage = format === "embeds" ? { used: countEmbedChars(value.embeds ?? []), max: LIMITS.embedTotalChars, unit: "characters" } : { used: countComponents(value.components), max: LIMITS.totalComponents, unit: "components" };
   const showEditor = !compact || pane === "editor";
   const showPreview = !compact || pane === "preview";
-  return /* @__PURE__ */ jsx13(BuilderContext.Provider, { value: integrations ?? {}, children: /* @__PURE__ */ jsx13(SyntaxContext.Provider, { value: syntax, children: /* @__PURE__ */ jsx13(PaletteContext.Provider, { value: paletteApi, children: /* @__PURE__ */ jsxs13("div", { className, children: [
+  return /* @__PURE__ */ jsx13(BuilderContext.Provider, { value: integrations ?? {}, children: /* @__PURE__ */ jsx13(SyntaxContext.Provider, { value: syntax, children: /* @__PURE__ */ jsx13(PaletteContext.Provider, { value: paletteApi, children: /* @__PURE__ */ jsx13(MentionNamesContext.Provider, { value: previewMentions, children: /* @__PURE__ */ jsxs13("div", { className, children: [
     compact && /* @__PURE__ */ jsx13("div", { className: "mb-3 flex rounded-lg border border-border/60 bg-card p-1 text-sm", children: ["editor", "preview"].map((id) => /* @__PURE__ */ jsxs13(
       "button",
       {
@@ -2648,7 +2768,7 @@ function DiscordMessageBuilder({ value: incoming, onChange, formats = DEFAULT_FO
         }
       )
     ] })
-  ] }) }) }) });
+  ] }) }) }) }) });
 }
 export {
   BuilderContext,
@@ -2681,6 +2801,7 @@ export {
   makeContainer,
   makeEmbed,
   makeEmbedField,
+  mentionedUserIds,
   mergeVariables,
   messageFormat,
   previewVars,
@@ -2688,6 +2809,7 @@ export {
   serializeJson,
   startingMessage,
   substituteVariables,
+  useMentionNames,
   validate,
   variablePattern,
   variablesToMap,

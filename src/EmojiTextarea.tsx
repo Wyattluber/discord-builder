@@ -1,27 +1,34 @@
 // A textarea look-alike that shows custom emoji (<:name:id>, <a:name:id>) as
-// their images while the value stays the plain text the bot sends. A real
-// textarea can't hold images, so this is a contentEditable box whose DOM is
-// drawn from the value: text nodes for text, one atomic element per emoji. All
-// positions handed in and out are offsets into the value, where an emoji counts
-// as its full token. Enter, paste, cut and undo go through the value so the DOM
+// their images and mentions (<@id>, <@&id>, <#id>) as named chips, the way
+// Discord's own box does, while the value stays the plain text the bot sends.
+// A real textarea can't hold either, so this is a contentEditable box whose
+// DOM is drawn from the value: text nodes for text, one atomic element per
+// token. All positions handed in and out are offsets into the value, where a
+// token counts as its full length. Enter, paste, cut and undo go through the value so the DOM
 // never drifts from it; plain typing stays native for caret, IME and spellcheck.
 
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, type KeyboardEvent } from "react";
+import type { Mentions } from "./markdown";
 
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-const TOKEN = /<(a?):(\w{2,32}):(\d{17,20})>/g;
+// A custom emoji, or a mention of a user, a role or a channel
+const TOKEN = /<(a?):(\w{2,32}):(\d{17,20})>|<(@!?|@&|#)(\d{15,25})>/g;
 
-type Segment = { text: string } | { token: string; name: string; id: string; animated: boolean };
+type MentionKind = "user" | "role" | "channel";
+type EmojiSegment = { token: string; kind: "emoji"; name: string; id: string; animated: boolean };
+type MentionSegment = { token: string; kind: MentionKind; id: string };
+type Segment = { text: string } | EmojiSegment | MentionSegment;
 
-/** Splits text into plain runs and custom emoji tokens. */
+/** Splits text into plain runs and tokens (custom emoji, mentions). */
 export function splitEmoji(value: string): Segment[] {
   const out: Segment[] = [];
   let last = 0;
   for (const m of value.matchAll(TOKEN)) {
     const at = m.index ?? 0;
     if (at > last) out.push({ text: value.slice(last, at) });
-    out.push({ token: m[0], animated: m[1] === "a", name: m[2], id: m[3] });
+    if (m[3]) out.push({ token: m[0], kind: "emoji", animated: m[1] === "a", name: m[2], id: m[3] });
+    else out.push({ token: m[0], kind: m[4] === "#" ? "channel" : m[4] === "@&" ? "role" : "user", id: m[5] });
     last = at + m[0].length;
   }
   if (last < value.length) out.push({ text: value.slice(last) });
@@ -60,7 +67,7 @@ function serialize(root: HTMLElement): string {
 
 const SIZE = "height:1.375em;width:auto;vertical-align:-0.3em;margin:0 0.05em";
 
-function emojiNode(seg: Extract<Segment, { token: string }>): HTMLElement {
+function emojiNode(seg: EmojiSegment): HTMLElement {
   const img = document.createElement("img");
   img.src = `https://cdn.discordapp.com/emojis/${seg.id}.${seg.animated ? "gif" : "png"}?size=48`;
   img.alt = `:${seg.name}:`;
@@ -81,10 +88,24 @@ function emojiNode(seg: Extract<Segment, { token: string }>): HTMLElement {
   return img;
 }
 
-function render(root: HTMLElement, value: string) {
+const FALLBACK: Record<MentionKind, string> = { user: "@user", role: "@role", channel: "#channel" };
+
+/** A mention as Discord's box shows it: the name in a chip, the token underneath. */
+function mentionNode(seg: MentionSegment, names?: Mentions): HTMLElement {
+  const name = seg.kind === "channel" ? names?.channels?.[seg.id] : seg.kind === "role" ? names?.roles?.[seg.id] : names?.users?.[seg.id];
+  const chip = document.createElement("span");
+  chip.textContent = name ? `${seg.kind === "channel" ? "#" : "@"}${name}` : FALLBACK[seg.kind];
+  chip.title = seg.token;
+  chip.contentEditable = "false";
+  chip.dataset.token = seg.token;
+  chip.style.cssText = "padding:0 0.15em;border-radius:0.25em;background:rgba(88,101,242,0.3);color:rgb(201,205,251);font-weight:500";
+  return chip;
+}
+
+function render(root: HTMLElement, value: string, names?: Mentions) {
   const frag = document.createDocumentFragment();
   for (const seg of splitEmoji(value)) {
-    frag.appendChild("text" in seg ? document.createTextNode(seg.text) : emojiNode(seg));
+    frag.appendChild("text" in seg ? document.createTextNode(seg.text) : seg.kind === "emoji" ? emojiNode(seg) : mentionNode(seg, names));
   }
   // A last line break only shows when something follows it
   if (value.endsWith("\n")) {
@@ -212,9 +233,13 @@ export const EmojiTextarea = forwardRef<EmojiTextareaHandle, {
   onBlur?: () => void;
   /** After typing and clicks, with the caret offset (variable autocomplete). */
   onCaret?: (value: string, caret: number) => void;
+  /** Names for the mention chips; without them a chip reads @user, @role or #channel. */
+  mentions?: Mentions;
   className?: string;
-}>(function EmojiTextarea({ value, onChange, rows = 4, max, placeholder, ariaLabel, onKeyDown, onBlur, onCaret, className = "" }, ref) {
+}>(function EmojiTextarea({ value, onChange, rows = 4, max, placeholder, ariaLabel, onKeyDown, onBlur, onCaret, mentions, className = "" }, ref) {
   const root = useRef<HTMLDivElement>(null);
+  const names = useRef(mentions);
+  names.current = mentions;
   const lastSel = useRef<Selection>({ start: value.length, end: value.length });
   const pending = useRef<Selection | null>(null);
   const composing = useRef(false);
@@ -238,7 +263,7 @@ export const EmojiTextarea = forwardRef<EmojiTextareaHandle, {
     if (!el || composing.current) return;
     const sel = pending.current ?? (focused() ? readSelection(el) : null);
     const redraw = !isCanonical(el, v);
-    if (redraw) render(el, v);
+    if (redraw) render(el, v, names.current);
     if ((redraw || pending.current) && sel && focused()) {
       const s = Math.min(sel.start, v.length), e = Math.min(sel.end, v.length);
       writeSelection(el, s, e);
@@ -248,6 +273,15 @@ export const EmojiTextarea = forwardRef<EmojiTextareaHandle, {
   }
 
   useBrowserLayoutEffect(() => { sync(value); }, [value]);
+
+  // Names that arrive later (a user looked up) redraw the chips, the caret staying put
+  useBrowserLayoutEffect(() => {
+    const el = root.current;
+    if (!el || composing.current || !/<(?:@|#)/.test(valueRef.current)) return;
+    const sel = focused() ? readSelection(el) : null;
+    render(el, valueRef.current, mentions);
+    if (sel) writeSelection(el, sel.start, sel.end);
+  }, [mentions]);
 
   // Remember where the caret was, for toolbar buttons that take the focus
   useEffect(() => {

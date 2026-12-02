@@ -20,7 +20,7 @@ dashboard without a bot does not pull anything it cannot use:
 Releases are git tags; `dist/` is committed, so nothing is built on install.
 
 ```sh
-npm install github:Wyattluber/discord-builder#v1.5.3
+npm install github:Wyattluber/discord-builder#v1.6.0
 ```
 
 ## In a dashboard
@@ -62,6 +62,15 @@ The runtime takes the same shape.
 server emojis, the media library, the host's dialog component (`modal`) and the
 editor for a button's click behaviour (`actionEditor`). Without a dialog the
 builder uses its own bare modal; without an action editor, the shipped one.
+
+**Mentions.** Typing `#` at the start of a word lists channels, `@` members
+and roles, the way Discord's box does; Enter or Tab inserts `<#id>`, `<@id>`
+or `<@&id>`. Give `mentionChannels` (every channel a message may name; the
+`channels` a button posts to otherwise), `roles` and `searchUsers`. The text
+fields show a mention as a chip with its name, and the preview names it;
+`resolveUsers` names the members a message already mentions. A host that
+previews a message outside the builder gets the same names from
+`useMentionNames`.
 
 **Custom emoji in text fields.** The markdown fields show `<:name:id>` and
 `<a:name:id>` as the emoji image while the value stays that text. One whose

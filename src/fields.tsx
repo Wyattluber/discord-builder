@@ -3,7 +3,7 @@
 // formatting) + live char counter, a plain text field, a labelled switch, a
 // segmented toggle, and a lightweight popover.
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { AtSign, Bold, Hash, Heading, Image as ImageIcon, Italic, List, Loader2, Paperclip, Percent, Smile, Strikethrough, Upload } from "lucide-react";
 import { Button, Input, Switch } from "./ui";
 import { EmojiTextarea, type EmojiTextareaHandle } from "./EmojiTextarea";
@@ -11,6 +11,7 @@ import type { TemplateVariable } from "./types";
 import { useBuilderIntegrations, usePalette, useSyntax, type UserLite } from "./context";
 import { closingVariablePattern, partialVariablePattern, variablePattern, wrapVariable } from "./syntax";
 import { MediaPicker } from "./MediaPicker";
+import { useMentionNamesContext } from "./mentions";
 import type { UnicodeEmoji } from "./emoji-data";
 import { Images } from "lucide-react";
 
@@ -189,10 +190,49 @@ export function EmojiGrid({ onPick }: { onPick: (e: string) => void }) {
   );
 }
 
+// Names that begin with what was typed come first, then the ones that contain
+// it; emoji and marks in front ("🚨 | support") do not count as the beginning
+function ranked<T extends { name: string }>(list: T[], query: string, limit: number): T[] {
+  const q = query.trim().toLowerCase();
+  const bare = (name: string) => name.toLowerCase().replace(/^[^\p{L}\p{N}]+/u, "");
+  return list
+    .map((item) => ({ item, score: bare(item.name).startsWith(q) ? 0 : item.name.toLowerCase().includes(q) ? 1 : -1 }))
+    .filter((r) => r.score >= 0)
+    .sort((a, b) => a.score - b.score)
+    .slice(0, limit)
+    .map((r) => r.item);
+}
+
+/** Every channel a message may name: the host's full list, or the channels it posts to. */
+function useNameableChannels() {
+  const { channels, mentionChannels } = useBuilderIntegrations();
+  return mentionChannels ?? channels ?? [];
+}
+
+/** Server members as they are searched, a few at a time, after a short wait. */
+function useUserSearch(query: string | null) {
+  const { searchUsers } = useBuilderIntegrations();
+  const [results, setResults] = useState<UserLite[]>([]);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const q = query?.trim() ?? "";
+    if (!searchUsers || q.length < 1) { setResults([]); setBusy(false); return; }
+    let active = true;
+    setBusy(true);
+    const t = setTimeout(async () => {
+      try { const r = await searchUsers(q); if (active) setResults(r); }
+      catch { if (active) setResults([]); }
+      finally { if (active) setBusy(false); }
+    }, 250);
+    return () => { active = false; clearTimeout(t); };
+  }, [query, searchUsers]);
+  return { results, busy };
+}
+
 function ChannelPicker({ onPick }: { onPick: (id: string) => void }) {
-  const { channels } = useBuilderIntegrations();
+  const channels = useNameableChannels();
   const [q, setQ] = useState("");
-  const list = (channels ?? []).filter((c) => c.name.toLowerCase().includes(q.toLowerCase().trim())).slice(0, 60);
+  const list = ranked(channels, q, 60);
   return (
     <div className="w-[min(14rem,calc(100vw-3rem))]">
       <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search channels…" className="mb-1 h-7 text-xs" />
@@ -206,37 +246,56 @@ function ChannelPicker({ onPick }: { onPick: (id: string) => void }) {
   );
 }
 
-function UserPicker({ onPick }: { onPick: (id: string) => void }) {
-  const { searchUsers } = useBuilderIntegrations();
+const roleColor = (color?: string | null) => (color && color !== "#000000" ? color : undefined);
+
+/** Members and roles to mention; picks the token to insert. */
+function MentionPicker({ onPick }: { onPick: (token: string) => void }) {
+  const { roles, searchUsers } = useBuilderIntegrations();
   const [q, setQ] = useState("");
-  const [results, setResults] = useState<UserLite[]>([]);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (!searchUsers || q.trim().length < 2) { setResults([]); return; }
-    let active = true;
-    setBusy(true);
-    const t = setTimeout(async () => {
-      try { const r = await searchUsers(q.trim()); if (active) setResults(r); }
-      catch { if (active) setResults([]); }
-      finally { if (active) setBusy(false); }
-    }, 300);
-    return () => { active = false; clearTimeout(t); };
-  }, [q, searchUsers]);
+  const { results, busy } = useUserSearch(q);
+  const roleHits = ranked(roles ?? [], q, 30);
   return (
     <div className="w-[min(15rem,calc(100vw-3rem))]">
-      <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search users…" className="mb-1 h-7 text-xs" />
+      <Input
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder={searchUsers ? (roles?.length ? "Search members and roles…" : "Search members…") : "Search roles…"}
+        className="mb-1 h-7 text-xs"
+      />
       <div className="max-h-48 overflow-auto overscroll-contain">
         {busy && <p className="px-1 py-2 text-xs text-muted-foreground">Searching…</p>}
         {!busy && results.map((u) => (
-          <button key={u.id} type="button" onClick={() => onPick(u.id)} className="flex w-full items-center gap-2 rounded px-1 py-1 text-left text-xs hover:bg-muted/50">
+          <button key={u.id} type="button" onClick={() => onPick(`<@${u.id}>`)} className="flex w-full items-center gap-2 rounded px-1 py-1 text-left text-xs hover:bg-muted/50">
             {u.avatar ? <img src={u.avatar} alt="" className="h-5 w-5 rounded-full" /> : <span className="h-5 w-5 rounded-full bg-muted" />}
             <span className="truncate">{u.name}</span>
           </button>
         ))}
-        {!busy && q.trim().length >= 2 && results.length === 0 && <p className="px-1 py-2 text-xs text-muted-foreground">No users found.</p>}
+        {roleHits.map((r) => (
+          <button key={r.id} type="button" onClick={() => onPick(`<@&${r.id}>`)} className="flex w-full items-center gap-2 rounded px-1 py-1 text-left text-xs hover:bg-muted/50">
+            <AtSign className="h-3.5 w-3.5 shrink-0" style={{ color: roleColor(r.color) }} />
+            <span className="truncate">{r.name}</span>
+          </button>
+        ))}
+        {!busy && results.length === 0 && roleHits.length === 0 && (
+          <p className="px-1 py-2 text-xs text-muted-foreground">{q.trim() ? "Nothing found." : "Type a name."}</p>
+        )}
       </div>
     </div>
   );
+}
+
+/** One entry in the list at the caret. */
+interface Suggestion {
+  key: string;
+  /** What replaces the typed mark and name. */
+  insert: string;
+  kind: "variable" | "channel" | "user" | "role";
+  label: string;
+  group?: string;
+  detail?: string;
+  avatar?: string | null;
+  color?: string | null;
+  image?: boolean;
 }
 
 // ── markdown field with toolbar + counter ────────────────────────
@@ -258,54 +317,86 @@ export function MarkdownField({
   placeholder?: string;
 }) {
   const ref = useRef<EmojiTextareaHandle>(null);
-  const { channels, searchUsers } = useBuilderIntegrations();
+  const { roles, searchUsers } = useBuilderIntegrations();
+  const channels = useNameableChannels();
+  const names = useMentionNamesContext();
   const palette = usePalette();
   const syntax = useSyntax();
 
-  // Variable autocomplete: typing the opening mark ("%") opens a suggestion
-  // list at the caret, filtered by what follows. Enter/Tab inserts, Escape
-  // dismisses.
-  const [ac, setAc] = useState<{ prefix: string; start: number } | null>(null);
+  // Suggestions at the caret, the way Discord offers them: the opening mark
+  // ("%") lists variables, "#" channels and "@" members and roles, filtered
+  // by what follows. Enter/Tab inserts, Escape dismisses.
+  const [ac, setAc] = useState<{ kind: "variable" | "channel" | "mention"; prefix: string; start: number; end: number } | null>(null);
   const [acIndex, setAcIndex] = useState(0);
-  const acMatches = ac && variables
-    ? variables.filter((v) => v.name.toLowerCase().startsWith(ac.prefix.toLowerCase())).slice(0, 8)
-    : [];
+  const { results: userHits } = useUserSearch(ac?.kind === "mention" ? ac.prefix : null);
+
+  const suggestions = useMemo<Suggestion[]>(() => {
+    if (!ac) return [];
+    if (ac.kind === "variable") {
+      return (variables ?? [])
+        .filter((v) => v.name.toLowerCase().startsWith(ac.prefix.toLowerCase()))
+        .slice(0, 8)
+        .map((v) => ({
+          key: v.name, insert: wrapVariable(v.name, syntax), kind: "variable", label: wrapVariable(v.name, syntax),
+          group: v.group ?? "Message", detail: v.description, image: isImageVariable(v.name),
+        }));
+    }
+    if (ac.kind === "channel") {
+      return ranked(channels, ac.prefix, 8).map((c) => ({ key: c.id, insert: `<#${c.id}>`, kind: "channel", label: c.name }));
+    }
+    return [
+      ...userHits.slice(0, 5).map((u): Suggestion => ({ key: `u${u.id}`, insert: `<@${u.id}>`, kind: "user", label: u.name, avatar: u.avatar })),
+      ...ranked(roles ?? [], ac.prefix, 6).map((r): Suggestion => ({ key: `r${r.id}`, insert: `<@&${r.id}>`, kind: "role", label: r.name, color: r.color })),
+    ];
+  }, [ac, variables, syntax, channels, roles, userHits]);
 
   function refreshAutocomplete(text: string, caret: number) {
-    if (!variables || variables.length === 0) { setAc(null); return; }
-    // Suggest only inside a variable that is still being typed: an opening
-    // mark with word characters up to the caret. Finished placeholders before
-    // the caret are blanked out first, so their closing mark never counts as
-    // the start of a new one, and a stray % in running text ("100%") does not
-    // flip the reading of every mark after it, which counting marks used to do.
-    const before = text.slice(0, caret).replace(variablePattern(syntax, "g"), (m) => ' '.repeat(m.length));
-    const m = partialVariablePattern(syntax).exec(before);
-    if (!m) { setAc(null); return; }
-    // The caret sitting inside a finished variable is editing, not typing a new one
-    if (closingVariablePattern(syntax).test(text.slice(caret))) { setAc(null); return; }
-    setAc({ prefix: m[1], start: caret - m[1].length - syntax.open.length });
-    setAcIndex(0);
+    const before = text.slice(0, caret);
+    if (variables && variables.length > 0) {
+      // Suggest only inside a variable that is still being typed: an opening
+      // mark with word characters up to the caret. Finished placeholders
+      // before the caret are blanked out first, so their closing mark never
+      // counts as the start of a new one, and a stray % in running text
+      // ("100%") does not flip the reading of every mark after it.
+      const blanked = before.replace(variablePattern(syntax, "g"), (m) => " ".repeat(m.length));
+      const m = partialVariablePattern(syntax).exec(blanked);
+      // The caret sitting inside a finished variable is editing, not typing a new one
+      if (m && !closingVariablePattern(syntax).test(text.slice(caret))) {
+        setAc({ kind: "variable", prefix: m[1], start: caret - m[1].length - syntax.open.length, end: caret });
+        setAcIndex(0);
+        return;
+      }
+    }
+    // A mark at the start of a word, as in Discord: "a@b", "-#" and "##" stay text
+    const m = /(?:^|[\s(*_~>|])([#@])([^\s#@<>`*_~|]{0,32})$/.exec(before);
+    const offered = m && (m[1] === "#" ? channels.length > 0 : (roles?.length ?? 0) > 0 || !!searchUsers);
+    if (m && offered) {
+      setAc({ kind: m[1] === "#" ? "channel" : "mention", prefix: m[2], start: caret - m[2].length - 1, end: caret });
+      setAcIndex(0);
+      return;
+    }
+    setAc(null);
   }
 
-  function acceptVariable(name: string) {
+  function accept(s: Suggestion) {
     if (!ac) return;
-    const caret = ac.start + syntax.open.length + ac.prefix.length;
-    const placeholder = wrapVariable(name, syntax);
+    // A mention gets the space Discord puts after it
+    const text = s.insert + (s.kind !== "variable" && value[ac.end] !== " " ? " " : "");
     setAc(null);
-    edit(`${value.slice(0, ac.start)}${placeholder}${value.slice(caret)}`, ac.start + placeholder.length);
+    edit(`${value.slice(0, ac.start)}${text}${value.slice(ac.end)}`, ac.start + text.length);
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    if (!ac || acMatches.length === 0) return;
+    if (!ac || suggestions.length === 0) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setAcIndex((i) => (i + 1) % acMatches.length);
+      setAcIndex((i) => (i + 1) % suggestions.length);
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setAcIndex((i) => (i - 1 + acMatches.length) % acMatches.length);
+      setAcIndex((i) => (i - 1 + suggestions.length) % suggestions.length);
     } else if (e.key === "Enter" || e.key === "Tab") {
       e.preventDefault();
-      acceptVariable(acMatches[acIndex].name);
+      accept(suggestions[Math.min(acIndex, suggestions.length - 1)]);
     } else if (e.key === "Escape") {
       setAc(null);
     }
@@ -339,6 +430,8 @@ export function MarkdownField({
     edit(value.slice(0, lineStart) + prefix + value.slice(lineStart), start + prefix.length);
   }
 
+  const active = Math.min(acIndex, Math.max(0, suggestions.length - 1));
+
   return (
     <div className="min-w-0 space-y-1">
       {/* Narrow cards would push the toolbar past the card edge, so label and
@@ -355,16 +448,16 @@ export function MarkdownField({
           <Popover trigger={<ToolbarButton title="Insert emoji" onClick={() => {}}><Smile className="h-3.5 w-3.5" /></ToolbarButton>}>
             {(close) => <EmojiGrid onPick={(e) => { insert(e); close(); }} />}
           </Popover>
-          {searchUsers ? (
-            <Popover trigger={<ToolbarButton title="Mention a user" onClick={() => {}}><AtSign className="h-3.5 w-3.5" /></ToolbarButton>}>
-              {(close) => <UserPicker onPick={(id) => { insert(`<@${id}>`); close(); }} />}
+          {searchUsers || roles?.length ? (
+            <Popover trigger={<ToolbarButton title="Mention a member or role" onClick={() => {}}><AtSign className="h-3.5 w-3.5" /></ToolbarButton>}>
+              {(close) => <MentionPicker onPick={(token) => { insert(`${token} `); close(); }} />}
             </Popover>
           ) : (
             <ToolbarButton title="Mention" onClick={() => insert("<@USER_ID>")}><AtSign className="h-3.5 w-3.5" /></ToolbarButton>
           )}
-          {channels && channels.length > 0 ? (
+          {channels.length > 0 ? (
             <Popover trigger={<ToolbarButton title="Mention a channel" onClick={() => {}}><Hash className="h-3.5 w-3.5" /></ToolbarButton>}>
-              {(close) => <ChannelPicker onPick={(id) => { insert(`<#${id}>`); close(); }} />}
+              {(close) => <ChannelPicker onPick={(id) => { insert(`<#${id}> `); close(); }} />}
             </Popover>
           ) : (
             <ToolbarButton title="Channel" onClick={() => insert("<#CHANNEL_ID>")}><Hash className="h-3.5 w-3.5" /></ToolbarButton>
@@ -389,26 +482,41 @@ export function MarkdownField({
           onCaret={refreshAutocomplete}
           onKeyDown={onKeyDown}
           onBlur={() => setAc(null)}
+          mentions={names}
         />
-        {ac && acMatches.length > 0 && (
+        {ac && suggestions.length > 0 && (
           <div className="absolute left-0 top-full z-50 mt-1 w-96 max-w-[calc(100vw-3rem)] rounded-md border border-border/60 bg-popover p-1 shadow-lg">
-            {acMatches.map((v, i) => (
+            {suggestions.map((s, i) => (
               <button
-                key={v.name}
+                key={s.key}
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => acceptVariable(v.name)}
+                onClick={() => accept(s)}
                 className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs ${
-                  i === acIndex ? "bg-muted/50" : "hover:bg-muted/50"
+                  i === active ? "bg-muted/50" : "hover:bg-muted/50"
                 }`}
               >
-                {isImageVariable(v.name) && <ImageIcon className="h-3 w-3 shrink-0 text-muted-foreground" />}
-                <span className="shrink-0 font-mono font-semibold text-amber-300">{wrapVariable(v.name, syntax)}</span>
-                <span className="shrink-0 rounded bg-dbx-accent-500/15 px-1 py-px text-[9px] font-bold uppercase tracking-wide text-dbx-accent-300">
-                  {v.group ?? "Message"}
-                </span>
-                {v.description && (
-                  <span className="ml-auto min-w-0 truncate text-right text-[10px] text-muted-foreground">{v.description}</span>
+                {s.kind === "variable" ? (
+                  <>
+                    {s.image && <ImageIcon className="h-3 w-3 shrink-0 text-muted-foreground" />}
+                    <span className="shrink-0 font-mono font-semibold text-amber-300">{s.label}</span>
+                    <span className="shrink-0 rounded bg-dbx-accent-500/15 px-1 py-px text-[9px] font-bold uppercase tracking-wide text-dbx-accent-300">
+                      {s.group}
+                    </span>
+                    {s.detail && (
+                      <span className="ml-auto min-w-0 truncate text-right text-[10px] text-muted-foreground">{s.detail}</span>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {s.kind === "channel" && <Hash className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
+                    {s.kind === "role" && <AtSign className="h-3.5 w-3.5 shrink-0" style={{ color: roleColor(s.color) ?? undefined }} />}
+                    {s.kind === "user" && (s.avatar
+                      ? <img src={s.avatar} alt="" className="h-5 w-5 shrink-0 rounded-full" />
+                      : <span className="h-5 w-5 shrink-0 rounded-full bg-muted" />)}
+                    <span className="min-w-0 truncate">{s.label}</span>
+                    {s.kind === "role" && <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">Role</span>}
+                  </>
                 )}
               </button>
             ))}
