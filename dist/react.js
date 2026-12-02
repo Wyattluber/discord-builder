@@ -1890,9 +1890,40 @@ function Accessory({ a, vars }) {
   const url = resolveUrl(a.url, vars);
   return url && /^https?:\/\//.test(url) ? /* @__PURE__ */ jsx11("img", { src: url, alt: a.description ?? "", className: "h-16 w-16 rounded object-cover" }) : /* @__PURE__ */ jsx11("div", { className: "flex h-16 w-16 items-center justify-center rounded bg-black/30 text-[10px] text-muted-foreground", children: "thumb" });
 }
-function ImageTile({ url: raw, label, vars }) {
+function ImageTile({ url: raw, label, vars, fill = false }) {
   const url = resolveUrl(raw, vars);
-  return url && /^https?:\/\//.test(url) ? /* @__PURE__ */ jsx11("img", { src: url, alt: label ?? "", className: "max-h-48 rounded object-cover" }) : /* @__PURE__ */ jsx11("div", { className: "flex h-24 items-center justify-center rounded bg-black/30 text-xs text-muted-foreground", children: label || "image" });
+  if (!url || !/^https?:\/\//.test(url)) {
+    return /* @__PURE__ */ jsx11("div", { className: `flex w-full items-center justify-center rounded bg-black/30 text-xs text-muted-foreground ${fill ? "h-full" : "h-24"}`, children: label || "image" });
+  }
+  return fill ? /* @__PURE__ */ jsx11("img", { src: url, alt: label ?? "", className: "h-full w-full rounded object-cover" }) : /* @__PURE__ */ jsx11("img", { src: url, alt: label ?? "", className: "block h-auto max-h-[350px] w-full rounded object-contain object-left" });
+}
+var GALLERY_ROWS = {
+  2: [2],
+  4: [2, 2],
+  5: [2, 3],
+  6: [3, 3],
+  7: [1, 3, 3],
+  8: [2, 3, 3],
+  9: [3, 3, 3],
+  10: [1, 3, 3, 3]
+};
+function galleryRows(count) {
+  if (GALLERY_ROWS[count]) return GALLERY_ROWS[count];
+  return Array.from({ length: Math.ceil(count / 3) }, (_, i) => Math.min(3, count - i * 3));
+}
+function Gallery({ items, vars }) {
+  if (items.length === 0) return null;
+  if (items.length === 1) return /* @__PURE__ */ jsx11(ImageTile, { url: items[0].url, label: items[0].description, vars });
+  if (items.length === 3) {
+    return /* @__PURE__ */ jsx11("div", { className: "grid aspect-[3/2] grid-cols-2 grid-rows-2 gap-1", children: items.map((it, i) => /* @__PURE__ */ jsx11("div", { className: `min-h-0 ${i === 0 ? "row-span-2" : ""}`, children: /* @__PURE__ */ jsx11(ImageTile, { url: it.url, label: it.description, vars, fill: true }) }, it.id)) });
+  }
+  const rows = [];
+  let start = 0;
+  for (const size of galleryRows(items.length)) {
+    rows.push(items.slice(start, start + size));
+    start += size;
+  }
+  return /* @__PURE__ */ jsx11("div", { className: "space-y-1", children: rows.map((row, r) => /* @__PURE__ */ jsx11("div", { className: `grid gap-1 ${row.length === 1 ? "grid-cols-1" : row.length === 2 ? "grid-cols-2" : "grid-cols-3"}`, children: row.map((it) => /* @__PURE__ */ jsx11("div", { className: row.length === 1 ? "aspect-video" : "aspect-square", children: /* @__PURE__ */ jsx11(ImageTile, { url: it.url, label: it.description, vars, fill: true }) }, it.id)) }, r)) });
 }
 function Child({ node, vars }) {
   const mentions = useContext2(MentionsCtx);
@@ -1907,7 +1938,7 @@ function Child({ node, vars }) {
         /* @__PURE__ */ jsx11("div", { className: "shrink-0", children: /* @__PURE__ */ jsx11(Accessory, { a: node.accessory, vars }) })
       ] });
     case "media_gallery":
-      return /* @__PURE__ */ jsx11("div", { className: "flex flex-wrap gap-1.5", children: node.items.map((it) => /* @__PURE__ */ jsx11(ImageTile, { url: it.url, label: it.description, vars }, it.id)) });
+      return /* @__PURE__ */ jsx11(Gallery, { items: node.items, vars });
     case "file":
       return /* @__PURE__ */ jsxs11("div", { className: "rounded border border-white/10 bg-black/20 px-3 py-2 text-xs text-[#dbdee1]", children: [
         "\u{1F4CE} ",
@@ -2571,10 +2602,23 @@ function DiscordMessageBuilder({ value: incoming, onChange, formats = DEFAULT_FO
             /* @__PURE__ */ jsxs13("div", { className: "flex items-center justify-between", children: [
               /* @__PURE__ */ jsx13("span", { className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground", children: "Preview" }),
               /* @__PURE__ */ jsxs13("span", { className: "flex items-center gap-3 text-xs text-muted-foreground", children: [
-                !paletteOpen && allVariables.length > 0 && /* @__PURE__ */ jsxs13("button", { type: "button", onClick: () => setPaletteOpen(true), className: "flex items-center gap-1 text-dbx-accent-300 hover:text-dbx-accent-200", children: [
-                  /* @__PURE__ */ jsx13(Percent2, { className: "h-3 w-3" }),
-                  " Variables"
-                ] }),
+                !paletteOpen && allVariables.length > 0 && // On a phone the list sits above the blocks, so the press
+                // goes there instead of opening it out of sight
+                /* @__PURE__ */ jsxs13(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => {
+                      setPaletteOpen(true);
+                      if (compact) setPane("editor");
+                    },
+                    className: "flex items-center gap-1 text-dbx-accent-300 hover:text-dbx-accent-200",
+                    children: [
+                      /* @__PURE__ */ jsx13(Percent2, { className: "h-3 w-3" }),
+                      " Variables"
+                    ]
+                  }
+                ),
                 /* @__PURE__ */ jsxs13("span", { className: usage.used > usage.max ? "text-red-400" : "", children: [
                   usage.used,
                   " / ",

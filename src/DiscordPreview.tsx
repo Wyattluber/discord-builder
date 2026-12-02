@@ -15,6 +15,7 @@ import type {
   ContainerChild,
   EmbedField,
   EmbedNode,
+  MediaItem,
   MessageModel,
   RootNode,
   SectionAccessory,
@@ -78,13 +79,68 @@ function Accessory({ a, vars }: { a: SectionAccessory; vars: PreviewVars }) {
   );
 }
 
-function ImageTile({ url: raw, label, vars }: { url: string; label?: string; vars: PreviewVars }) {
+/**
+ * One gallery picture. Alone it takes the container's width in its own
+ * shape, capped in height, the way Discord shows it; a height cap alone
+ * left a wide banner short of the edge on a wide screen and pushed a
+ * phone's page sideways. In a mosaic (`fill`) it fills its tile, cropped.
+ */
+function ImageTile({ url: raw, label, vars, fill = false }: { url: string; label?: string; vars: PreviewVars; fill?: boolean }) {
   const url = resolveUrl(raw, vars);
-  return url && /^https?:\/\//.test(url) ? (
-    <img src={url} alt={label ?? ""} className="max-h-48 rounded object-cover" />
-  ) : (
-    <div className="flex h-24 items-center justify-center rounded bg-black/30 text-xs text-muted-foreground">
-      {label || "image"}
+  if (!url || !/^https?:\/\//.test(url)) {
+    return (
+      <div className={`flex w-full items-center justify-center rounded bg-black/30 text-xs text-muted-foreground ${fill ? "h-full" : "h-24"}`}>
+        {label || "image"}
+      </div>
+    );
+  }
+  return fill
+    ? <img src={url} alt={label ?? ""} className="h-full w-full rounded object-cover" />
+    : <img src={url} alt={label ?? ""} className="block h-auto max-h-[350px] w-full rounded object-contain object-left" />;
+}
+
+// How Discord arranges two or more pictures: rows of one to three, with
+// three as one large beside two small.
+const GALLERY_ROWS: Record<number, number[]> = {
+  2: [2], 4: [2, 2], 5: [2, 3], 6: [3, 3], 7: [1, 3, 3], 8: [2, 3, 3], 9: [3, 3, 3], 10: [1, 3, 3, 3],
+};
+
+function galleryRows(count: number): number[] {
+  if (GALLERY_ROWS[count]) return GALLERY_ROWS[count];
+  return Array.from({ length: Math.ceil(count / 3) }, (_, i) => Math.min(3, count - i * 3));
+}
+
+function Gallery({ items, vars }: { items: MediaItem[]; vars: PreviewVars }) {
+  if (items.length === 0) return null;
+  if (items.length === 1) return <ImageTile url={items[0].url} label={items[0].description} vars={vars} />;
+  if (items.length === 3) {
+    return (
+      <div className="grid aspect-[3/2] grid-cols-2 grid-rows-2 gap-1">
+        {items.map((it, i) => (
+          <div key={it.id} className={`min-h-0 ${i === 0 ? "row-span-2" : ""}`}>
+            <ImageTile url={it.url} label={it.description} vars={vars} fill />
+          </div>
+        ))}
+      </div>
+    );
+  }
+  const rows: (typeof items)[] = [];
+  let start = 0;
+  for (const size of galleryRows(items.length)) {
+    rows.push(items.slice(start, start + size));
+    start += size;
+  }
+  return (
+    <div className="space-y-1">
+      {rows.map((row, r) => (
+        <div key={r} className={`grid gap-1 ${row.length === 1 ? "grid-cols-1" : row.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
+          {row.map((it) => (
+            <div key={it.id} className={row.length === 1 ? "aspect-video" : "aspect-square"}>
+              <ImageTile url={it.url} label={it.description} vars={vars} fill />
+            </div>
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
@@ -118,13 +174,7 @@ function Child({ node, vars }: { node: ContainerChild; vars: PreviewVars }) {
         </div>
       );
     case "media_gallery":
-      return (
-        <div className="flex flex-wrap gap-1.5">
-          {node.items.map((it) => (
-            <ImageTile key={it.id} url={it.url} label={it.description} vars={vars} />
-          ))}
-        </div>
-      );
+      return <Gallery items={node.items} vars={vars} />;
     case "file":
       return (
         <div className="rounded border border-white/10 bg-black/20 px-3 py-2 text-xs text-[#dbdee1]">

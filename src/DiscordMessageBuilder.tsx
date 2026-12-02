@@ -382,7 +382,13 @@ export function DiscordMessageBuilder({ value: incoming, onChange, formats = DEF
           <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Preview</span>
           <span className="flex items-center gap-3 text-xs text-muted-foreground">
             {!paletteOpen && allVariables.length > 0 && (
-              <button type="button" onClick={() => setPaletteOpen(true)} className="flex items-center gap-1 text-dbx-accent-300 hover:text-dbx-accent-200">
+              // On a phone the list sits above the blocks, so the press
+              // goes there instead of opening it out of sight
+              <button
+                type="button"
+                onClick={() => { setPaletteOpen(true); if (compact) setPane("editor"); }}
+                className="flex items-center gap-1 text-dbx-accent-300 hover:text-dbx-accent-200"
+              >
                 <Percent className="h-3 w-3" /> Variables
               </button>
             )}
