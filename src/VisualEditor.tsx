@@ -14,22 +14,25 @@ import type { ContainerChild, ContainerNode, MessageModel, RootNode } from "./ty
 // message starts fresh, so undo cannot accidentally restore another draft.
 export function useVisualHistory(value: MessageModel, change: (m: MessageModel) => void, active: boolean) {
   const state = useRef({ current: value, past: [] as MessageModel[], future: [] as MessageModel[] });
+  const lastGesture = useRef<symbol>();
   const h = state.current;
   const valid = active && h.current === value;
   useEffect(() => {
     if (!valid) state.current = { current: value, past: [], future: [] };
   }, [value, valid]);
-  function apply(next: MessageModel, stack: MessageModel[]) {
-    stack.push(value);
+  function apply(next: MessageModel, stack: MessageModel[], gesture?: symbol) {
+    // All updates from one drag on the color surface form one undo step.
+    if (!gesture || gesture !== lastGesture.current) stack.push(value);
+    lastGesture.current = gesture;
     if (stack.length > 80) stack.shift();
     h.current = next;
     change(next);
   }
   return {
-    commit(next: MessageModel) {
+    commit(next: MessageModel, gesture?: symbol) {
       if (state.current !== h || h.current !== value) return;
       h.future = [];
-      apply(next, h.past);
+      apply(next, h.past, gesture);
     },
     undo: valid && h.past.length ? () => apply(h.past.pop()!, h.future) : undefined,
     redo: valid && h.future.length ? () => apply(h.future.pop()!, h.past) : undefined,
@@ -112,7 +115,9 @@ export function VisualEditor({ preview, compact, history, issues, usage, onUploa
       onChange={next => updateNode(n.id, next)} />;
   }
   function inspector(n: RootNode) {
-    if (n.type === "container") return <ContainerProps node={n} onChange={next => updateNode(n.id, next)} />;
+    if (n.type === "container") return <ContainerProps node={n} onChange={(next, gesture) =>
+      history.commit({ ...model, components: roots.map(root => root.id === n.id ? next : root) }, gesture)
+    } />;
     if (n.type === "text") return null;
     if (n.type !== "action_row") return body(n);
     const button = n.buttons.find(b => b.id === selection.button) ?? n.buttons[0];

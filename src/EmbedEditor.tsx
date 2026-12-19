@@ -7,7 +7,8 @@
 import { useState, type ReactNode } from "react";
 import { PanelLeft, Plus, TextCursorInput } from "lucide-react";
 import { Button } from "./ui";
-import { BlockBody, ColorField } from "./BlockBody";
+import { BlockBody } from "./BlockBody";
+import { ColorField } from "./ColorField";
 import { BlockCard } from "./BlockCard";
 import { AddPill, AddRow, BLOCK_ICONS } from "./AddComponent";
 import { FieldLabel, ImageField, MarkdownField, SwitchRow, TextField, type UploadImageFn } from "./fields";

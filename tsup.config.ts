@@ -15,7 +15,10 @@ export default defineConfig([
     splitting: true,
     target: "es2022",
     external,
-    onSuccess: async () => copyFileSync("src/theme.css", "dist/theme.css"),
+    onSuccess: async () => {
+      copyFileSync("src/theme.css", "dist/theme.css");
+      copyFileSync("node_modules/react-colorful/LICENSE", "dist/react-colorful.LICENSE");
+    },
   },
   {
     // CommonJS for bots that still require()

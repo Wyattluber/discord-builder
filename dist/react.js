@@ -40,7 +40,7 @@ import {
 } from "./chunk-CMSDHKDR.js";
 
 // src/DiscordMessageBuilder.tsx
-import { useMemo as useMemo3, useRef as useRef7, useState as useState9 } from "react";
+import { useMemo as useMemo3, useRef as useRef8, useState as useState10 } from "react";
 import { Percent as Percent3 } from "lucide-react";
 
 // src/BlockBody.tsx
@@ -94,11 +94,11 @@ var Textarea = forwardRef(
       const el = inner.current;
       if (!el) return;
       const scrolled = [];
-      for (let p = el.parentElement; p; p = p.parentElement) if (p.scrollTop) scrolled.push([p, p.scrollTop]);
+      for (let p2 = el.parentElement; p2; p2 = p2.parentElement) if (p2.scrollTop) scrolled.push([p2, p2.scrollTop]);
       const pageY = window.scrollY;
       el.style.height = "auto";
       el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
-      for (const [p, top] of scrolled) p.scrollTop = top;
+      for (const [p2, top] of scrolled) p2.scrollTop = top;
       if (window.scrollY !== pageY) window.scrollTo(window.scrollX, pageY);
     }, []);
     useBrowserLayoutEffect(fit, [fit, props.value]);
@@ -138,8 +138,8 @@ function Skeleton({ className = "" }) {
 function Modal({ open, onOpenChange, title, className = "", children }) {
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => {
-      if (e.key === "Escape") onOpenChange(false);
+    const onKey = (e2) => {
+      if (e2.key === "Escape") onOpenChange(false);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -150,8 +150,8 @@ function Modal({ open, onOpenChange, title, className = "", children }) {
       "div",
       {
         className: "fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4 sm:items-center",
-        onMouseDown: (e) => {
-          if (e.target === e.currentTarget) onOpenChange(false);
+        onMouseDown: (e2) => {
+          if (e2.target === e2.currentTarget) onOpenChange(false);
         },
         children: /* @__PURE__ */ jsxs(
           "div",
@@ -209,42 +209,42 @@ var TOKEN = /<(a?):(\w{2,32}):(\d{17,20})>|<(@!?|@&|#)(\d{15,25})>/g;
 function splitEmoji(value) {
   const out = [];
   let last = 0;
-  for (const m of value.matchAll(TOKEN)) {
-    const at = m.index ?? 0;
+  for (const m2 of value.matchAll(TOKEN)) {
+    const at = m2.index ?? 0;
     if (at > last) out.push({ text: value.slice(last, at) });
-    if (m[3]) out.push({ token: m[0], kind: "emoji", animated: m[1] === "a", name: m[2], id: m[3] });
-    else out.push({ token: m[0], kind: m[4] === "#" ? "channel" : m[4] === "@&" ? "role" : "user", id: m[5] });
-    last = at + m[0].length;
+    if (m2[3]) out.push({ token: m2[0], kind: "emoji", animated: m2[1] === "a", name: m2[2], id: m2[3] });
+    else out.push({ token: m2[0], kind: m2[4] === "#" ? "channel" : m2[4] === "@&" ? "role" : "user", id: m2[5] });
+    last = at + m2[0].length;
   }
   if (last < value.length) out.push({ text: value.slice(last) });
   return out;
 }
-var tokenOf = (n) => n.nodeType === 1 ? n.dataset.token : void 0;
-var isTail = (n) => n.nodeType === 1 && n.dataset.tail != null;
-function nodeLength(n) {
-  if (n.nodeType === 3) return (n.nodeValue ?? "").length;
-  const token = tokenOf(n);
+var tokenOf = (n2) => n2.nodeType === 1 ? n2.dataset.token : void 0;
+var isTail = (n2) => n2.nodeType === 1 && n2.dataset.tail != null;
+function nodeLength(n2) {
+  if (n2.nodeType === 3) return (n2.nodeValue ?? "").length;
+  const token = tokenOf(n2);
   if (token != null) return token.length;
-  if (n.nodeName === "BR") return isTail(n) ? 0 : 1;
+  if (n2.nodeName === "BR") return isTail(n2) ? 0 : 1;
   let len = 0;
-  n.childNodes.forEach((c) => {
-    len += nodeLength(c);
+  n2.childNodes.forEach((c2) => {
+    len += nodeLength(c2);
   });
   return len;
 }
 function serialize2(root) {
-  let s = "";
+  let s2 = "";
   const walk = (node) => {
-    node.childNodes.forEach((n) => {
-      if (n.nodeType === 3) s += (n.nodeValue ?? "").replace(/ /g, " ");
-      else if (tokenOf(n) != null) s += tokenOf(n);
-      else if (n.nodeName === "BR") {
-        if (!isTail(n)) s += "\n";
-      } else if (n.nodeType === 1) walk(n);
+    node.childNodes.forEach((n2) => {
+      if (n2.nodeType === 3) s2 += (n2.nodeValue ?? "").replace(/ /g, " ");
+      else if (tokenOf(n2) != null) s2 += tokenOf(n2);
+      else if (n2.nodeName === "BR") {
+        if (!isTail(n2)) s2 += "\n";
+      } else if (n2.nodeType === 1) walk(n2);
     });
   };
   walk(root);
-  return s;
+  return s2;
 }
 var SIZE = "height:1.375em;width:auto;vertical-align:-0.3em;margin:0 0.05em";
 function emojiNode(seg) {
@@ -292,30 +292,30 @@ function render(root, value, names) {
 function isCanonical(root, value) {
   const dom = [];
   const nodes = Array.from(root.childNodes);
-  for (let i = 0; i < nodes.length; i++) {
-    const n = nodes[i];
-    if (n.nodeType === 3) {
-      const t = n.nodeValue ?? "";
-      if (typeof dom[dom.length - 1] === "string") dom[dom.length - 1] += t;
-      else if (t) dom.push(t);
-    } else if (tokenOf(n) != null) dom.push({ token: tokenOf(n) });
-    else if (isTail(n) && i === nodes.length - 1) continue;
+  for (let i2 = 0; i2 < nodes.length; i2++) {
+    const n2 = nodes[i2];
+    if (n2.nodeType === 3) {
+      const t2 = n2.nodeValue ?? "";
+      if (typeof dom[dom.length - 1] === "string") dom[dom.length - 1] += t2;
+      else if (t2) dom.push(t2);
+    } else if (tokenOf(n2) != null) dom.push({ token: tokenOf(n2) });
+    else if (isTail(n2) && i2 === nodes.length - 1) continue;
     else return false;
   }
   const want = splitEmoji(value);
   if (want.length !== dom.length) return false;
-  for (let i = 0; i < want.length; i++) {
-    const w = want[i], d = dom[i];
-    if ("text" in w ? w.text !== d : typeof d === "string" || d.token !== w.token) return false;
+  for (let i2 = 0; i2 < want.length; i2++) {
+    const w2 = want[i2], d2 = dom[i2];
+    if ("text" in w2 ? w2.text !== d2 : typeof d2 === "string" || d2.token !== w2.token) return false;
   }
   const last = nodes[nodes.length - 1];
   return value.endsWith("\n") === !!(last && isTail(last));
 }
 function offsetOf(root, node, offset) {
-  for (let p = node; p && p !== root; p = p.parentNode) {
-    if (p !== node && tokenOf(p) != null && p.parentNode) {
-      node = p.parentNode;
-      offset = Array.prototype.indexOf.call(p.parentNode.childNodes, p) + 1;
+  for (let p2 = node; p2 && p2 !== root; p2 = p2.parentNode) {
+    if (p2 !== node && tokenOf(p2) != null && p2.parentNode) {
+      node = p2.parentNode;
+      offset = Array.prototype.indexOf.call(p2.parentNode.childNodes, p2) + 1;
       break;
     }
   }
@@ -326,7 +326,7 @@ function offsetOf(root, node, offset) {
     if (cur === node) {
       if (cur.nodeType === 3) total += offset;
       else if (tokenOf(cur) != null) total += offset > 0 ? nodeLength(cur) : 0;
-      else for (let i = 0; i < offset && i < cur.childNodes.length; i++) total += nodeLength(cur.childNodes[i]);
+      else for (let i2 = 0; i2 < offset && i2 < cur.childNodes.length; i2++) total += nodeLength(cur.childNodes[i2]);
       done = true;
       return;
     }
@@ -334,8 +334,8 @@ function offsetOf(root, node, offset) {
       total += nodeLength(cur);
       return;
     }
-    for (const c of Array.from(cur.childNodes)) {
-      visit(c);
+    for (const c2 of Array.from(cur.childNodes)) {
+      visit(c2);
       if (done) return;
     }
   };
@@ -345,13 +345,13 @@ function offsetOf(root, node, offset) {
 function pointAt(root, pos) {
   let rest = pos;
   const nodes = Array.from(root.childNodes);
-  for (let i = 0; i < nodes.length; i++) {
-    const n = nodes[i];
-    const len = nodeLength(n);
-    if (n.nodeType === 3) {
-      if (rest <= len) return [n, rest];
+  for (let i2 = 0; i2 < nodes.length; i2++) {
+    const n2 = nodes[i2];
+    const len = nodeLength(n2);
+    if (n2.nodeType === 3) {
+      if (rest <= len) return [n2, rest];
     } else if (rest < len || rest === 0) {
-      return [root, i];
+      return [root, i2];
     }
     rest -= len;
   }
@@ -360,22 +360,22 @@ function pointAt(root, pos) {
 function readSelection(root) {
   const sel = window.getSelection();
   if (!sel || sel.rangeCount === 0) return null;
-  const r = sel.getRangeAt(0);
-  if (!root.contains(r.startContainer) || !root.contains(r.endContainer)) return null;
-  const a = offsetOf(root, r.startContainer, r.startOffset);
-  const b = offsetOf(root, r.endContainer, r.endOffset);
-  return { start: Math.min(a, b), end: Math.max(a, b) };
+  const r2 = sel.getRangeAt(0);
+  if (!root.contains(r2.startContainer) || !root.contains(r2.endContainer)) return null;
+  const a2 = offsetOf(root, r2.startContainer, r2.startOffset);
+  const b2 = offsetOf(root, r2.endContainer, r2.endOffset);
+  return { start: Math.min(a2, b2), end: Math.max(a2, b2) };
 }
 function writeSelection(root, start, end = start) {
   const sel = window.getSelection();
   if (!sel) return;
   const [sn, so] = pointAt(root, start);
   const [en, eo] = pointAt(root, end);
-  const r = document.createRange();
-  r.setStart(sn, so);
-  r.setEnd(en, eo);
+  const r2 = document.createRange();
+  r2.setStart(sn, so);
+  r2.setEnd(en, eo);
   sel.removeAllRanges();
-  sel.addRange(r);
+  sel.addRange(r2);
 }
 var EmojiTextarea = forwardRef2(function EmojiTextarea2({ value, onChange, rows = 4, max, placeholder, ariaLabel, onKeyDown, onBlur, onCaret, mentions, className = "" }, ref) {
   const root = useRef2(null);
@@ -387,24 +387,24 @@ var EmojiTextarea = forwardRef2(function EmojiTextarea2({ value, onChange, rows 
   const history = useRef2({ past: [], future: [], typedAt: 0 });
   const valueRef = useRef2(value);
   valueRef.current = value;
-  const clip = (v) => max != null && v.length > max ? v.slice(0, max) : v;
+  const clip = (v2) => max != null && v2.length > max ? v2.slice(0, max) : v2;
   const focused = () => !!root.current && document.activeElement === root.current;
   function currentSelection() {
     const el = root.current;
-    const s = el && focused() ? readSelection(el) : null;
-    if (s) lastSel.current = s;
+    const s2 = el && focused() ? readSelection(el) : null;
+    if (s2) lastSel.current = s2;
     return lastSel.current;
   }
-  function sync(v) {
+  function sync(v2) {
     const el = root.current;
     if (!el || composing.current) return;
     const sel = pending.current ?? (focused() ? readSelection(el) : null);
-    const redraw = !isCanonical(el, v);
-    if (redraw) render(el, v, names.current);
+    const redraw = !isCanonical(el, v2);
+    if (redraw) render(el, v2, names.current);
     if ((redraw || pending.current) && sel && focused()) {
-      const s = Math.min(sel.start, v.length), e = Math.min(sel.end, v.length);
-      writeSelection(el, s, e);
-      lastSel.current = { start: s, end: e };
+      const s2 = Math.min(sel.start, v2.length), e2 = Math.min(sel.end, v2.length);
+      writeSelection(el, s2, e2);
+      lastSel.current = { start: s2, end: e2 };
     }
     pending.current = null;
   }
@@ -422,8 +422,8 @@ var EmojiTextarea = forwardRef2(function EmojiTextarea2({ value, onChange, rows 
     const onSel = () => {
       const el = root.current;
       if (!el || !focused()) return;
-      const s = readSelection(el);
-      if (s) lastSel.current = s;
+      const s2 = readSelection(el);
+      if (s2) lastSel.current = s2;
     };
     document.addEventListener("selectionchange", onSel);
     return () => document.removeEventListener("selectionchange", onSel);
@@ -434,29 +434,29 @@ var EmojiTextarea = forwardRef2(function EmojiTextarea2({ value, onChange, rows 
       sync(next);
       return;
     }
-    const h = history.current;
+    const h2 = history.current;
     const now = Date.now();
-    if (kind === "edit" || now - h.typedAt > 800 || h.past.length === 0) {
-      h.past.push(before);
-      if (h.past.length > 200) h.past.shift();
+    if (kind === "edit" || now - h2.typedAt > 800 || h2.past.length === 0) {
+      h2.past.push(before);
+      if (h2.past.length > 200) h2.past.shift();
     }
-    h.typedAt = kind === "type" ? now : 0;
-    h.future = [];
+    h2.typedAt = kind === "type" ? now : 0;
+    h2.future = [];
     onChange(next);
   }
   function replaceSelection(text) {
-    const v = valueRef.current;
+    const v2 = valueRef.current;
     const sel = currentSelection();
-    const next = clip(v.slice(0, sel.start) + text + v.slice(sel.end));
+    const next = clip(v2.slice(0, sel.start) + text + v2.slice(sel.end));
     pending.current = { start: Math.min(sel.start + text.length, next.length), end: Math.min(sel.start + text.length, next.length) };
-    commit(next, "edit", { value: v, sel });
+    commit(next, "edit", { value: v2, sel });
   }
   function step(from) {
-    const h = history.current;
-    const snap = h[from].pop();
+    const h2 = history.current;
+    const snap = h2[from].pop();
     if (!snap) return;
-    (from === "past" ? h.future : h.past).push({ value: valueRef.current, sel: currentSelection() });
-    h.typedAt = 0;
+    (from === "past" ? h2.future : h2.past).push({ value: valueRef.current, sel: currentSelection() });
+    h2.typedAt = 0;
     pending.current = snap.sel;
     if (snap.value === valueRef.current) sync(snap.value);
     else onChange(snap.value);
@@ -465,8 +465,8 @@ var EmojiTextarea = forwardRef2(function EmojiTextarea2({ value, onChange, rows 
     focus: () => root.current?.focus(),
     getSelection: currentSelection,
     edit(next, start, end = start) {
-      const v = valueRef.current;
-      const before = { value: v, sel: currentSelection() };
+      const v2 = valueRef.current;
+      const before = { value: v2, sel: currentSelection() };
       root.current?.focus();
       next = clip(next);
       pending.current = { start: Math.min(start, next.length), end: Math.min(end, next.length) };
@@ -483,23 +483,23 @@ var EmojiTextarea = forwardRef2(function EmojiTextarea2({ value, onChange, rows 
     commit(next, "type", before);
     onCaret?.(next, lastSel.current.end);
   }
-  function handleKeyDown(e) {
-    onKeyDown?.(e);
-    if (e.defaultPrevented) return;
-    const mod = (e.ctrlKey || e.metaKey) && !e.altKey;
-    const key = e.key.toLowerCase();
+  function handleKeyDown(e2) {
+    onKeyDown?.(e2);
+    if (e2.defaultPrevented) return;
+    const mod = (e2.ctrlKey || e2.metaKey) && !e2.altKey;
+    const key = e2.key.toLowerCase();
     if (mod && key === "z") {
-      e.preventDefault();
-      step(e.shiftKey ? "future" : "past");
+      e2.preventDefault();
+      step(e2.shiftKey ? "future" : "past");
       return;
     }
     if (mod && key === "y") {
-      e.preventDefault();
+      e2.preventDefault();
       step("future");
       return;
     }
-    if (e.key === "Enter" && !composing.current) {
-      e.preventDefault();
+    if (e2.key === "Enter" && !composing.current) {
+      e2.preventDefault();
       replaceSelection("\n");
     }
   }
@@ -528,24 +528,24 @@ var EmojiTextarea = forwardRef2(function EmojiTextarea2({ value, onChange, rows 
           composing.current = false;
           handleInput();
         },
-        onPaste: (e) => {
-          e.preventDefault();
-          replaceSelection(e.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n"));
+        onPaste: (e2) => {
+          e2.preventDefault();
+          replaceSelection(e2.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n"));
         },
-        onCopy: (e) => {
-          const s = currentSelection();
-          if (s.start === s.end) return;
-          e.preventDefault();
-          e.clipboardData.setData("text/plain", valueRef.current.slice(s.start, s.end));
+        onCopy: (e2) => {
+          const s2 = currentSelection();
+          if (s2.start === s2.end) return;
+          e2.preventDefault();
+          e2.clipboardData.setData("text/plain", valueRef.current.slice(s2.start, s2.end));
         },
-        onCut: (e) => {
-          const s = currentSelection();
-          if (s.start === s.end) return;
-          e.preventDefault();
-          e.clipboardData.setData("text/plain", valueRef.current.slice(s.start, s.end));
+        onCut: (e2) => {
+          const s2 = currentSelection();
+          if (s2.start === s2.end) return;
+          e2.preventDefault();
+          e2.clipboardData.setData("text/plain", valueRef.current.slice(s2.start, s2.end));
           replaceSelection("");
         },
-        onDrop: (e) => e.preventDefault()
+        onDrop: (e2) => e2.preventDefault()
       }
     ),
     value === "" && placeholder && /* @__PURE__ */ jsx2(
@@ -583,8 +583,8 @@ function MediaPicker({
     if (!open) return;
     let active = true;
     setLoading(true);
-    media.list().then((a) => {
-      if (active) setAssets(imagesOnly ? a.filter((x) => (x.type || "").startsWith("image/")) : a);
+    media.list().then((a2) => {
+      if (active) setAssets(imagesOnly ? a2.filter((x2) => (x2.type || "").startsWith("image/")) : a2);
     }).finally(() => {
       if (active) setLoading(false);
     });
@@ -596,34 +596,34 @@ function MediaPicker({
     setBusyId(id);
     try {
       await media.remove(id);
-      setAssets((prev) => prev.filter((a) => a.id !== id));
+      setAssets((prev) => prev.filter((a2) => a2.id !== id));
     } finally {
       setBusyId(null);
     }
   }
-  return /* @__PURE__ */ jsx3(Dialog, { open, onOpenChange, title: "Media library", className: "max-h-[85vh] max-w-3xl overflow-y-auto", children: /* @__PURE__ */ jsx3("div", { className: "space-y-2", children: loading ? /* @__PURE__ */ jsx3("div", { className: "grid grid-cols-3 gap-2 sm:grid-cols-4", children: Array.from({ length: 8 }).map((_, i) => /* @__PURE__ */ jsx3(Skeleton, { className: "h-28 w-full" }, i)) }) : assets.length === 0 ? /* @__PURE__ */ jsx3("p", { className: "py-8 text-center text-sm text-muted-foreground", children: "No uploads yet. Images you upload appear here." }) : /* @__PURE__ */ jsxs3(Fragment, { children: [
+  return /* @__PURE__ */ jsx3(Dialog, { open, onOpenChange, title: "Media library", className: "max-h-[85vh] max-w-3xl overflow-y-auto", children: /* @__PURE__ */ jsx3("div", { className: "space-y-2", children: loading ? /* @__PURE__ */ jsx3("div", { className: "grid grid-cols-3 gap-2 sm:grid-cols-4", children: Array.from({ length: 8 }).map((_2, i2) => /* @__PURE__ */ jsx3(Skeleton, { className: "h-28 w-full" }, i2)) }) : assets.length === 0 ? /* @__PURE__ */ jsx3("p", { className: "py-8 text-center text-sm text-muted-foreground", children: "No uploads yet. Images you upload appear here." }) : /* @__PURE__ */ jsxs3(Fragment, { children: [
     /* @__PURE__ */ jsx3("p", { className: "text-[11px] text-muted-foreground", children: "Click an image to use it. A deleted image stops showing in messages that use it." }),
-    /* @__PURE__ */ jsx3("div", { className: "grid grid-cols-3 gap-2 sm:grid-cols-4", children: assets.map((a) => /* @__PURE__ */ jsxs3("div", { className: "group relative overflow-hidden rounded-md border border-border/60", children: [
+    /* @__PURE__ */ jsx3("div", { className: "grid grid-cols-3 gap-2 sm:grid-cols-4", children: assets.map((a2) => /* @__PURE__ */ jsxs3("div", { className: "group relative overflow-hidden rounded-md border border-border/60", children: [
       /* @__PURE__ */ jsx3("button", { type: "button", onClick: () => {
-        onSelect(a.url);
+        onSelect(a2.url);
         onOpenChange(false);
-      }, className: "block w-full", children: /* @__PURE__ */ jsx3("img", { src: a.url, alt: a.name ?? "", className: "h-28 w-full object-cover transition-transform group-hover:scale-105" }) }),
+      }, className: "block w-full", children: /* @__PURE__ */ jsx3("img", { src: a2.url, alt: a2.name ?? "", className: "h-28 w-full object-cover transition-transform group-hover:scale-105" }) }),
       /* @__PURE__ */ jsxs3("div", { className: "flex items-center justify-between gap-1 px-1.5 py-1 text-[10px] text-muted-foreground", children: [
-        /* @__PURE__ */ jsx3("span", { className: "truncate", title: a.name ?? "", children: a.name || "image" }),
-        /* @__PURE__ */ jsx3("span", { className: "shrink-0", children: fmtSize(a.size) })
+        /* @__PURE__ */ jsx3("span", { className: "truncate", title: a2.name ?? "", children: a2.name || "image" }),
+        /* @__PURE__ */ jsx3("span", { className: "shrink-0", children: fmtSize(a2.size) })
       ] }),
       /* @__PURE__ */ jsx3(
         "button",
         {
           type: "button",
-          onClick: () => remove(a.id),
-          disabled: busyId === a.id,
+          onClick: () => remove(a2.id),
+          disabled: busyId === a2.id,
           title: "Delete",
           className: "absolute right-1 top-1 rounded bg-black/60 p-1 opacity-0 transition-opacity hover:bg-black/80 group-hover:opacity-100",
-          children: busyId === a.id ? /* @__PURE__ */ jsx3(Loader2, { className: "h-3.5 w-3.5 animate-spin text-white" }) : /* @__PURE__ */ jsx3(Trash2, { className: "h-3.5 w-3.5 text-red-400" })
+          children: busyId === a2.id ? /* @__PURE__ */ jsx3(Loader2, { className: "h-3.5 w-3.5 animate-spin text-white" }) : /* @__PURE__ */ jsx3(Trash2, { className: "h-3.5 w-3.5 text-red-400" })
         }
       )
-    ] }, a.id)) })
+    ] }, a2.id)) })
   ] }) }) });
 }
 
@@ -631,9 +631,9 @@ function MediaPicker({
 import { createContext as createContext2, useContext as useContext2, useEffect as useEffect4, useMemo, useRef as useRef3, useState as useState2 } from "react";
 var USER_MENTION = /<@!?(\d{15,25})>/g;
 function mentionedUserIds(model) {
-  return [...new Set(Array.from(JSON.stringify(model).matchAll(USER_MENTION), (m) => m[1]))];
+  return [...new Set(Array.from(JSON.stringify(model).matchAll(USER_MENTION), (m2) => m2[1]))];
 }
-var byId = (list) => Object.fromEntries((list ?? []).map((x) => [x.id, x.name]));
+var byId = (list) => Object.fromEntries((list ?? []).map((x2) => [x2.id, x2.name]));
 function useMentionNames({ model, channels, roles, resolveUsers }) {
   const [users, setUsers] = useState2({});
   const asked = useRef3(/* @__PURE__ */ new Set());
@@ -646,7 +646,7 @@ function useMentionNames({ model, channels, roles, resolveUsers }) {
       if (missing.length === 0) return;
       missing.forEach((id) => asked.current.add(id));
       resolveUsers(missing).then((found) => {
-        if (active && found.length > 0) setUsers((prev) => ({ ...prev, ...Object.fromEntries(found.map((u) => [u.id, u.name])) }));
+        if (active && found.length > 0) setUsers((prev) => ({ ...prev, ...Object.fromEntries(found.map((u2) => [u2.id, u2.name])) }));
       }).catch(() => {
       });
     }, 300);
@@ -669,7 +669,7 @@ var emojiSearch = null;
 var emojiSearchLoading = null;
 function loadEmojiSearch() {
   if (emojiSearch) return Promise.resolve(emojiSearch);
-  emojiSearchLoading ??= import("./emoji.js").then((m) => emojiSearch = m.searchEmojis);
+  emojiSearchLoading ??= import("./emoji.js").then((m2) => emojiSearch = m2.searchEmojis);
   return emojiSearchLoading;
 }
 function FieldLabel({ children }) {
@@ -684,14 +684,14 @@ function Popover({
   const ref = useRef4(null);
   useEffect5(() => {
     if (!open) return;
-    const onDoc = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    const onDoc = (e2) => {
+      if (ref.current && !ref.current.contains(e2.target)) setOpen(false);
     };
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
   }, [open]);
   return /* @__PURE__ */ jsxs4("div", { ref, className: "relative inline-block", children: [
-    /* @__PURE__ */ jsx4("span", { onClick: () => setOpen((o) => !o), children: trigger }),
+    /* @__PURE__ */ jsx4("span", { onClick: () => setOpen((o2) => !o2), children: trigger }),
     open && /* @__PURE__ */ jsx4(
       "div",
       {
@@ -707,7 +707,7 @@ function ToolbarButton({ title, onClick, children }) {
     {
       type: "button",
       title,
-      onMouseDown: (e) => e.preventDefault(),
+      onMouseDown: (e2) => e2.preventDefault(),
       onClick,
       className: "flex h-8 w-6 items-center justify-center rounded text-muted-foreground hover:bg-muted/50 hover:text-foreground sm:h-6",
       children
@@ -724,8 +724,8 @@ function EmojiGrid({ onPick }) {
   const { emojis } = useBuilderIntegrations();
   const server = emojis ?? [];
   const [tab, setTab] = useState3("standard");
-  const [q, setQ] = useState3("");
-  const query = q.trim().toLowerCase();
+  const [q2, setQ] = useState3("");
+  const query = q2.trim().toLowerCase();
   const [search, setSearch] = useState3(() => emojiSearch);
   useEffect5(() => {
     if (search) return;
@@ -737,8 +737,8 @@ function EmojiGrid({ onPick }) {
       active = false;
     };
   }, [search]);
-  const uni = search ? search(q) : [];
-  const srv = query ? server.filter((e) => e.name.toLowerCase().includes(query)) : server;
+  const uni = search ? search(q2) : [];
+  const srv = query ? server.filter((e2) => e2.name.toLowerCase().includes(query)) : server;
   const showing = server.length > 0 ? tab : "standard";
   return /* @__PURE__ */ jsxs4("div", { className: "w-[min(18rem,calc(100vw-3rem))]", children: [
     server.length > 0 && /* @__PURE__ */ jsx4("div", { className: "mb-1.5 flex gap-1 rounded-md bg-muted/30 p-0.5 text-xs", children: [["standard", "Standard"], ["server", `Server (${server.length})`]].map(([id, label]) => /* @__PURE__ */ jsx4(
@@ -755,8 +755,8 @@ function EmojiGrid({ onPick }) {
     /* @__PURE__ */ jsx4(
       Input,
       {
-        value: q,
-        onChange: (e) => setQ(e.target.value),
+        value: q2,
+        onChange: (e2) => setQ(e2.target.value),
         placeholder: showing === "server" ? "Search server emoji\u2026" : "Search emoji\u2026",
         className: "mb-1.5 h-7 text-xs"
       }
@@ -764,15 +764,15 @@ function EmojiGrid({ onPick }) {
     /* @__PURE__ */ jsx4("div", { className: "max-h-52 overflow-y-auto overscroll-contain pr-1", children: showing === "standard" ? !search ? /* @__PURE__ */ jsxs4("p", { className: "flex items-center gap-1.5 px-1 py-2 text-xs text-muted-foreground", children: [
       /* @__PURE__ */ jsx4(Loader22, { className: "h-3 w-3 animate-spin" }),
       " Loading emoji\u2026"
-    ] }) : uni.length > 0 ? /* @__PURE__ */ jsx4("div", { className: "grid grid-cols-7 justify-items-center gap-0.5 sm:grid-cols-8", children: uni.map((e) => /* @__PURE__ */ jsx4("button", { type: "button", title: e.keywords, onClick: () => onPick(e.char), className: "flex h-8 w-8 items-center justify-center rounded text-base hover:bg-muted/50 sm:h-7 sm:w-7", children: e.char }, e.char)) }) : /* @__PURE__ */ jsx4("p", { className: "px-1 py-2 text-xs text-muted-foreground", children: "No emoji found." }) : srv.length > 0 ? /* @__PURE__ */ jsx4("div", { className: "grid grid-cols-7 justify-items-center gap-0.5 sm:grid-cols-8", children: srv.map((e) => /* @__PURE__ */ jsx4("button", { type: "button", title: e.name, onClick: () => onPick(`<${e.animated ? "a" : ""}:${e.name}:${e.id}>`), className: "flex h-8 w-8 items-center justify-center rounded hover:bg-muted/50 sm:h-7 sm:w-7", children: /* @__PURE__ */ jsx4("img", { src: customEmojiUrl(e.id, e.animated), alt: e.name, loading: "lazy", onError: (ev) => {
+    ] }) : uni.length > 0 ? /* @__PURE__ */ jsx4("div", { className: "grid grid-cols-7 justify-items-center gap-0.5 sm:grid-cols-8", children: uni.map((e2) => /* @__PURE__ */ jsx4("button", { type: "button", title: e2.keywords, onClick: () => onPick(e2.char), className: "flex h-8 w-8 items-center justify-center rounded text-base hover:bg-muted/50 sm:h-7 sm:w-7", children: e2.char }, e2.char)) }) : /* @__PURE__ */ jsx4("p", { className: "px-1 py-2 text-xs text-muted-foreground", children: "No emoji found." }) : srv.length > 0 ? /* @__PURE__ */ jsx4("div", { className: "grid grid-cols-7 justify-items-center gap-0.5 sm:grid-cols-8", children: srv.map((e2) => /* @__PURE__ */ jsx4("button", { type: "button", title: e2.name, onClick: () => onPick(`<${e2.animated ? "a" : ""}:${e2.name}:${e2.id}>`), className: "flex h-8 w-8 items-center justify-center rounded hover:bg-muted/50 sm:h-7 sm:w-7", children: /* @__PURE__ */ jsx4("img", { src: customEmojiUrl(e2.id, e2.animated), alt: e2.name, loading: "lazy", onError: (ev) => {
       ev.currentTarget.style.visibility = "hidden";
-    }, className: "h-6 w-6 object-contain" }) }, e.id)) }) : /* @__PURE__ */ jsx4("p", { className: "px-1 py-2 text-xs text-muted-foreground", children: "No server emoji found." }) })
+    }, className: "h-6 w-6 object-contain" }) }, e2.id)) }) : /* @__PURE__ */ jsx4("p", { className: "px-1 py-2 text-xs text-muted-foreground", children: "No server emoji found." }) })
   ] });
 }
 function ranked(list, query, limit) {
-  const q = query.trim().toLowerCase();
+  const q2 = query.trim().toLowerCase();
   const bare = (name) => name.toLowerCase().replace(/^[^\p{L}\p{N}]+/u, "");
-  return list.map((item) => ({ item, score: bare(item.name).startsWith(q) ? 0 : item.name.toLowerCase().includes(q) ? 1 : -1 })).filter((r) => r.score >= 0).sort((a, b) => a.score - b.score).slice(0, limit).map((r) => r.item);
+  return list.map((item) => ({ item, score: bare(item.name).startsWith(q2) ? 0 : item.name.toLowerCase().includes(q2) ? 1 : -1 })).filter((r2) => r2.score >= 0).sort((a2, b2) => a2.score - b2.score).slice(0, limit).map((r2) => r2.item);
 }
 function useNameableChannels() {
   const { channels, mentionChannels } = useBuilderIntegrations();
@@ -783,18 +783,18 @@ function useUserSearch(query) {
   const [results, setResults] = useState3([]);
   const [busy, setBusy] = useState3(false);
   useEffect5(() => {
-    const q = query?.trim() ?? "";
-    if (!searchUsers || q.length < 1) {
+    const q2 = query?.trim() ?? "";
+    if (!searchUsers || q2.length < 1) {
       setResults([]);
       setBusy(false);
       return;
     }
     let active = true;
     setBusy(true);
-    const t = setTimeout(async () => {
+    const t2 = setTimeout(async () => {
       try {
-        const r = await searchUsers(q);
-        if (active) setResults(r);
+        const r2 = await searchUsers(q2);
+        if (active) setResults(r2);
       } catch {
         if (active) setResults([]);
       } finally {
@@ -803,22 +803,22 @@ function useUserSearch(query) {
     }, 250);
     return () => {
       active = false;
-      clearTimeout(t);
+      clearTimeout(t2);
     };
   }, [query, searchUsers]);
   return { results, busy };
 }
 function ChannelPicker({ onPick }) {
   const channels = useNameableChannels();
-  const [q, setQ] = useState3("");
-  const list = ranked(channels, q, 60);
+  const [q2, setQ] = useState3("");
+  const list = ranked(channels, q2, 60);
   return /* @__PURE__ */ jsxs4("div", { className: "w-[min(14rem,calc(100vw-3rem))]", children: [
-    /* @__PURE__ */ jsx4(Input, { value: q, onChange: (e) => setQ(e.target.value), placeholder: "Search channels\u2026", className: "mb-1 h-7 text-xs" }),
+    /* @__PURE__ */ jsx4(Input, { value: q2, onChange: (e2) => setQ(e2.target.value), placeholder: "Search channels\u2026", className: "mb-1 h-7 text-xs" }),
     /* @__PURE__ */ jsxs4("div", { className: "max-h-48 overflow-auto overscroll-contain", children: [
-      list.map((c) => /* @__PURE__ */ jsxs4("button", { type: "button", onClick: () => onPick(c.id), className: "block w-full truncate rounded px-1 py-1 text-left text-xs hover:bg-muted/50", children: [
+      list.map((c2) => /* @__PURE__ */ jsxs4("button", { type: "button", onClick: () => onPick(c2.id), className: "block w-full truncate rounded px-1 py-1 text-left text-xs hover:bg-muted/50", children: [
         "# ",
-        c.name
-      ] }, c.id)),
+        c2.name
+      ] }, c2.id)),
       list.length === 0 && /* @__PURE__ */ jsx4("p", { className: "px-1 py-2 text-xs text-muted-foreground", children: "No channels found." })
     ] })
   ] });
@@ -826,30 +826,30 @@ function ChannelPicker({ onPick }) {
 var roleColor = (color) => color && color !== "#000000" ? color : void 0;
 function MentionPicker({ onPick }) {
   const { roles, searchUsers } = useBuilderIntegrations();
-  const [q, setQ] = useState3("");
-  const { results, busy } = useUserSearch(q);
-  const roleHits = ranked(roles ?? [], q, 30);
+  const [q2, setQ] = useState3("");
+  const { results, busy } = useUserSearch(q2);
+  const roleHits = ranked(roles ?? [], q2, 30);
   return /* @__PURE__ */ jsxs4("div", { className: "w-[min(15rem,calc(100vw-3rem))]", children: [
     /* @__PURE__ */ jsx4(
       Input,
       {
-        value: q,
-        onChange: (e) => setQ(e.target.value),
+        value: q2,
+        onChange: (e2) => setQ(e2.target.value),
         placeholder: searchUsers ? roles?.length ? "Search members and roles\u2026" : "Search members\u2026" : "Search roles\u2026",
         className: "mb-1 h-7 text-xs"
       }
     ),
     /* @__PURE__ */ jsxs4("div", { className: "max-h-48 overflow-auto overscroll-contain", children: [
       busy && /* @__PURE__ */ jsx4("p", { className: "px-1 py-2 text-xs text-muted-foreground", children: "Searching\u2026" }),
-      !busy && results.map((u) => /* @__PURE__ */ jsxs4("button", { type: "button", onClick: () => onPick(`<@${u.id}>`), className: "flex w-full items-center gap-2 rounded px-1 py-1 text-left text-xs hover:bg-muted/50", children: [
-        u.avatar ? /* @__PURE__ */ jsx4("img", { src: u.avatar, alt: "", className: "h-5 w-5 rounded-full" }) : /* @__PURE__ */ jsx4("span", { className: "h-5 w-5 rounded-full bg-muted" }),
-        /* @__PURE__ */ jsx4("span", { className: "truncate", children: u.name })
-      ] }, u.id)),
-      roleHits.map((r) => /* @__PURE__ */ jsxs4("button", { type: "button", onClick: () => onPick(`<@&${r.id}>`), className: "flex w-full items-center gap-2 rounded px-1 py-1 text-left text-xs hover:bg-muted/50", children: [
-        /* @__PURE__ */ jsx4(AtSign, { className: "h-3.5 w-3.5 shrink-0", style: { color: roleColor(r.color) } }),
-        /* @__PURE__ */ jsx4("span", { className: "truncate", children: r.name })
-      ] }, r.id)),
-      !busy && results.length === 0 && roleHits.length === 0 && /* @__PURE__ */ jsx4("p", { className: "px-1 py-2 text-xs text-muted-foreground", children: q.trim() ? "Nothing found." : "Type a name." })
+      !busy && results.map((u2) => /* @__PURE__ */ jsxs4("button", { type: "button", onClick: () => onPick(`<@${u2.id}>`), className: "flex w-full items-center gap-2 rounded px-1 py-1 text-left text-xs hover:bg-muted/50", children: [
+        u2.avatar ? /* @__PURE__ */ jsx4("img", { src: u2.avatar, alt: "", className: "h-5 w-5 rounded-full" }) : /* @__PURE__ */ jsx4("span", { className: "h-5 w-5 rounded-full bg-muted" }),
+        /* @__PURE__ */ jsx4("span", { className: "truncate", children: u2.name })
+      ] }, u2.id)),
+      roleHits.map((r2) => /* @__PURE__ */ jsxs4("button", { type: "button", onClick: () => onPick(`<@&${r2.id}>`), className: "flex w-full items-center gap-2 rounded px-1 py-1 text-left text-xs hover:bg-muted/50", children: [
+        /* @__PURE__ */ jsx4(AtSign, { className: "h-3.5 w-3.5 shrink-0", style: { color: roleColor(r2.color) } }),
+        /* @__PURE__ */ jsx4("span", { className: "truncate", children: r2.name })
+      ] }, r2.id)),
+      !busy && results.length === 0 && roleHits.length === 0 && /* @__PURE__ */ jsx4("p", { className: "px-1 py-2 text-xs text-muted-foreground", children: q2.trim() ? "Nothing found." : "Type a name." })
     ] })
   ] });
 }
@@ -874,62 +874,62 @@ function MarkdownField({
   const suggestions = useMemo2(() => {
     if (!ac) return [];
     if (ac.kind === "variable") {
-      return (variables ?? []).filter((v) => v.name.toLowerCase().startsWith(ac.prefix.toLowerCase())).slice(0, 8).map((v) => ({
-        key: v.name,
-        insert: wrapVariable(v.name, syntax),
+      return (variables ?? []).filter((v2) => v2.name.toLowerCase().startsWith(ac.prefix.toLowerCase())).slice(0, 8).map((v2) => ({
+        key: v2.name,
+        insert: wrapVariable(v2.name, syntax),
         kind: "variable",
-        label: wrapVariable(v.name, syntax),
-        group: v.group ?? "Message",
-        detail: v.description,
-        image: isImageVariable(v.name)
+        label: wrapVariable(v2.name, syntax),
+        group: v2.group ?? "Message",
+        detail: v2.description,
+        image: isImageVariable(v2.name)
       }));
     }
     if (ac.kind === "channel") {
-      return ranked(channels, ac.prefix, 8).map((c) => ({ key: c.id, insert: `<#${c.id}>`, kind: "channel", label: c.name }));
+      return ranked(channels, ac.prefix, 8).map((c2) => ({ key: c2.id, insert: `<#${c2.id}>`, kind: "channel", label: c2.name }));
     }
     return [
-      ...userHits.slice(0, 5).map((u) => ({ key: `u${u.id}`, insert: `<@${u.id}>`, kind: "user", label: u.name, avatar: u.avatar })),
-      ...ranked(roles ?? [], ac.prefix, 6).map((r) => ({ key: `r${r.id}`, insert: `<@&${r.id}>`, kind: "role", label: r.name, color: r.color }))
+      ...userHits.slice(0, 5).map((u2) => ({ key: `u${u2.id}`, insert: `<@${u2.id}>`, kind: "user", label: u2.name, avatar: u2.avatar })),
+      ...ranked(roles ?? [], ac.prefix, 6).map((r2) => ({ key: `r${r2.id}`, insert: `<@&${r2.id}>`, kind: "role", label: r2.name, color: r2.color }))
     ];
   }, [ac, variables, syntax, channels, roles, userHits]);
   function refreshAutocomplete(text, caret) {
     const before = text.slice(0, caret);
     if (variables && variables.length > 0) {
-      const blanked = before.replace(variablePattern(syntax, "g"), (m3) => " ".repeat(m3.length));
-      const m2 = partialVariablePattern(syntax).exec(blanked);
-      if (m2 && !closingVariablePattern(syntax).test(text.slice(caret))) {
-        setAc({ kind: "variable", prefix: m2[1], start: caret - m2[1].length - syntax.open.length, end: caret });
+      const blanked = before.replace(variablePattern(syntax, "g"), (m4) => " ".repeat(m4.length));
+      const m3 = partialVariablePattern(syntax).exec(blanked);
+      if (m3 && !closingVariablePattern(syntax).test(text.slice(caret))) {
+        setAc({ kind: "variable", prefix: m3[1], start: caret - m3[1].length - syntax.open.length, end: caret });
         setAcIndex(0);
         return;
       }
     }
-    const m = /(?:^|[\s(*_~>|])([#@])([^\s#@<>`*_~|]{0,32})$/.exec(before);
-    const offered = m && (m[1] === "#" ? channels.length > 0 : (roles?.length ?? 0) > 0 || !!searchUsers);
-    if (m && offered) {
-      setAc({ kind: m[1] === "#" ? "channel" : "mention", prefix: m[2], start: caret - m[2].length - 1, end: caret });
+    const m2 = /(?:^|[\s(*_~>|])([#@])([^\s#@<>`*_~|]{0,32})$/.exec(before);
+    const offered = m2 && (m2[1] === "#" ? channels.length > 0 : (roles?.length ?? 0) > 0 || !!searchUsers);
+    if (m2 && offered) {
+      setAc({ kind: m2[1] === "#" ? "channel" : "mention", prefix: m2[2], start: caret - m2[2].length - 1, end: caret });
       setAcIndex(0);
       return;
     }
     setAc(null);
   }
-  function accept(s) {
+  function accept(s2) {
     if (!ac) return;
-    const text = s.insert + (s.kind !== "variable" && value[ac.end] !== " " ? " " : "");
+    const text = s2.insert + (s2.kind !== "variable" && value[ac.end] !== " " ? " " : "");
     setAc(null);
     edit(`${value.slice(0, ac.start)}${text}${value.slice(ac.end)}`, ac.start + text.length);
   }
-  function onKeyDown(e) {
+  function onKeyDown(e2) {
     if (!ac || suggestions.length === 0) return;
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setAcIndex((i) => (i + 1) % suggestions.length);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setAcIndex((i) => (i - 1 + suggestions.length) % suggestions.length);
-    } else if (e.key === "Enter" || e.key === "Tab") {
-      e.preventDefault();
+    if (e2.key === "ArrowDown") {
+      e2.preventDefault();
+      setAcIndex((i2) => (i2 + 1) % suggestions.length);
+    } else if (e2.key === "ArrowUp") {
+      e2.preventDefault();
+      setAcIndex((i2) => (i2 - 1 + suggestions.length) % suggestions.length);
+    } else if (e2.key === "Enter" || e2.key === "Tab") {
+      e2.preventDefault();
       accept(suggestions[Math.min(acIndex, suggestions.length - 1)]);
-    } else if (e.key === "Escape") {
+    } else if (e2.key === "Escape") {
       setAc(null);
     }
   }
@@ -971,8 +971,8 @@ function MarkdownField({
         variables && variables.length > 0 && // Opens the palette next to the preview
         /* @__PURE__ */ jsx4(ToolbarButton, { title: "Variables", onClick: palette.open, children: /* @__PURE__ */ jsx4(Percent, { className: "h-3.5 w-3.5" }) }),
         /* @__PURE__ */ jsx4(Popover, { trigger: /* @__PURE__ */ jsx4(ToolbarButton, { title: "Insert emoji", onClick: () => {
-        }, children: /* @__PURE__ */ jsx4(Smile, { className: "h-3.5 w-3.5" }) }), children: (close) => /* @__PURE__ */ jsx4(EmojiGrid, { onPick: (e) => {
-          insert(e);
+        }, children: /* @__PURE__ */ jsx4(Smile, { className: "h-3.5 w-3.5" }) }), children: (close) => /* @__PURE__ */ jsx4(EmojiGrid, { onPick: (e2) => {
+          insert(e2);
           close();
         } }) }),
         searchUsers || roles?.length ? /* @__PURE__ */ jsx4(Popover, { trigger: /* @__PURE__ */ jsx4(ToolbarButton, { title: "Mention a member or role", onClick: () => {
@@ -1011,27 +1011,27 @@ function MarkdownField({
         }
       ),
       ac && suggestions.length > 0 && /* @__PURE__ */ jsxs4("div", { className: "absolute left-0 top-full z-50 mt-1 w-96 max-w-[calc(100vw-3rem)] rounded-md border border-border/60 bg-popover p-1 shadow-lg", children: [
-        suggestions.map((s, i) => /* @__PURE__ */ jsx4(
+        suggestions.map((s2, i2) => /* @__PURE__ */ jsx4(
           "button",
           {
             type: "button",
-            onMouseDown: (e) => e.preventDefault(),
-            onClick: () => accept(s),
-            className: `flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs ${i === active ? "bg-muted/50" : "hover:bg-muted/50"}`,
-            children: s.kind === "variable" ? /* @__PURE__ */ jsxs4(Fragment2, { children: [
-              s.image && /* @__PURE__ */ jsx4(ImageIcon, { className: "h-3 w-3 shrink-0 text-muted-foreground" }),
-              /* @__PURE__ */ jsx4("span", { className: "shrink-0 font-mono font-semibold text-amber-300", children: s.label }),
-              /* @__PURE__ */ jsx4("span", { className: "shrink-0 rounded bg-dbx-accent-500/15 px-1 py-px text-[9px] font-bold uppercase tracking-wide text-dbx-accent-300", children: s.group }),
-              s.detail && /* @__PURE__ */ jsx4("span", { className: "ml-auto min-w-0 truncate text-right text-[10px] text-muted-foreground", children: s.detail })
+            onMouseDown: (e2) => e2.preventDefault(),
+            onClick: () => accept(s2),
+            className: `flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs ${i2 === active ? "bg-muted/50" : "hover:bg-muted/50"}`,
+            children: s2.kind === "variable" ? /* @__PURE__ */ jsxs4(Fragment2, { children: [
+              s2.image && /* @__PURE__ */ jsx4(ImageIcon, { className: "h-3 w-3 shrink-0 text-muted-foreground" }),
+              /* @__PURE__ */ jsx4("span", { className: "shrink-0 font-mono font-semibold text-amber-300", children: s2.label }),
+              /* @__PURE__ */ jsx4("span", { className: "shrink-0 rounded bg-dbx-accent-500/15 px-1 py-px text-[9px] font-bold uppercase tracking-wide text-dbx-accent-300", children: s2.group }),
+              s2.detail && /* @__PURE__ */ jsx4("span", { className: "ml-auto min-w-0 truncate text-right text-[10px] text-muted-foreground", children: s2.detail })
             ] }) : /* @__PURE__ */ jsxs4(Fragment2, { children: [
-              s.kind === "channel" && /* @__PURE__ */ jsx4(Hash, { className: "h-3.5 w-3.5 shrink-0 text-muted-foreground" }),
-              s.kind === "role" && /* @__PURE__ */ jsx4(AtSign, { className: "h-3.5 w-3.5 shrink-0", style: { color: roleColor(s.color) ?? void 0 } }),
-              s.kind === "user" && (s.avatar ? /* @__PURE__ */ jsx4("img", { src: s.avatar, alt: "", className: "h-5 w-5 shrink-0 rounded-full" }) : /* @__PURE__ */ jsx4("span", { className: "h-5 w-5 shrink-0 rounded-full bg-muted" })),
-              /* @__PURE__ */ jsx4("span", { className: "min-w-0 truncate", children: s.label }),
-              s.kind === "role" && /* @__PURE__ */ jsx4("span", { className: "ml-auto shrink-0 text-[10px] text-muted-foreground", children: "Role" })
+              s2.kind === "channel" && /* @__PURE__ */ jsx4(Hash, { className: "h-3.5 w-3.5 shrink-0 text-muted-foreground" }),
+              s2.kind === "role" && /* @__PURE__ */ jsx4(AtSign, { className: "h-3.5 w-3.5 shrink-0", style: { color: roleColor(s2.color) ?? void 0 } }),
+              s2.kind === "user" && (s2.avatar ? /* @__PURE__ */ jsx4("img", { src: s2.avatar, alt: "", className: "h-5 w-5 shrink-0 rounded-full" }) : /* @__PURE__ */ jsx4("span", { className: "h-5 w-5 shrink-0 rounded-full bg-muted" })),
+              /* @__PURE__ */ jsx4("span", { className: "min-w-0 truncate", children: s2.label }),
+              s2.kind === "role" && /* @__PURE__ */ jsx4("span", { className: "ml-auto shrink-0 text-[10px] text-muted-foreground", children: "Role" })
             ] })
           },
-          s.key
+          s2.key
         )),
         /* @__PURE__ */ jsx4("p", { className: "border-t border-border/60 px-2 pb-0.5 pt-1 text-[10px] text-muted-foreground", children: "Enter to insert, Esc to close" })
       ] })
@@ -1055,7 +1055,7 @@ function TextField({
         max
       ] })
     ] }),
-    /* @__PURE__ */ jsx4(Input, { value, placeholder, onChange: (e) => onChange(max != null ? e.target.value.slice(0, max) : e.target.value) })
+    /* @__PURE__ */ jsx4(Input, { value, placeholder, onChange: (e2) => onChange(max != null ? e2.target.value.slice(0, max) : e2.target.value) })
   ] });
 }
 function SwitchRow({ label, checked, onChange }) {
@@ -1069,15 +1069,15 @@ function SegmentToggle({
   value,
   onChange
 }) {
-  return /* @__PURE__ */ jsx4("div", { className: "flex flex-wrap gap-1 rounded-md border border-border/60 bg-muted/20 p-1", children: options.map((o) => /* @__PURE__ */ jsx4(
+  return /* @__PURE__ */ jsx4("div", { className: "flex flex-wrap gap-1 rounded-md border border-border/60 bg-muted/20 p-1", children: options.map((o2) => /* @__PURE__ */ jsx4(
     "button",
     {
       type: "button",
-      onClick: () => onChange(o.value),
-      className: `rounded px-2.5 py-1 text-xs font-medium transition-colors ${value === o.value ? "bg-dbx-accent-600 text-white" : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"}`,
-      children: o.label
+      onClick: () => onChange(o2.value),
+      className: `rounded px-2.5 py-1 text-xs font-medium transition-colors ${value === o2.value ? "bg-dbx-accent-600 text-white" : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"}`,
+      children: o2.label
     },
-    o.value
+    o2.value
   )) });
 }
 function ImageField({
@@ -1099,8 +1099,8 @@ function ImageField({
     try {
       const url = await onUpload(file);
       onChange(url);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Upload failed. Please try again.");
+    } catch (e2) {
+      setError(e2 instanceof Error ? e2.message : "Upload failed. Please try again.");
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -1112,7 +1112,7 @@ function ImageField({
     /* @__PURE__ */ jsxs4("div", { className: "flex items-start gap-2", children: [
       isImg ? /* @__PURE__ */ jsx4("img", { src: value, alt: "", className: "h-12 w-12 shrink-0 rounded border border-border/60 object-cover" }) : /* @__PURE__ */ jsx4("div", { className: "flex h-12 w-12 shrink-0 items-center justify-center rounded border border-border/60 bg-muted/30 text-muted-foreground", children: /* @__PURE__ */ jsx4(ImageIcon, { className: "h-5 w-5" }) }),
       /* @__PURE__ */ jsxs4("div", { className: "min-w-0 flex-1 space-y-1.5", children: [
-        /* @__PURE__ */ jsx4(Input, { value, placeholder: placeholder ?? "https://\u2026/image.png", onChange: (e) => onChange(e.target.value) }),
+        /* @__PURE__ */ jsx4(Input, { value, placeholder: placeholder ?? "https://\u2026/image.png", onChange: (e2) => onChange(e2.target.value) }),
         /* @__PURE__ */ jsxs4("div", { className: "flex flex-wrap gap-1.5", children: [
           onUpload && /* @__PURE__ */ jsxs4(Fragment2, { children: [
             /* @__PURE__ */ jsx4(
@@ -1122,7 +1122,7 @@ function ImageField({
                 type: "file",
                 accept: "image/png,image/jpeg,image/gif,image/webp",
                 className: "hidden",
-                onChange: (e) => handleFile(e.target.files?.[0])
+                onChange: (e2) => handleFile(e2.target.files?.[0])
               }
             ),
             /* @__PURE__ */ jsxs4(Button, { type: "button", variant: "outline", size: "sm", disabled: busy, onClick: () => inputRef.current?.click(), children: [
@@ -1157,8 +1157,8 @@ function FileField({
     setError(null);
     try {
       onChange(await onUpload(file));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Upload failed. Please try again.");
+    } catch (e2) {
+      setError(e2 instanceof Error ? e2.message : "Upload failed. Please try again.");
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -1171,14 +1171,14 @@ function FileField({
       /* @__PURE__ */ jsx4(Paperclip, { className: "h-4 w-4 shrink-0 text-muted-foreground" }),
       /* @__PURE__ */ jsx4("span", { className: "min-w-0 flex-1 truncate text-sm", children: fileName || /* @__PURE__ */ jsx4("span", { className: "text-muted-foreground", children: "No file" }) }),
       onUpload && /* @__PURE__ */ jsxs4(Fragment2, { children: [
-        /* @__PURE__ */ jsx4("input", { ref: inputRef, type: "file", className: "hidden", onChange: (e) => handleFile(e.target.files?.[0]) }),
+        /* @__PURE__ */ jsx4("input", { ref: inputRef, type: "file", className: "hidden", onChange: (e2) => handleFile(e2.target.files?.[0]) }),
         /* @__PURE__ */ jsxs4(Button, { type: "button", variant: "outline", size: "sm", disabled: busy, onClick: () => inputRef.current?.click(), children: [
           busy ? /* @__PURE__ */ jsx4(Loader22, { className: "mr-1 h-3 w-3 animate-spin" }) : /* @__PURE__ */ jsx4(Upload, { className: "mr-1 h-3 w-3" }),
           busy ? "Uploading\u2026" : "Upload file"
         ] })
       ] })
     ] }),
-    /* @__PURE__ */ jsx4(Input, { value, placeholder: placeholder ?? "attachment://file.png", onChange: (e) => onChange(e.target.value) }),
+    /* @__PURE__ */ jsx4(Input, { value, placeholder: placeholder ?? "attachment://file.png", onChange: (e2) => onChange(e2.target.value) }),
     error && /* @__PURE__ */ jsx4("p", { className: "text-[11px] text-red-400", children: error })
   ] });
 }
@@ -1215,14 +1215,14 @@ function DiscordActionEditor({ action: raw, onChange, variables }) {
           "select",
           {
             value: action.channelId ?? "",
-            onChange: (e) => setAction({ channelId: e.target.value || void 0 }),
+            onChange: (e2) => setAction({ channelId: e2.target.value || void 0 }),
             className: "h-8 w-full rounded-md border border-border/60 bg-background px-2 text-xs",
             children: [
               /* @__PURE__ */ jsx5("option", { value: "", children: "Choose a channel\u2026" }),
-              (channels ?? []).map((c) => /* @__PURE__ */ jsxs5("option", { value: c.id, children: [
+              (channels ?? []).map((c2) => /* @__PURE__ */ jsxs5("option", { value: c2.id, children: [
                 "# ",
-                c.name
-              ] }, c.id))
+                c2.name
+              ] }, c2.id))
             ]
           }
         )
@@ -1234,7 +1234,7 @@ function DiscordActionEditor({ action: raw, onChange, variables }) {
           {
             options: [{ value: "text", label: "Text" }, { value: "rich", label: "Rich message" }],
             value: action.rich ? "rich" : "text",
-            onChange: (v) => setAction({ rich: v === "rich" })
+            onChange: (v2) => setAction({ rich: v2 === "rich" })
           }
         )
       ] }),
@@ -1271,7 +1271,7 @@ function DiscordActionEditor({ action: raw, onChange, variables }) {
         {
           label: "Private reply (only the user who clicked sees it)",
           checked: action.ephemeral !== false,
-          onChange: (v) => setAction({ ephemeral: v })
+          onChange: (v2) => setAction({ ephemeral: v2 })
         }
       ),
       /* @__PURE__ */ jsx5("p", { className: "text-[11px] text-muted-foreground", children: "Needs a custom ID. The action is saved when the message is sent." })
@@ -1279,22 +1279,358 @@ function DiscordActionEditor({ action: raw, onChange, variables }) {
   ] });
 }
 
-// src/BlockBody.tsx
+// src/ColorField.tsx
+import { useRef as useRef5, useState as useState4 } from "react";
+import { Check, ChevronDown, Palette, Slash } from "lucide-react";
+
+// node_modules/react-colorful/dist/index.mjs
+import e, { useRef as r, useMemo as t, useEffect as n, useState as o, useCallback as a, useLayoutEffect as l } from "react";
+function u() {
+  return (u = Object.assign || function(e2) {
+    for (var r2 = 1; r2 < arguments.length; r2++) {
+      var t2 = arguments[r2];
+      for (var n2 in t2) Object.prototype.hasOwnProperty.call(t2, n2) && (e2[n2] = t2[n2]);
+    }
+    return e2;
+  }).apply(this, arguments);
+}
+function c(e2, r2) {
+  if (null == e2) return {};
+  var t2, n2, o2 = {}, a2 = Object.keys(e2);
+  for (n2 = 0; n2 < a2.length; n2++) r2.indexOf(t2 = a2[n2]) >= 0 || (o2[t2] = e2[t2]);
+  return o2;
+}
+function i(e2) {
+  var t2 = r(e2), n2 = r(function(e3) {
+    t2.current && t2.current(e3);
+  });
+  return t2.current = e2, n2.current;
+}
+var s = function(e2, r2, t2) {
+  return void 0 === r2 && (r2 = 0), void 0 === t2 && (t2 = 1), e2 > t2 ? t2 : e2 < r2 ? r2 : e2;
+};
+var f = function(e2) {
+  return "touches" in e2;
+};
+var v = function(e2) {
+  return e2 && e2.ownerDocument.defaultView || self;
+};
+var d = function(e2, r2, t2) {
+  var n2 = e2.getBoundingClientRect(), o2 = f(r2) ? (function(e3, r3) {
+    for (var t3 = 0; t3 < e3.length; t3++) if (e3[t3].identifier === r3) return e3[t3];
+    return e3[0];
+  })(r2.touches, t2) : r2;
+  return { left: s((o2.pageX - (n2.left + v(e2).pageXOffset)) / n2.width), top: s((o2.pageY - (n2.top + v(e2).pageYOffset)) / n2.height) };
+};
+var h = function(e2) {
+  !f(e2) && e2.preventDefault();
+};
+var m = e.memo(function(o2) {
+  var a2 = o2.onMove, l2 = o2.onKey, s2 = c(o2, ["onMove", "onKey"]), m2 = r(null), g2 = i(a2), p2 = i(l2), b2 = r(null), _2 = r(false), x2 = t(function() {
+    var e2 = function(e3) {
+      h(e3), (f(e3) ? e3.touches.length > 0 : e3.buttons > 0) && m2.current ? g2(d(m2.current, e3, b2.current)) : t2(false);
+    }, r2 = function() {
+      return t2(false);
+    };
+    function t2(t3) {
+      var n2 = _2.current, o3 = v(m2.current), a3 = t3 ? o3.addEventListener : o3.removeEventListener;
+      a3(n2 ? "touchmove" : "mousemove", e2), a3(n2 ? "touchend" : "mouseup", r2);
+    }
+    return [function(e3) {
+      var r3 = e3.nativeEvent, n2 = m2.current;
+      if (n2 && (h(r3), !(function(e4, r4) {
+        return r4 && !f(e4);
+      })(r3, _2.current) && n2)) {
+        if (f(r3)) {
+          _2.current = true;
+          var o3 = r3.changedTouches || [];
+          o3.length && (b2.current = o3[0].identifier);
+        }
+        n2.focus(), g2(d(n2, r3, b2.current)), t2(true);
+      }
+    }, function(e3) {
+      var r3 = e3.which || e3.keyCode;
+      r3 < 37 || r3 > 40 || (e3.preventDefault(), p2({ left: 39 === r3 ? 0.05 : 37 === r3 ? -0.05 : 0, top: 40 === r3 ? 0.05 : 38 === r3 ? -0.05 : 0 }));
+    }, t2];
+  }, [p2, g2]), C2 = x2[0], E = x2[1], H = x2[2];
+  return n(function() {
+    return H;
+  }, [H]), e.createElement("div", u({}, s2, { onTouchStart: C2, onMouseDown: C2, className: "react-colorful__interactive", ref: m2, onKeyDown: E, tabIndex: 0, role: "slider" }));
+});
+var g = function(e2) {
+  return e2.filter(Boolean).join(" ");
+};
+var p = function(r2) {
+  var t2 = r2.color, n2 = r2.left, o2 = r2.top, a2 = void 0 === o2 ? 0.5 : o2, l2 = g(["react-colorful__pointer", r2.className]);
+  return e.createElement("div", { className: l2, style: { top: 100 * a2 + "%", left: 100 * n2 + "%" } }, e.createElement("div", { className: "react-colorful__pointer-fill", style: { backgroundColor: t2 } }));
+};
+var b = function(e2, r2, t2) {
+  return void 0 === r2 && (r2 = 0), void 0 === t2 && (t2 = Math.pow(10, r2)), Math.round(t2 * e2) / t2;
+};
+var _ = { grad: 0.9, turn: 360, rad: 360 / (2 * Math.PI) };
+var x = function(e2) {
+  return L(C(e2));
+};
+var C = function(e2) {
+  return "#" === e2[0] && (e2 = e2.substring(1)), e2.length < 6 ? { r: parseInt(e2[0] + e2[0], 16), g: parseInt(e2[1] + e2[1], 16), b: parseInt(e2[2] + e2[2], 16), a: 4 === e2.length ? b(parseInt(e2[3] + e2[3], 16) / 255, 2) : 1 } : { r: parseInt(e2.substring(0, 2), 16), g: parseInt(e2.substring(2, 4), 16), b: parseInt(e2.substring(4, 6), 16), a: 8 === e2.length ? b(parseInt(e2.substring(6, 8), 16) / 255, 2) : 1 };
+};
+var w = function(e2) {
+  return K(I(e2));
+};
+var y = function(e2) {
+  var r2 = e2.s, t2 = e2.v, n2 = e2.a, o2 = (200 - r2) * t2 / 100;
+  return { h: b(e2.h), s: b(o2 > 0 && o2 < 200 ? r2 * t2 / 100 / (o2 <= 100 ? o2 : 200 - o2) * 100 : 0), l: b(o2 / 2), a: b(n2, 2) };
+};
+var q = function(e2) {
+  var r2 = y(e2);
+  return "hsl(" + r2.h + ", " + r2.s + "%, " + r2.l + "%)";
+};
+var I = function(e2) {
+  var r2 = e2.h, t2 = e2.s, n2 = e2.v, o2 = e2.a;
+  r2 = r2 / 360 * 6, t2 /= 100, n2 /= 100;
+  var a2 = Math.floor(r2), l2 = n2 * (1 - t2), u2 = n2 * (1 - (r2 - a2) * t2), c2 = n2 * (1 - (1 - r2 + a2) * t2), i2 = a2 % 6;
+  return { r: b(255 * [n2, u2, l2, l2, c2, n2][i2]), g: b(255 * [c2, n2, n2, u2, l2, l2][i2]), b: b(255 * [l2, l2, c2, n2, n2, u2][i2]), a: b(o2, 2) };
+};
+var D = function(e2) {
+  var r2 = e2.toString(16);
+  return r2.length < 2 ? "0" + r2 : r2;
+};
+var K = function(e2) {
+  var r2 = e2.r, t2 = e2.g, n2 = e2.b, o2 = e2.a, a2 = o2 < 1 ? D(b(255 * o2)) : "";
+  return "#" + D(r2) + D(t2) + D(n2) + a2;
+};
+var L = function(e2) {
+  var r2 = e2.r, t2 = e2.g, n2 = e2.b, o2 = e2.a, a2 = Math.max(r2, t2, n2), l2 = a2 - Math.min(r2, t2, n2), u2 = l2 ? a2 === r2 ? (t2 - n2) / l2 : a2 === t2 ? 2 + (n2 - r2) / l2 : 4 + (r2 - t2) / l2 : 0;
+  return { h: b(60 * (u2 < 0 ? u2 + 6 : u2)), s: b(a2 ? l2 / a2 * 100 : 0), v: b(a2 / 255 * 100), a: o2 };
+};
+var S = e.memo(function(r2) {
+  var t2 = r2.hue, n2 = r2.onChange, o2 = g(["react-colorful__hue", r2.className]);
+  return e.createElement("div", { className: o2 }, e.createElement(m, { onMove: function(e2) {
+    n2({ h: 360 * e2.left });
+  }, onKey: function(e2) {
+    n2({ h: s(t2 + 360 * e2.left, 0, 360) });
+  }, "aria-label": "Hue", "aria-valuenow": b(t2), "aria-valuemax": "360", "aria-valuemin": "0" }, e.createElement(p, { className: "react-colorful__hue-pointer", left: t2 / 360, color: q({ h: t2, s: 100, v: 100, a: 1 }) })));
+});
+var T = e.memo(function(r2) {
+  var t2 = r2.hsva, n2 = r2.onChange, o2 = { backgroundColor: q({ h: t2.h, s: 100, v: 100, a: 1 }) };
+  return e.createElement("div", { className: "react-colorful__saturation", style: o2 }, e.createElement(m, { onMove: function(e2) {
+    n2({ s: 100 * e2.left, v: 100 - 100 * e2.top });
+  }, onKey: function(e2) {
+    n2({ s: s(t2.s + 100 * e2.left, 0, 100), v: s(t2.v - 100 * e2.top, 0, 100) });
+  }, "aria-label": "Color", "aria-valuetext": "Saturation " + b(t2.s) + "%, Brightness " + b(t2.v) + "%" }, e.createElement(p, { className: "react-colorful__saturation-pointer", top: 1 - t2.v / 100, left: t2.s / 100, color: q(t2) })));
+});
+var F = function(e2, r2) {
+  if (e2 === r2) return true;
+  for (var t2 in e2) if (e2[t2] !== r2[t2]) return false;
+  return true;
+};
+var X2 = function(e2, r2) {
+  return e2.toLowerCase() === r2.toLowerCase() || F(C(e2), C(r2));
+};
+function Y(e2, t2, l2) {
+  var u2 = i(l2), c2 = o(function() {
+    return e2.toHsva(t2);
+  }), s2 = c2[0], f2 = c2[1], v2 = r({ color: t2, hsva: s2 });
+  n(function() {
+    if (!e2.equal(t2, v2.current.color)) {
+      var r2 = e2.toHsva(t2);
+      v2.current = { hsva: r2, color: t2 }, f2(r2);
+    }
+  }, [t2, e2]), n(function() {
+    var r2;
+    F(s2, v2.current.hsva) || e2.equal(r2 = e2.fromHsva(s2), v2.current.color) || (v2.current = { hsva: s2, color: r2 }, u2(r2));
+  }, [s2, e2, u2]);
+  var d2 = a(function(e3) {
+    f2(function(r2) {
+      return Object.assign({}, r2, e3);
+    });
+  }, []);
+  return [s2, d2];
+}
+var R;
+var V = "undefined" != typeof window ? l : n;
+var $ = function() {
+  return R || ("undefined" != typeof __webpack_nonce__ ? __webpack_nonce__ : void 0);
+};
+var J = /* @__PURE__ */ new Map();
+var Q = function(e2) {
+  V(function() {
+    var r2 = e2.current ? e2.current.ownerDocument : document;
+    if (void 0 !== r2 && !J.has(r2)) {
+      var t2 = r2.createElement("style");
+      t2.innerHTML = `.react-colorful{position:relative;display:flex;flex-direction:column;width:200px;height:200px;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;cursor:default}.react-colorful__saturation{position:relative;flex-grow:1;border-color:transparent;border-bottom:12px solid #000;border-radius:8px 8px 0 0;background-image:linear-gradient(0deg,#000,transparent),linear-gradient(90deg,#fff,hsla(0,0%,100%,0))}.react-colorful__alpha-gradient,.react-colorful__pointer-fill{content:"";position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;border-radius:inherit}.react-colorful__alpha-gradient,.react-colorful__saturation{box-shadow:inset 0 0 0 1px rgba(0,0,0,.05)}.react-colorful__alpha,.react-colorful__hue{position:relative;height:24px}.react-colorful__hue{background:linear-gradient(90deg,red 0,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,red)}.react-colorful__last-control{border-radius:0 0 8px 8px}.react-colorful__interactive{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:inherit;outline:none;touch-action:none}.react-colorful__pointer{position:absolute;z-index:1;box-sizing:border-box;width:28px;height:28px;transform:translate(-50%,-50%);background-color:#fff;border:2px solid #fff;border-radius:50%;box-shadow:0 2px 4px rgba(0,0,0,.2)}.react-colorful__interactive:focus .react-colorful__pointer{transform:translate(-50%,-50%) scale(1.1)}.react-colorful__alpha,.react-colorful__alpha-pointer{background-color:#fff;background-image:url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill-opacity=".05"><path d="M8 0h8v8H8zM0 8h8v8H0z"/></svg>')}.react-colorful__saturation-pointer{z-index:3}.react-colorful__hue-pointer{z-index:2}`, J.set(r2, t2);
+      var n2 = $();
+      n2 && t2.setAttribute("nonce", n2), r2.head.appendChild(t2);
+    }
+  }, []);
+};
+var U = function(t2) {
+  var n2 = t2.className, o2 = t2.colorModel, a2 = t2.color, l2 = void 0 === a2 ? o2.defaultColor : a2, i2 = t2.onChange, s2 = c(t2, ["className", "colorModel", "color", "onChange"]), f2 = r(null);
+  Q(f2);
+  var v2 = Y(o2, l2, i2), d2 = v2[0], h2 = v2[1], m2 = g(["react-colorful", n2]);
+  return e.createElement("div", u({}, s2, { ref: f2, className: m2 }), e.createElement(T, { hsva: d2, onChange: h2 }), e.createElement(S, { hue: d2.h, onChange: h2, className: "react-colorful__last-control" }));
+};
+var W = { defaultColor: "000", toHsva: x, fromHsva: function(e2) {
+  return w({ h: e2.h, s: e2.s, v: e2.v, a: 1 });
+}, equal: X2 };
+var Z = function(r2) {
+  return e.createElement(U, u({}, r2, { colorModel: W }));
+};
+var qe = /^#?([0-9A-F]{3,8})$/i;
+var ke = function(r2) {
+  var t2 = r2.color, l2 = void 0 === t2 ? "" : t2, s2 = r2.onChange, f2 = r2.onBlur, v2 = r2.escape, d2 = r2.validate, h2 = r2.format, m2 = r2.process, g2 = c(r2, ["color", "onChange", "onBlur", "escape", "validate", "format", "process"]), p2 = o(function() {
+    return v2(l2);
+  }), b2 = p2[0], _2 = p2[1], x2 = i(s2), C2 = i(f2), E = a(function(e2) {
+    var r3 = v2(e2.target.value);
+    _2(r3), d2(r3) && x2(m2 ? m2(r3) : r3);
+  }, [v2, m2, d2, x2]), H = a(function(e2) {
+    d2(e2.target.value) || _2(v2(l2)), C2(e2);
+  }, [l2, v2, d2, C2]);
+  return n(function() {
+    _2(v2(l2));
+  }, [l2, v2]), e.createElement("input", u({}, g2, { value: h2 ? h2(b2) : b2, spellCheck: "false", onChange: E, onBlur: H }));
+};
+var Ie = function(e2) {
+  return "#" + e2;
+};
+var Oe = function(r2) {
+  var t2 = r2.prefixed, n2 = r2.alpha, o2 = c(r2, ["prefixed", "alpha"]), l2 = a(function(e2) {
+    return e2.replace(/([^0-9A-F]+)/gi, "").substring(0, n2 ? 8 : 6);
+  }, [n2]), i2 = a(function(e2) {
+    return (function(e3, r3) {
+      var t3 = qe.exec(e3), n3 = t3 ? t3[1].length : 0;
+      return 3 === n3 || 6 === n3 || !!r3 && 4 === n3 || !!r3 && 8 === n3;
+    })(e2, n2);
+  }, [n2]);
+  return e.createElement(ke, u({}, o2, { escape: l2, format: t2 ? Ie : void 0, process: Ie, validate: i2 }));
+};
+
+// src/ColorField.tsx
 import { jsx as jsx6, jsxs as jsxs6 } from "react/jsx-runtime";
+function ColorField({ label, value, onChange }) {
+  const [open, setOpen] = useState4(false);
+  const gesture = useRef5();
+  const trigger = useRef5(null);
+  const hex2 = hexOf(value) ?? hexOf(ACCENT_PRESETS[0].value);
+  const custom = value != null && !ACCENT_PRESETS.some((p2) => p2.value === value);
+  function pick(color, group) {
+    const raw = color.replace(/^#/, "");
+    const full = raw.length === 3 ? raw.replace(/./g, "$&$&") : raw;
+    if (!/^[\da-f]{6}$/i.test(full)) return;
+    const next = parseInt(full, 16);
+    if (next !== value) onChange(next, group);
+  }
+  return /* @__PURE__ */ jsxs6("div", { className: "dbx-colors", role: "group", "aria-label": label, onKeyDown: (e2) => {
+    if (open && e2.key === "Escape") {
+      e2.stopPropagation();
+      e2.preventDefault();
+      setOpen(false);
+      trigger.current?.focus();
+    }
+  }, children: [
+    /* @__PURE__ */ jsx6("div", { className: "dbx-color-label", children: label }),
+    /* @__PURE__ */ jsxs6("div", { className: "dbx-swatches", children: [
+      /* @__PURE__ */ jsx6(
+        "button",
+        {
+          type: "button",
+          className: "dbx-swatch",
+          title: "None",
+          "aria-label": "None",
+          "aria-pressed": value == null,
+          onClick: () => {
+            setOpen(false);
+            onChange(null);
+          },
+          children: /* @__PURE__ */ jsx6("span", { children: /* @__PURE__ */ jsx6(Slash, { size: 14 }) })
+        }
+      ),
+      ACCENT_PRESETS.map((p2) => /* @__PURE__ */ jsx6(
+        "button",
+        {
+          type: "button",
+          className: "dbx-swatch",
+          title: p2.name,
+          "aria-label": p2.name,
+          "aria-pressed": value === p2.value,
+          onClick: () => onChange(p2.value),
+          children: /* @__PURE__ */ jsx6("span", { style: { backgroundColor: hexOf(p2.value) }, children: value === p2.value && /* @__PURE__ */ jsx6(Check, { size: 15, strokeWidth: 3 }) })
+        },
+        p2.value
+      )),
+      /* @__PURE__ */ jsxs6(
+        "button",
+        {
+          type: "button",
+          ref: trigger,
+          title: "Custom color",
+          "aria-label": "Custom color",
+          "aria-expanded": open,
+          className: "dbx-custom",
+          onClick: () => setOpen(!open),
+          children: [
+            custom ? /* @__PURE__ */ jsx6("span", { style: { backgroundColor: hex2 } }) : /* @__PURE__ */ jsx6(Palette, { size: 16 }),
+            value != null && /* @__PURE__ */ jsx6("code", { children: hex2.toUpperCase() }),
+            /* @__PURE__ */ jsx6(ChevronDown, { size: 14 })
+          ]
+        }
+      )
+    ] }),
+    open && /* @__PURE__ */ jsxs6("div", { className: "dbx-picker", children: [
+      /* @__PURE__ */ jsx6(
+        Z,
+        {
+          color: hex2,
+          onChange: (next) => pick(next, gesture.current),
+          onPointerDownCapture: () => {
+            gesture.current = /* @__PURE__ */ Symbol();
+          },
+          onKeyDownCapture: () => {
+            gesture.current = void 0;
+          }
+        }
+      ),
+      /* @__PURE__ */ jsxs6("label", { className: "dbx-hex", children: [
+        /* @__PURE__ */ jsx6("span", { style: { backgroundColor: hex2 } }),
+        " HEX",
+        /* @__PURE__ */ jsx6(
+          Oe,
+          {
+            "aria-label": "Hex color",
+            prefixed: true,
+            color: hex2,
+            onChange: (next) => pick(next),
+            onFocus: (e2) => e2.currentTarget.select(),
+            spellCheck: false,
+            onKeyDown: (e2) => {
+              if (e2.key === "Enter") {
+                e2.preventDefault();
+                e2.currentTarget.blur();
+              }
+            }
+          }
+        )
+      ] })
+    ] })
+  ] });
+}
+
+// src/BlockBody.tsx
+import { jsx as jsx7, jsxs as jsxs7 } from "react/jsx-runtime";
 function ButtonEditor({ button, onChange, variables }) {
   const set = (patch) => onChange({ ...button, ...patch });
   const { savedActions, actionEditor } = useBuilderIntegrations();
   const ActionEditor = actionEditor === null ? null : actionEditor ?? DiscordActionEditor;
   const listId = `saved-actions-${button.id}`;
   const applySaved = (customId) => {
-    const s = (savedActions ?? []).find((x) => x.customId === customId);
-    if (s) set({ customId: s.customId, action: s.action });
+    const s2 = (savedActions ?? []).find((x2) => x2.customId === customId);
+    if (s2) set({ customId: s2.customId, action: s2.action });
   };
-  const matchesSaved = (savedActions ?? []).some((s) => s.customId === (button.customId ?? "").trim());
-  return /* @__PURE__ */ jsxs6("div", { className: "space-y-2 rounded-md border border-border/60 bg-muted/20 p-2", children: [
-    /* @__PURE__ */ jsxs6("div", { className: "space-y-1", children: [
-      /* @__PURE__ */ jsx6(FieldLabel, { children: "Style" }),
-      /* @__PURE__ */ jsx6(
+  const matchesSaved = (savedActions ?? []).some((s2) => s2.customId === (button.customId ?? "").trim());
+  return /* @__PURE__ */ jsxs7("div", { className: "space-y-2 rounded-md border border-border/60 bg-muted/20 p-2", children: [
+    /* @__PURE__ */ jsxs7("div", { className: "space-y-1", children: [
+      /* @__PURE__ */ jsx7(FieldLabel, { children: "Style" }),
+      /* @__PURE__ */ jsx7(
         SegmentToggle,
         {
           options: BUTTON_STYLE_OPTIONS,
@@ -1306,39 +1642,39 @@ function ButtonEditor({ button, onChange, variables }) {
         }
       )
     ] }),
-    /* @__PURE__ */ jsxs6("div", { className: "grid grid-cols-[minmax(0,1fr)_auto] gap-2", children: [
-      /* @__PURE__ */ jsx6(TextField, { label: "Label", value: button.label ?? "", onChange: (v) => set({ label: v }), placeholder: "Click me", max: LIMITS.buttonLabelChars }),
-      /* @__PURE__ */ jsx6(TextField, { label: "Emoji", value: button.emoji ?? "", onChange: (v) => set({ emoji: v || void 0 }), placeholder: "\u{1F389}" })
+    /* @__PURE__ */ jsxs7("div", { className: "grid grid-cols-[minmax(0,1fr)_auto] gap-2", children: [
+      /* @__PURE__ */ jsx7(TextField, { label: "Label", value: button.label ?? "", onChange: (v2) => set({ label: v2 }), placeholder: "Click me", max: LIMITS.buttonLabelChars }),
+      /* @__PURE__ */ jsx7(TextField, { label: "Emoji", value: button.emoji ?? "", onChange: (v2) => set({ emoji: v2 || void 0 }), placeholder: "\u{1F389}" })
     ] }),
-    button.style === "link" ? /* @__PURE__ */ jsx6(TextField, { label: "URL", value: button.url ?? "", onChange: (v) => set({ url: v }), placeholder: "https://example.com" }) : /* @__PURE__ */ jsxs6("div", { className: "space-y-1", children: [
-      savedActions && savedActions.length > 0 && /* @__PURE__ */ jsx6("div", { className: "flex items-center gap-2", children: /* @__PURE__ */ jsxs6(
+    button.style === "link" ? /* @__PURE__ */ jsx7(TextField, { label: "URL", value: button.url ?? "", onChange: (v2) => set({ url: v2 }), placeholder: "https://example.com" }) : /* @__PURE__ */ jsxs7("div", { className: "space-y-1", children: [
+      savedActions && savedActions.length > 0 && /* @__PURE__ */ jsx7("div", { className: "flex items-center gap-2", children: /* @__PURE__ */ jsxs7(
         "select",
         {
           value: "",
-          onChange: (e) => {
-            if (e.target.value) applySaved(e.target.value);
+          onChange: (e2) => {
+            if (e2.target.value) applySaved(e2.target.value);
           },
           className: "h-8 flex-1 rounded-md border border-border/60 bg-background px-2 text-xs",
           title: "Use a saved button action",
           children: [
-            /* @__PURE__ */ jsx6("option", { value: "", children: "Use a saved action\u2026" }),
-            savedActions.map((s) => /* @__PURE__ */ jsx6("option", { value: s.customId, children: s.label || s.customId }, s.customId))
+            /* @__PURE__ */ jsx7("option", { value: "", children: "Use a saved action\u2026" }),
+            savedActions.map((s2) => /* @__PURE__ */ jsx7("option", { value: s2.customId, children: s2.label || s2.customId }, s2.customId))
           ]
         }
       ) }),
-      /* @__PURE__ */ jsx6(FieldLabel, { children: "Custom ID (identifies the button for the bot)" }),
-      /* @__PURE__ */ jsx6(
+      /* @__PURE__ */ jsx7(FieldLabel, { children: "Custom ID (identifies the button for the bot)" }),
+      /* @__PURE__ */ jsx7(
         "input",
         {
           list: listId,
           value: button.customId ?? "",
-          onChange: (e) => set({ customId: e.target.value }),
+          onChange: (e2) => set({ customId: e2.target.value }),
           placeholder: "my_button_id",
           className: "h-8 w-full rounded-md border border-border/60 bg-background px-2 text-xs"
         }
       ),
-      /* @__PURE__ */ jsx6("datalist", { id: listId, children: (savedActions ?? []).map((s) => /* @__PURE__ */ jsx6("option", { value: s.customId, children: s.label || s.customId }, s.customId)) }),
-      matchesSaved && /* @__PURE__ */ jsx6(
+      /* @__PURE__ */ jsx7("datalist", { id: listId, children: (savedActions ?? []).map((s2) => /* @__PURE__ */ jsx7("option", { value: s2.customId, children: s2.label || s2.customId }, s2.customId)) }),
+      matchesSaved && /* @__PURE__ */ jsx7(
         "button",
         {
           type: "button",
@@ -1348,7 +1684,7 @@ function ButtonEditor({ button, onChange, variables }) {
         }
       )
     ] }),
-    button.style !== "link" && ActionEditor && /* @__PURE__ */ jsx6(
+    button.style !== "link" && ActionEditor && /* @__PURE__ */ jsx7(
       ActionEditor,
       {
         action: button.action,
@@ -1356,60 +1692,24 @@ function ButtonEditor({ button, onChange, variables }) {
         variables
       }
     ),
-    /* @__PURE__ */ jsx6(SwitchRow, { label: "Disabled", checked: !!button.disabled, onChange: (v) => set({ disabled: v }) })
-  ] });
-}
-function ColorField({ label, value, onChange }) {
-  return /* @__PURE__ */ jsxs6("div", { className: "space-y-1", children: [
-    /* @__PURE__ */ jsx6(FieldLabel, { children: label }),
-    /* @__PURE__ */ jsxs6("div", { className: "flex flex-wrap items-center gap-1.5", children: [
-      /* @__PURE__ */ jsx6(
-        "button",
-        {
-          type: "button",
-          onClick: () => onChange(null),
-          className: `h-6 rounded border px-2 text-[11px] ${value == null ? "border-dbx-accent-500 text-dbx-accent-300" : "border-border/60 text-muted-foreground"}`,
-          children: "None"
-        }
-      ),
-      ACCENT_PRESETS.map((p) => /* @__PURE__ */ jsx6(
-        "button",
-        {
-          type: "button",
-          title: p.name,
-          onClick: () => onChange(p.value),
-          className: `h-6 w-6 rounded border ${value === p.value ? "ring-2 ring-white" : "border-black/30"}`,
-          style: { background: hexOf(p.value) }
-        },
-        p.value
-      )),
-      /* @__PURE__ */ jsx6(
-        "input",
-        {
-          type: "color",
-          value: hexOf(value) ?? "#9b59b6",
-          onChange: (e) => onChange(parseInt(e.target.value.slice(1), 16)),
-          className: "h-6 w-8 cursor-pointer rounded border border-border/60 bg-transparent"
-        }
-      )
-    ] })
+    /* @__PURE__ */ jsx7(SwitchRow, { label: "Disabled", checked: !!button.disabled, onChange: (v2) => set({ disabled: v2 }) })
   ] });
 }
 function ContainerProps({ node, onChange }) {
-  return /* @__PURE__ */ jsxs6("div", { className: "space-y-2", children: [
-    /* @__PURE__ */ jsx6(ColorField, { label: "Accent color", value: node.accentColor, onChange: (accentColor) => onChange({ ...node, accentColor }) }),
-    /* @__PURE__ */ jsx6(SwitchRow, { label: "Spoiler (blur until clicked)", checked: !!node.spoiler, onChange: (v) => onChange({ ...node, spoiler: v }) })
+  return /* @__PURE__ */ jsxs7("div", { className: "space-y-2", children: [
+    /* @__PURE__ */ jsx7(ColorField, { label: "Accent color", value: node.accentColor, onChange: (accentColor, gesture) => onChange({ ...node, accentColor }, gesture) }),
+    /* @__PURE__ */ jsx7(SwitchRow, { label: "Spoiler (blur until clicked)", checked: !!node.spoiler, onChange: (v2) => onChange({ ...node, spoiler: v2 }) })
   ] });
 }
 function TextBody({ node, onChange, variables }) {
-  return /* @__PURE__ */ jsx6(MarkdownField, { value: node.content, onChange: (content) => onChange({ ...node, content }), variables, rows: 5, placeholder: "## Heading\nBody text with **bold**\u2026" });
+  return /* @__PURE__ */ jsx7(MarkdownField, { value: node.content, onChange: (content) => onChange({ ...node, content }), variables, rows: 5, placeholder: "## Heading\nBody text with **bold**\u2026" });
 }
 function SeparatorBody({ node, onChange }) {
-  return /* @__PURE__ */ jsxs6("div", { className: "flex flex-wrap items-center gap-x-6 gap-y-1", children: [
-    /* @__PURE__ */ jsx6(SwitchRow, { label: "Divider line", checked: node.divider, onChange: (v) => onChange({ ...node, divider: v }) }),
-    /* @__PURE__ */ jsxs6("div", { className: "flex items-center gap-2", children: [
-      /* @__PURE__ */ jsx6(FieldLabel, { children: "Spacing" }),
-      /* @__PURE__ */ jsx6(
+  return /* @__PURE__ */ jsxs7("div", { className: "flex flex-wrap items-center gap-x-6 gap-y-1", children: [
+    /* @__PURE__ */ jsx7(SwitchRow, { label: "Divider line", checked: node.divider, onChange: (v2) => onChange({ ...node, divider: v2 }) }),
+    /* @__PURE__ */ jsxs7("div", { className: "flex items-center gap-2", children: [
+      /* @__PURE__ */ jsx7(FieldLabel, { children: "Spacing" }),
+      /* @__PURE__ */ jsx7(
         SegmentToggle,
         {
           options: [{ value: "small", label: "Small" }, { value: "large", label: "Large" }],
@@ -1421,21 +1721,21 @@ function SeparatorBody({ node, onChange }) {
   ] });
 }
 function SectionBody({ node, onChange, variables, onUpload }) {
-  const setText = (i, v) => onChange({ ...node, texts: node.texts.map((t, k) => k === i ? v : t) });
-  return /* @__PURE__ */ jsxs6("div", { className: "space-y-3", children: [
-    /* @__PURE__ */ jsxs6("div", { className: "space-y-2", children: [
-      node.texts.map((t, i) => /* @__PURE__ */ jsxs6("div", { className: "flex items-start gap-1", children: [
-        /* @__PURE__ */ jsx6("div", { className: "min-w-0 flex-1", children: /* @__PURE__ */ jsx6(MarkdownField, { label: `Text line ${i + 1}`, value: t, onChange: (v) => setText(i, v), variables, rows: 2 }) }),
-        node.texts.length > 1 && /* @__PURE__ */ jsx6(Button, { variant: "ghost", size: "icon", className: "mt-5", onClick: () => onChange({ ...node, texts: node.texts.filter((_, k) => k !== i) }), children: /* @__PURE__ */ jsx6(Trash22, { className: "h-4 w-4 text-red-400" }) })
-      ] }, i)),
-      node.texts.length < LIMITS.sectionTexts && /* @__PURE__ */ jsxs6(Button, { variant: "outline", size: "sm", onClick: () => onChange({ ...node, texts: [...node.texts, ""] }), children: [
-        /* @__PURE__ */ jsx6(Plus, { className: "mr-1 h-3 w-3" }),
+  const setText = (i2, v2) => onChange({ ...node, texts: node.texts.map((t2, k) => k === i2 ? v2 : t2) });
+  return /* @__PURE__ */ jsxs7("div", { className: "space-y-3", children: [
+    /* @__PURE__ */ jsxs7("div", { className: "space-y-2", children: [
+      node.texts.map((t2, i2) => /* @__PURE__ */ jsxs7("div", { className: "flex items-start gap-1", children: [
+        /* @__PURE__ */ jsx7("div", { className: "min-w-0 flex-1", children: /* @__PURE__ */ jsx7(MarkdownField, { label: `Text line ${i2 + 1}`, value: t2, onChange: (v2) => setText(i2, v2), variables, rows: 2 }) }),
+        node.texts.length > 1 && /* @__PURE__ */ jsx7(Button, { variant: "ghost", size: "icon", className: "mt-5", onClick: () => onChange({ ...node, texts: node.texts.filter((_2, k) => k !== i2) }), children: /* @__PURE__ */ jsx7(Trash22, { className: "h-4 w-4 text-red-400" }) })
+      ] }, i2)),
+      node.texts.length < LIMITS.sectionTexts && /* @__PURE__ */ jsxs7(Button, { variant: "outline", size: "sm", onClick: () => onChange({ ...node, texts: [...node.texts, ""] }), children: [
+        /* @__PURE__ */ jsx7(Plus, { className: "mr-1 h-3 w-3" }),
         " Add line"
       ] })
     ] }),
-    /* @__PURE__ */ jsxs6("div", { className: "space-y-1", children: [
-      /* @__PURE__ */ jsx6(FieldLabel, { children: "Accessory" }),
-      /* @__PURE__ */ jsx6(
+    /* @__PURE__ */ jsxs7("div", { className: "space-y-1", children: [
+      /* @__PURE__ */ jsx7(FieldLabel, { children: "Accessory" }),
+      /* @__PURE__ */ jsx7(
         SegmentToggle,
         {
           options: [{ value: "button", label: "Button" }, { value: "thumbnail", label: "Thumbnail" }],
@@ -1444,59 +1744,59 @@ function SectionBody({ node, onChange, variables, onUpload }) {
         }
       )
     ] }),
-    node.accessory.kind === "button" ? /* @__PURE__ */ jsx6(ButtonEditor, { button: node.accessory.button, variables, onChange: (button) => onChange({ ...node, accessory: { kind: "button", button } }) }) : (() => {
+    node.accessory.kind === "button" ? /* @__PURE__ */ jsx7(ButtonEditor, { button: node.accessory.button, variables, onChange: (button) => onChange({ ...node, accessory: { kind: "button", button } }) }) : (() => {
       const thumb = node.accessory;
-      return /* @__PURE__ */ jsxs6("div", { className: "space-y-2", children: [
-        /* @__PURE__ */ jsx6(ImageField, { label: "Thumbnail image", value: thumb.url, onUpload, onChange: (url) => onChange({ ...node, accessory: { ...thumb, url } }) }),
-        /* @__PURE__ */ jsx6(TextField, { label: "Description (alt text)", value: thumb.description ?? "", onChange: (description) => onChange({ ...node, accessory: { ...thumb, description } }) })
+      return /* @__PURE__ */ jsxs7("div", { className: "space-y-2", children: [
+        /* @__PURE__ */ jsx7(ImageField, { label: "Thumbnail image", value: thumb.url, onUpload, onChange: (url) => onChange({ ...node, accessory: { ...thumb, url } }) }),
+        /* @__PURE__ */ jsx7(TextField, { label: "Description (alt text)", value: thumb.description ?? "", onChange: (description) => onChange({ ...node, accessory: { ...thumb, description } }) })
       ] });
     })()
   ] });
 }
 function ActionRowBody({ node, onChange, variables }) {
-  return /* @__PURE__ */ jsxs6("div", { className: "space-y-3", children: [
-    node.buttons.map((b, i) => /* @__PURE__ */ jsxs6("div", { className: "space-y-1", children: [
-      /* @__PURE__ */ jsxs6("div", { className: "flex items-center justify-between", children: [
-        /* @__PURE__ */ jsxs6(FieldLabel, { children: [
+  return /* @__PURE__ */ jsxs7("div", { className: "space-y-3", children: [
+    node.buttons.map((b2, i2) => /* @__PURE__ */ jsxs7("div", { className: "space-y-1", children: [
+      /* @__PURE__ */ jsxs7("div", { className: "flex items-center justify-between", children: [
+        /* @__PURE__ */ jsxs7(FieldLabel, { children: [
           "Button ",
-          i + 1
+          i2 + 1
         ] }),
-        node.buttons.length > 1 && /* @__PURE__ */ jsx6(Button, { variant: "ghost", size: "icon", className: "h-6 w-6", onClick: () => onChange({ ...node, buttons: node.buttons.filter((_, k) => k !== i) }), children: /* @__PURE__ */ jsx6(Trash22, { className: "h-3.5 w-3.5 text-red-400" }) })
+        node.buttons.length > 1 && /* @__PURE__ */ jsx7(Button, { variant: "ghost", size: "icon", className: "h-6 w-6", onClick: () => onChange({ ...node, buttons: node.buttons.filter((_2, k) => k !== i2) }), children: /* @__PURE__ */ jsx7(Trash22, { className: "h-3.5 w-3.5 text-red-400" }) })
       ] }),
-      /* @__PURE__ */ jsx6(ButtonEditor, { button: b, variables, onChange: (nb) => onChange({ ...node, buttons: node.buttons.map((x, k) => k === i ? nb : x) }) })
-    ] }, b.id)),
-    node.buttons.length < LIMITS.actionRowButtons && /* @__PURE__ */ jsxs6(Button, { variant: "outline", size: "sm", onClick: () => onChange({ ...node, buttons: [...node.buttons, makeButton("primary")] }), children: [
-      /* @__PURE__ */ jsx6(Plus, { className: "mr-1 h-3 w-3" }),
+      /* @__PURE__ */ jsx7(ButtonEditor, { button: b2, variables, onChange: (nb) => onChange({ ...node, buttons: node.buttons.map((x2, k) => k === i2 ? nb : x2) }) })
+    ] }, b2.id)),
+    node.buttons.length < LIMITS.actionRowButtons && /* @__PURE__ */ jsxs7(Button, { variant: "outline", size: "sm", onClick: () => onChange({ ...node, buttons: [...node.buttons, makeButton("primary")] }), children: [
+      /* @__PURE__ */ jsx7(Plus, { className: "mr-1 h-3 w-3" }),
       " Add button"
     ] })
   ] });
 }
 function MediaGalleryBody({ node, onChange, onUpload }) {
-  const setItem = (i, patch) => onChange({ ...node, items: node.items.map((it, k) => k === i ? { ...it, ...patch } : it) });
-  return /* @__PURE__ */ jsxs6("div", { className: "space-y-3", children: [
-    node.items.map((it, i) => /* @__PURE__ */ jsxs6("div", { className: "space-y-2 rounded-md border border-border/60 bg-muted/20 p-2", children: [
-      /* @__PURE__ */ jsxs6("div", { className: "flex items-center justify-between", children: [
-        /* @__PURE__ */ jsxs6(FieldLabel, { children: [
+  const setItem = (i2, patch) => onChange({ ...node, items: node.items.map((it, k) => k === i2 ? { ...it, ...patch } : it) });
+  return /* @__PURE__ */ jsxs7("div", { className: "space-y-3", children: [
+    node.items.map((it, i2) => /* @__PURE__ */ jsxs7("div", { className: "space-y-2 rounded-md border border-border/60 bg-muted/20 p-2", children: [
+      /* @__PURE__ */ jsxs7("div", { className: "flex items-center justify-between", children: [
+        /* @__PURE__ */ jsxs7(FieldLabel, { children: [
           "Image ",
-          i + 1
+          i2 + 1
         ] }),
-        node.items.length > 1 && /* @__PURE__ */ jsx6(Button, { variant: "ghost", size: "icon", className: "h-6 w-6", onClick: () => onChange({ ...node, items: node.items.filter((_, k) => k !== i) }), children: /* @__PURE__ */ jsx6(Trash22, { className: "h-3.5 w-3.5 text-red-400" }) })
+        node.items.length > 1 && /* @__PURE__ */ jsx7(Button, { variant: "ghost", size: "icon", className: "h-6 w-6", onClick: () => onChange({ ...node, items: node.items.filter((_2, k) => k !== i2) }), children: /* @__PURE__ */ jsx7(Trash22, { className: "h-3.5 w-3.5 text-red-400" }) })
       ] }),
-      /* @__PURE__ */ jsx6(ImageField, { label: "Image", value: it.url, onUpload, onChange: (url) => setItem(i, { url }) }),
-      /* @__PURE__ */ jsx6(TextField, { label: "Description (optional)", value: it.description ?? "", onChange: (description) => setItem(i, { description }), max: 1024 }),
-      /* @__PURE__ */ jsx6(SwitchRow, { label: "Spoiler", checked: !!it.spoiler, onChange: (spoiler) => setItem(i, { spoiler }) })
+      /* @__PURE__ */ jsx7(ImageField, { label: "Image", value: it.url, onUpload, onChange: (url) => setItem(i2, { url }) }),
+      /* @__PURE__ */ jsx7(TextField, { label: "Description (optional)", value: it.description ?? "", onChange: (description) => setItem(i2, { description }), max: 1024 }),
+      /* @__PURE__ */ jsx7(SwitchRow, { label: "Spoiler", checked: !!it.spoiler, onChange: (spoiler) => setItem(i2, { spoiler }) })
     ] }, it.id)),
-    node.items.length < LIMITS.galleryItems && /* @__PURE__ */ jsxs6(Button, { variant: "outline", size: "sm", onClick: () => onChange({ ...node, items: [...node.items, { id: uid("img"), url: "https://" }] }), children: [
-      /* @__PURE__ */ jsx6(Plus, { className: "mr-1 h-3 w-3" }),
+    node.items.length < LIMITS.galleryItems && /* @__PURE__ */ jsxs7(Button, { variant: "outline", size: "sm", onClick: () => onChange({ ...node, items: [...node.items, { id: uid("img"), url: "https://" }] }), children: [
+      /* @__PURE__ */ jsx7(Plus, { className: "mr-1 h-3 w-3" }),
       " Add image"
     ] })
   ] });
 }
 function FileBody({ node, onChange, onUploadFile }) {
-  return /* @__PURE__ */ jsxs6("div", { className: "space-y-2", children: [
-    /* @__PURE__ */ jsx6(FileField, { label: "File", value: node.url, onUpload: onUploadFile, onChange: (url) => onChange({ ...node, url }) }),
-    /* @__PURE__ */ jsx6("p", { className: "text-[11px] text-muted-foreground", children: onUploadFile ? "Upload a file, or paste an attachment:// reference. Uploaded files are attached automatically when sent." : "Use a file attached when sending, for example attachment://image.png" }),
-    /* @__PURE__ */ jsx6(SwitchRow, { label: "Spoiler", checked: !!node.spoiler, onChange: (spoiler) => onChange({ ...node, spoiler }) })
+  return /* @__PURE__ */ jsxs7("div", { className: "space-y-2", children: [
+    /* @__PURE__ */ jsx7(FileField, { label: "File", value: node.url, onUpload: onUploadFile, onChange: (url) => onChange({ ...node, url }) }),
+    /* @__PURE__ */ jsx7("p", { className: "text-[11px] text-muted-foreground", children: onUploadFile ? "Upload a file, or paste an attachment:// reference. Uploaded files are attached automatically when sent." : "Use a file attached when sending, for example attachment://image.png" }),
+    /* @__PURE__ */ jsx7(SwitchRow, { label: "Spoiler", checked: !!node.spoiler, onChange: (spoiler) => onChange({ ...node, spoiler }) })
   ] });
 }
 function BlockBody({
@@ -1508,102 +1808,102 @@ function BlockBody({
 }) {
   switch (node.type) {
     case "text":
-      return /* @__PURE__ */ jsx6(TextBody, { node, onChange, variables });
+      return /* @__PURE__ */ jsx7(TextBody, { node, onChange, variables });
     case "separator":
-      return /* @__PURE__ */ jsx6(SeparatorBody, { node, onChange });
+      return /* @__PURE__ */ jsx7(SeparatorBody, { node, onChange });
     case "section":
-      return /* @__PURE__ */ jsx6(SectionBody, { node, onChange, variables, onUpload });
+      return /* @__PURE__ */ jsx7(SectionBody, { node, onChange, variables, onUpload });
     case "action_row":
-      return /* @__PURE__ */ jsx6(ActionRowBody, { node, onChange, variables });
+      return /* @__PURE__ */ jsx7(ActionRowBody, { node, onChange, variables });
     case "media_gallery":
-      return /* @__PURE__ */ jsx6(MediaGalleryBody, { node, onChange, onUpload });
+      return /* @__PURE__ */ jsx7(MediaGalleryBody, { node, onChange, onUpload });
     case "file":
-      return /* @__PURE__ */ jsx6(FileBody, { node, onChange, onUploadFile });
+      return /* @__PURE__ */ jsx7(FileBody, { node, onChange, onUploadFile });
   }
 }
 
 // src/VariablePalette.tsx
-import { useState as useState4 } from "react";
-import { Check, Image as ImageIcon2, X as X2 } from "lucide-react";
-import { jsx as jsx7, jsxs as jsxs7 } from "react/jsx-runtime";
+import { useState as useState5 } from "react";
+import { Check as Check2, Image as ImageIcon2, X as X3 } from "lucide-react";
+import { jsx as jsx8, jsxs as jsxs8 } from "react/jsx-runtime";
 function groupVariables(vars) {
   const order = [];
   const map = /* @__PURE__ */ new Map();
-  for (const v of vars) {
-    const g = v.group ?? "Variables";
-    if (!map.has(g)) {
-      map.set(g, []);
-      order.push(g);
+  for (const v2 of vars) {
+    const g2 = v2.group ?? "Variables";
+    if (!map.has(g2)) {
+      map.set(g2, []);
+      order.push(g2);
     }
-    map.get(g).push(v);
+    map.get(g2).push(v2);
   }
-  return order.map((g) => [g, map.get(g)]);
+  return order.map((g2) => [g2, map.get(g2)]);
 }
 var isImage = (name) => /avatar|icon|image/i.test(name);
 function VariablePalette({ variables, onClose }) {
   const syntax = useSyntax();
-  const [q, setQ] = useState4("");
-  const [copied, setCopied] = useState4(null);
-  const query = q.trim().toLowerCase();
-  const filtered = query ? variables.filter((v) => v.name.toLowerCase().includes(query) || (v.description ?? "").toLowerCase().includes(query)) : variables;
-  const pick = (v) => {
-    navigator.clipboard?.writeText(wrapVariable(v.name, syntax)).catch(() => {
+  const [q2, setQ] = useState5("");
+  const [copied, setCopied] = useState5(null);
+  const query = q2.trim().toLowerCase();
+  const filtered = query ? variables.filter((v2) => v2.name.toLowerCase().includes(query) || (v2.description ?? "").toLowerCase().includes(query)) : variables;
+  const pick = (v2) => {
+    navigator.clipboard?.writeText(wrapVariable(v2.name, syntax)).catch(() => {
     });
-    setCopied(v.name);
-    setTimeout(() => setCopied((c) => c === v.name ? null : c), 1200);
+    setCopied(v2.name);
+    setTimeout(() => setCopied((c2) => c2 === v2.name ? null : c2), 1200);
   };
-  return /* @__PURE__ */ jsxs7("div", { className: "overflow-hidden rounded-lg border border-border/60 bg-card", children: [
-    /* @__PURE__ */ jsxs7("div", { className: "flex items-center gap-2 border-b border-border/40 px-3 py-2", children: [
-      /* @__PURE__ */ jsx7("span", { className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground", children: "Variables" }),
-      /* @__PURE__ */ jsx7("span", { className: "text-[11px] text-muted-foreground/70", children: "Click to copy" }),
-      /* @__PURE__ */ jsx7("button", { type: "button", onClick: onClose, "aria-label": "Close", className: "ml-auto rounded p-1 text-muted-foreground hover:bg-muted/50 hover:text-foreground", children: /* @__PURE__ */ jsx7(X2, { className: "h-3.5 w-3.5" }) })
+  return /* @__PURE__ */ jsxs8("div", { className: "overflow-hidden rounded-lg border border-border/60 bg-card", children: [
+    /* @__PURE__ */ jsxs8("div", { className: "flex items-center gap-2 border-b border-border/40 px-3 py-2", children: [
+      /* @__PURE__ */ jsx8("span", { className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground", children: "Variables" }),
+      /* @__PURE__ */ jsx8("span", { className: "text-[11px] text-muted-foreground/70", children: "Click to copy" }),
+      /* @__PURE__ */ jsx8("button", { type: "button", onClick: onClose, "aria-label": "Close", className: "ml-auto rounded p-1 text-muted-foreground hover:bg-muted/50 hover:text-foreground", children: /* @__PURE__ */ jsx8(X3, { className: "h-3.5 w-3.5" }) })
     ] }),
-    /* @__PURE__ */ jsx7("div", { className: "px-3 pt-2", children: /* @__PURE__ */ jsx7(
+    /* @__PURE__ */ jsx8("div", { className: "px-3 pt-2", children: /* @__PURE__ */ jsx8(
       "input",
       {
-        value: q,
-        onChange: (e) => setQ(e.target.value),
+        value: q2,
+        onChange: (e2) => setQ(e2.target.value),
         placeholder: "Search\u2026",
         className: "h-7 w-full rounded border border-border/60 bg-background px-2 text-xs outline-none placeholder:text-muted-foreground/60 focus:border-dbx-accent-500"
       }
     ) }),
-    /* @__PURE__ */ jsxs7("div", { className: "max-h-[22rem] overflow-y-auto overscroll-contain px-1 py-2", children: [
-      groupVariables(filtered).map(([group, items]) => /* @__PURE__ */ jsxs7("div", { className: "mb-2 last:mb-0", children: [
-        /* @__PURE__ */ jsx7("div", { className: "px-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/70", children: group }),
-        items.map((v) => {
-          const sample = String(v.sample ?? "").replace(/\n/g, " ");
-          return /* @__PURE__ */ jsxs7(
+    /* @__PURE__ */ jsxs8("div", { className: "max-h-[22rem] overflow-y-auto overscroll-contain px-1 py-2", children: [
+      groupVariables(filtered).map(([group, items]) => /* @__PURE__ */ jsxs8("div", { className: "mb-2 last:mb-0", children: [
+        /* @__PURE__ */ jsx8("div", { className: "px-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/70", children: group }),
+        items.map((v2) => {
+          const sample = String(v2.sample ?? "").replace(/\n/g, " ");
+          return /* @__PURE__ */ jsxs8(
             "button",
             {
               type: "button",
-              onMouseDown: (e) => e.preventDefault(),
-              onClick: () => pick(v),
-              title: v.description,
+              onMouseDown: (e2) => e2.preventDefault(),
+              onClick: () => pick(v2),
+              title: v2.description,
               className: "group flex w-full items-baseline gap-3 rounded px-2 py-1.5 text-left transition-colors hover:bg-dbx-accent-500/10",
               children: [
-                /* @__PURE__ */ jsxs7("span", { className: "flex shrink-0 items-center gap-1 font-mono text-[11px] text-dbx-accent-300", children: [
-                  isImage(v.name) && /* @__PURE__ */ jsx7(ImageIcon2, { className: "h-3 w-3 text-muted-foreground" }),
-                  wrapVariable(v.name, syntax)
+                /* @__PURE__ */ jsxs8("span", { className: "flex shrink-0 items-center gap-1 font-mono text-[11px] text-dbx-accent-300", children: [
+                  isImage(v2.name) && /* @__PURE__ */ jsx8(ImageIcon2, { className: "h-3 w-3 text-muted-foreground" }),
+                  wrapVariable(v2.name, syntax)
                 ] }),
-                /* @__PURE__ */ jsx7("span", { className: "min-w-0 flex-1 truncate text-right text-[11px] text-muted-foreground group-hover:text-foreground", children: copied === v.name ? /* @__PURE__ */ jsxs7("span", { className: "inline-flex items-center gap-1 text-emerald-300", children: [
-                  /* @__PURE__ */ jsx7(Check, { className: "h-3 w-3" }),
+                /* @__PURE__ */ jsx8("span", { className: "min-w-0 flex-1 truncate text-right text-[11px] text-muted-foreground group-hover:text-foreground", children: copied === v2.name ? /* @__PURE__ */ jsxs8("span", { className: "inline-flex items-center gap-1 text-emerald-300", children: [
+                  /* @__PURE__ */ jsx8(Check2, { className: "h-3 w-3" }),
                   " Copied"
-                ] }) : isImage(v.name) ? "image" : sample || "empty" })
+                ] }) : isImage(v2.name) ? "image" : sample || "empty" })
               ]
             },
-            v.name
+            v2.name
           );
         })
       ] }, group)),
-      filtered.length === 0 && /* @__PURE__ */ jsx7("p", { className: "px-2 py-3 text-xs text-muted-foreground", children: "No matching variables." })
+      filtered.length === 0 && /* @__PURE__ */ jsx8("p", { className: "px-2 py-3 text-xs text-muted-foreground", children: "No matching variables." })
     ] })
   ] });
 }
 
 // src/BlockCard.tsx
-import { useRef as useRef5 } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, GripVertical, Trash2 as Trash23 } from "lucide-react";
-import { Fragment as Fragment4, jsx as jsx8, jsxs as jsxs8 } from "react/jsx-runtime";
+import { useRef as useRef6 } from "react";
+import { ArrowDown, ArrowUp, ChevronDown as ChevronDown2, GripVertical, Trash2 as Trash23 } from "lucide-react";
+import { Fragment as Fragment4, jsx as jsx9, jsxs as jsxs9 } from "react/jsx-runtime";
 function BlockCard({
   icon: Icon2,
   title,
@@ -1619,18 +1919,18 @@ function BlockCard({
   children,
   headerExtra
 }) {
-  const cardRef = useRef5(null);
+  const cardRef = useRef6(null);
   const dragEnabled = !!drag && !compact;
   const iconBtn = compact ? "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded" : "inline-flex shrink-0 items-center justify-center rounded p-1";
-  return /* @__PURE__ */ jsxs8(
+  return /* @__PURE__ */ jsxs9(
     "div",
     {
       ref: cardRef,
-      onDragOver: dragEnabled ? (e) => drag.onDragOver(e) : void 0,
-      onDrop: dragEnabled ? (e) => drag.onDrop(e) : void 0,
+      onDragOver: dragEnabled ? (e2) => drag.onDragOver(e2) : void 0,
+      onDrop: dragEnabled ? (e2) => drag.onDrop(e2) : void 0,
       className: `group/row relative transition-opacity ${drag?.dragging ? "opacity-40" : ""} ${collapsed ? "" : "bg-white/[0.02]"}`,
       children: [
-        /* @__PURE__ */ jsx8(
+        /* @__PURE__ */ jsx9(
           "span",
           {
             "aria-hidden": true,
@@ -1638,26 +1938,26 @@ function BlockCard({
             style: accentBorder ? { background: accentBorder } : void 0
           }
         ),
-        drag?.overPos === "before" && /* @__PURE__ */ jsx8("div", { className: "pointer-events-none absolute -top-px left-3 right-3 z-10 h-0.5 rounded bg-dbx-accent-400" }),
-        drag?.overPos === "after" && /* @__PURE__ */ jsx8("div", { className: "pointer-events-none absolute -bottom-px left-3 right-3 z-10 h-0.5 rounded bg-dbx-accent-400" }),
-        /* @__PURE__ */ jsxs8("div", { className: `flex items-center pl-2 pr-1.5 ${compact ? "gap-0.5 py-1" : "gap-1.5 py-1.5"}`, children: [
-          dragEnabled && /* @__PURE__ */ jsx8(
+        drag?.overPos === "before" && /* @__PURE__ */ jsx9("div", { className: "pointer-events-none absolute -top-px left-3 right-3 z-10 h-0.5 rounded bg-dbx-accent-400" }),
+        drag?.overPos === "after" && /* @__PURE__ */ jsx9("div", { className: "pointer-events-none absolute -bottom-px left-3 right-3 z-10 h-0.5 rounded bg-dbx-accent-400" }),
+        /* @__PURE__ */ jsxs9("div", { className: `flex items-center pl-2 pr-1.5 ${compact ? "gap-0.5 py-1" : "gap-1.5 py-1.5"}`, children: [
+          dragEnabled && /* @__PURE__ */ jsx9(
             "button",
             {
               type: "button",
               draggable: true,
-              onDragStart: (e) => drag.onDragStart(e, cardRef.current),
+              onDragStart: (e2) => drag.onDragStart(e2, cardRef.current),
               onDragEnd: () => drag.onDragEnd(),
               title: "Drag to reorder",
               className: "cursor-grab text-muted-foreground/40 transition-colors group-hover/row:text-muted-foreground hover:!text-foreground active:cursor-grabbing",
-              children: /* @__PURE__ */ jsx8(GripVertical, { className: "h-4 w-4" })
+              children: /* @__PURE__ */ jsx9(GripVertical, { className: "h-4 w-4" })
             }
           ),
-          compact && move && /* @__PURE__ */ jsxs8(Fragment4, { children: [
-            /* @__PURE__ */ jsx8("button", { type: "button", onClick: move.up, disabled: !move.canUp, title: "Move up", "aria-label": "Move up", className: `${iconBtn} text-muted-foreground hover:text-foreground disabled:opacity-25`, children: /* @__PURE__ */ jsx8(ArrowUp, { className: "h-4 w-4" }) }),
-            /* @__PURE__ */ jsx8("button", { type: "button", onClick: move.down, disabled: !move.canDown, title: "Move down", "aria-label": "Move down", className: `${iconBtn} text-muted-foreground hover:text-foreground disabled:opacity-25`, children: /* @__PURE__ */ jsx8(ArrowDown, { className: "h-4 w-4" }) })
+          compact && move && /* @__PURE__ */ jsxs9(Fragment4, { children: [
+            /* @__PURE__ */ jsx9("button", { type: "button", onClick: move.up, disabled: !move.canUp, title: "Move up", "aria-label": "Move up", className: `${iconBtn} text-muted-foreground hover:text-foreground disabled:opacity-25`, children: /* @__PURE__ */ jsx9(ArrowUp, { className: "h-4 w-4" }) }),
+            /* @__PURE__ */ jsx9("button", { type: "button", onClick: move.down, disabled: !move.canDown, title: "Move down", "aria-label": "Move down", className: `${iconBtn} text-muted-foreground hover:text-foreground disabled:opacity-25`, children: /* @__PURE__ */ jsx9(ArrowDown, { className: "h-4 w-4" }) })
           ] }),
-          /* @__PURE__ */ jsxs8(
+          /* @__PURE__ */ jsxs9(
             "button",
             {
               type: "button",
@@ -1665,17 +1965,17 @@ function BlockCard({
               className: "flex min-w-0 flex-1 items-center gap-2 py-1 text-left",
               "aria-label": collapsed ? "Expand" : "Collapse",
               children: [
-                /* @__PURE__ */ jsx8(ChevronDown, { className: `h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform ${collapsed ? "-rotate-90" : ""}` }),
-                /* @__PURE__ */ jsx8(Icon2, { className: "h-4 w-4 shrink-0 text-dbx-accent-400" }),
-                /* @__PURE__ */ jsx8("span", { className: "truncate text-sm font-medium", children: title }),
-                accentDot && /* @__PURE__ */ jsx8("span", { className: "h-2.5 w-2.5 shrink-0 rounded-full", style: { background: accentDot } }),
-                summary && collapsed && /* @__PURE__ */ jsx8("span", { className: "truncate text-xs text-muted-foreground", children: summary })
+                /* @__PURE__ */ jsx9(ChevronDown2, { className: `h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform ${collapsed ? "-rotate-90" : ""}` }),
+                /* @__PURE__ */ jsx9(Icon2, { className: "h-4 w-4 shrink-0 text-dbx-accent-400" }),
+                /* @__PURE__ */ jsx9("span", { className: "truncate text-sm font-medium", children: title }),
+                accentDot && /* @__PURE__ */ jsx9("span", { className: "h-2.5 w-2.5 shrink-0 rounded-full", style: { background: accentDot } }),
+                summary && collapsed && /* @__PURE__ */ jsx9("span", { className: "truncate text-xs text-muted-foreground", children: summary })
               ]
             }
           ),
-          /* @__PURE__ */ jsxs8("span", { className: `flex shrink-0 items-center ${compact ? "gap-0.5" : "gap-1 opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100"}`, children: [
+          /* @__PURE__ */ jsxs9("span", { className: `flex shrink-0 items-center ${compact ? "gap-0.5" : "gap-1 opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100"}`, children: [
             headerExtra,
-            /* @__PURE__ */ jsx8(
+            /* @__PURE__ */ jsx9(
               "button",
               {
                 type: "button",
@@ -1683,12 +1983,12 @@ function BlockCard({
                 title: "Delete",
                 "aria-label": "Delete",
                 className: `${iconBtn} text-muted-foreground hover:bg-red-500/10 hover:text-red-400`,
-                children: /* @__PURE__ */ jsx8(Trash23, { className: "h-4 w-4" })
+                children: /* @__PURE__ */ jsx9(Trash23, { className: "h-4 w-4" })
               }
             )
           ] })
         ] }),
-        !collapsed && children && /* @__PURE__ */ jsx8("div", { className: `pb-3 ${compact ? "pl-3 pr-2" : "px-3 pl-9"}`, children })
+        !collapsed && children && /* @__PURE__ */ jsx9("div", { className: `pb-3 ${compact ? "pl-3 pr-2" : "px-3 pl-9"}`, children })
       ]
     }
   );
@@ -1696,7 +1996,7 @@ function BlockCard({
 
 // src/AddComponent.tsx
 import { Box, Image as ImageIcon3, LayoutPanelTop, Minus, MousePointerClick, Paperclip as Paperclip2, Plus as Plus2, Type } from "lucide-react";
-import { jsx as jsx9, jsxs as jsxs9 } from "react/jsx-runtime";
+import { jsx as jsx10, jsxs as jsxs10 } from "react/jsx-runtime";
 var BLOCK_ICONS = {
   container: Box,
   text: Type,
@@ -1707,7 +2007,7 @@ var BLOCK_ICONS = {
   action_row: MousePointerClick
 };
 function AddPill({ icon: Icon2, label, title, onClick }) {
-  return /* @__PURE__ */ jsxs9(
+  return /* @__PURE__ */ jsxs10(
     "button",
     {
       type: "button",
@@ -1715,52 +2015,52 @@ function AddPill({ icon: Icon2, label, title, onClick }) {
       title,
       className: "flex items-center gap-1.5 rounded-full border border-border/60 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-dbx-accent-500/60 hover:bg-dbx-accent-500/10 hover:text-foreground",
       children: [
-        /* @__PURE__ */ jsx9(Icon2, { className: "h-3.5 w-3.5 text-dbx-accent-400" }),
+        /* @__PURE__ */ jsx10(Icon2, { className: "h-3.5 w-3.5 text-dbx-accent-400" }),
         label
       ]
     }
   );
 }
 function AddRow({ children }) {
-  return /* @__PURE__ */ jsxs9("div", { className: "flex flex-wrap items-center gap-1.5", children: [
-    /* @__PURE__ */ jsxs9("span", { className: "mr-1 flex items-center text-xs text-muted-foreground", children: [
-      /* @__PURE__ */ jsx9(Plus2, { className: "mr-1 h-3.5 w-3.5" }),
+  return /* @__PURE__ */ jsxs10("div", { className: "flex flex-wrap items-center gap-1.5", children: [
+    /* @__PURE__ */ jsxs10("span", { className: "mr-1 flex items-center text-xs text-muted-foreground", children: [
+      /* @__PURE__ */ jsx10(Plus2, { className: "mr-1 h-3.5 w-3.5" }),
       " Add"
     ] }),
     children
   ] });
 }
 function AddComponentCards({ kinds, onAdd }) {
-  return /* @__PURE__ */ jsx9(AddRow, { children: kinds.map((k) => /* @__PURE__ */ jsx9(AddPill, { icon: BLOCK_ICONS[k], label: BLOCK_LABELS[k], title: BLOCK_DESCRIPTIONS[k], onClick: () => onAdd(k) }, k)) });
+  return /* @__PURE__ */ jsx10(AddRow, { children: kinds.map((k) => /* @__PURE__ */ jsx10(AddPill, { icon: BLOCK_ICONS[k], label: BLOCK_LABELS[k], title: BLOCK_DESCRIPTIONS[k], onClick: () => onAdd(k) }, k)) });
 }
 function AddComponentBar({ kinds, onAdd }) {
-  return /* @__PURE__ */ jsxs9("div", { className: "flex flex-wrap gap-1.5", children: [
+  return /* @__PURE__ */ jsxs10("div", { className: "flex flex-wrap gap-1.5", children: [
     kinds.map((k) => {
       const Icon2 = BLOCK_ICONS[k];
-      return /* @__PURE__ */ jsxs9(
+      return /* @__PURE__ */ jsxs10(
         "button",
         {
           type: "button",
           onClick: () => onAdd(k),
           className: "flex items-center gap-1.5 rounded-md border border-border/60 bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-dbx-accent-500/60 hover:text-foreground",
           children: [
-            /* @__PURE__ */ jsx9(Icon2, { className: "h-3.5 w-3.5" }),
+            /* @__PURE__ */ jsx10(Icon2, { className: "h-3.5 w-3.5" }),
             BLOCK_LABELS[k]
           ]
         },
         k
       );
     }),
-    /* @__PURE__ */ jsxs9("span", { className: "flex items-center text-[11px] text-muted-foreground/60", children: [
-      /* @__PURE__ */ jsx9(Plus2, { className: "mr-0.5 h-3 w-3" }),
+    /* @__PURE__ */ jsxs10("span", { className: "flex items-center text-[11px] text-muted-foreground/60", children: [
+      /* @__PURE__ */ jsx10(Plus2, { className: "mr-0.5 h-3 w-3" }),
       " Add inside"
     ] })
   ] });
 }
 
 // src/VisualEditor.tsx
-import { useEffect as useEffect6, useRef as useRef6, useState as useState5 } from "react";
-import { ArrowDown as ArrowDown2, ArrowUp as ArrowUp2, Check as Check2, GripVertical as GripVertical2, LockKeyhole, Percent as Percent2, Plus as Plus3, Redo2, Trash2 as Trash24, Undo2, X as X3 } from "lucide-react";
+import { useEffect as useEffect6, useRef as useRef7, useState as useState6 } from "react";
+import { ArrowDown as ArrowDown2, ArrowUp as ArrowUp2, Check as Check3, GripVertical as GripVertical2, LockKeyhole, Percent as Percent2, Plus as Plus3, Redo2, Trash2 as Trash24, Undo2, X as X4 } from "lucide-react";
 
 // src/DiscordPreview.tsx
 import { createContext as createContext3, useContext as useContext3 } from "react";
@@ -1768,14 +2068,14 @@ import { ExternalLink } from "lucide-react";
 
 // src/markdown.tsx
 import React from "react";
-import { jsx as jsx10, jsxs as jsxs10 } from "react/jsx-runtime";
+import { jsx as jsx11, jsxs as jsxs11 } from "react/jsx-runtime";
 function variablesToMap(vars, syntax = PERCENT_PLACEHOLDERS) {
   const map = {};
-  for (const v of vars ?? []) {
-    const sample = v.sample ?? wrapVariable(v.name, syntax);
-    map[v.name] = sample;
-    const snake = v.name.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
-    if (snake !== v.name && !(snake in map)) map[snake] = sample;
+  for (const v2 of vars ?? []) {
+    const sample = v2.sample ?? wrapVariable(v2.name, syntax);
+    map[v2.name] = sample;
+    const snake = v2.name.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
+    if (snake !== v2.name && !(snake in map)) map[snake] = sample;
   }
   return map;
 }
@@ -1784,46 +2084,46 @@ function previewVars(vars, syntax = PERCENT_PLACEHOLDERS) {
 }
 var MENTION_CLS = "bg-[#3e4374] font-medium text-[#dee0fc] hover:bg-[#5865f2]";
 function pill(key, label, cls) {
-  return /* @__PURE__ */ jsx10("span", { className: `rounded px-1 ${cls}`, children: label }, key);
+  return /* @__PURE__ */ jsx11("span", { className: `rounded px-1 ${cls}`, children: label }, key);
 }
 function fillCode(text, vars) {
   return text.replace(variablePattern(vars.syntax, "g"), (match, key) => key in vars.values ? vars.values[key] : match);
 }
 var MATCHERS = [
   // ``…`` before `…`: Discord's double-backtick inline code (may contain single backticks).
-  { re: /``(.+?)``/, build: (m, k, v) => /* @__PURE__ */ jsx10("code", { className: "rounded bg-black/40 px-1 py-0.5 font-mono text-[0.85em]", children: fillCode(m[1], v) }, k) },
-  { re: /`([^`]+)`/, build: (m, k, v) => /* @__PURE__ */ jsx10("code", { className: "rounded bg-black/40 px-1 py-0.5 font-mono text-[0.85em]", children: fillCode(m[1], v) }, k) },
+  { re: /``(.+?)``/, build: (m2, k, v2) => /* @__PURE__ */ jsx11("code", { className: "rounded bg-black/40 px-1 py-0.5 font-mono text-[0.85em]", children: fillCode(m2[1], v2) }, k) },
+  { re: /`([^`]+)`/, build: (m2, k, v2) => /* @__PURE__ */ jsx11("code", { className: "rounded bg-black/40 px-1 py-0.5 font-mono text-[0.85em]", children: fillCode(m2[1], v2) }, k) },
   // ***…*** before **…**: otherwise the bold matcher eats two of the three
   // stars and the third shows up as a stray character.
-  { re: /\*\*\*([\s\S]+?)\*\*\*/, build: (m, k, v, mn) => /* @__PURE__ */ jsx10("strong", { children: /* @__PURE__ */ jsx10("em", { children: renderInline(m[1], v, k, mn) }) }, k) },
-  { re: /\*\*([\s\S]+?)\*\*/, build: (m, k, v, mn) => /* @__PURE__ */ jsx10("strong", { children: renderInline(m[1], v, k, mn) }, k) },
-  { re: /__([\s\S]+?)__/, build: (m, k, v, mn) => /* @__PURE__ */ jsx10("u", { children: renderInline(m[1], v, k, mn) }, k) },
-  { re: /~~([\s\S]+?)~~/, build: (m, k, v, mn) => /* @__PURE__ */ jsx10("s", { children: renderInline(m[1], v, k, mn) }, k) },
-  { re: /\*([\s\S]+?)\*/, build: (m, k, v, mn) => /* @__PURE__ */ jsx10("em", { children: renderInline(m[1], v, k, mn) }, k) },
-  { re: /_([\s\S]+?)_/, build: (m, k, v, mn) => /* @__PURE__ */ jsx10("em", { children: renderInline(m[1], v, k, mn) }, k) },
+  { re: /\*\*\*([\s\S]+?)\*\*\*/, build: (m2, k, v2, mn) => /* @__PURE__ */ jsx11("strong", { children: /* @__PURE__ */ jsx11("em", { children: renderInline(m2[1], v2, k, mn) }) }, k) },
+  { re: /\*\*([\s\S]+?)\*\*/, build: (m2, k, v2, mn) => /* @__PURE__ */ jsx11("strong", { children: renderInline(m2[1], v2, k, mn) }, k) },
+  { re: /__([\s\S]+?)__/, build: (m2, k, v2, mn) => /* @__PURE__ */ jsx11("u", { children: renderInline(m2[1], v2, k, mn) }, k) },
+  { re: /~~([\s\S]+?)~~/, build: (m2, k, v2, mn) => /* @__PURE__ */ jsx11("s", { children: renderInline(m2[1], v2, k, mn) }, k) },
+  { re: /\*([\s\S]+?)\*/, build: (m2, k, v2, mn) => /* @__PURE__ */ jsx11("em", { children: renderInline(m2[1], v2, k, mn) }, k) },
+  { re: /_([\s\S]+?)_/, build: (m2, k, v2, mn) => /* @__PURE__ */ jsx11("em", { children: renderInline(m2[1], v2, k, mn) }, k) },
   {
     re: /\[([^\]]+)\]\(([^)]+)\)/,
     // Discord links to http(s) only; anything else (javascript:, data:) is
     // shown as the text it is, never handed to the browser as a link
-    build: (m, k, v, mn) => /^https?:\/\//i.test(m[2].trim()) ? /* @__PURE__ */ jsx10("a", { href: m[2].trim(), target: "_blank", rel: "noreferrer", className: "text-[#00a8fc] hover:underline", children: renderInline(m[1], v, k, mn) }, k) : /* @__PURE__ */ jsx10("span", { children: renderInline(m[1], v, k, mn) }, k)
+    build: (m2, k, v2, mn) => /^https?:\/\//i.test(m2[2].trim()) ? /* @__PURE__ */ jsx11("a", { href: m2[2].trim(), target: "_blank", rel: "noreferrer", className: "text-[#00a8fc] hover:underline", children: renderInline(m2[1], v2, k, mn) }, k) : /* @__PURE__ */ jsx11("span", { children: renderInline(m2[1], v2, k, mn) }, k)
   },
-  { re: /<t:(\d+)(?::([tTdDfFR]))?>/, build: (m, k) => pill(k, formatTimestamp(m[1], m[2]), "bg-[#414675] text-[#dee0fc]") },
-  { re: /@(everyone|here)/, build: (m, k) => pill(k, `@${m[1]}`, MENTION_CLS) },
-  { re: /<@&(\d+)>/, build: (m, k, _v, mn) => pill(k, `@${mn?.roles?.[m[1]] ?? "role"}`, MENTION_CLS) },
-  { re: /<#(\d+)>/, build: (m, k, _v, mn) => pill(k, `#${mn?.channels?.[m[1]] ?? "channel"}`, MENTION_CLS) },
-  { re: /<@!?(\d+)>/, build: (m, k, _v, mn) => pill(k, `@${mn?.users?.[m[1]] ?? "user"}`, MENTION_CLS) },
+  { re: /<t:(\d+)(?::([tTdDfFR]))?>/, build: (m2, k) => pill(k, formatTimestamp(m2[1], m2[2]), "bg-[#414675] text-[#dee0fc]") },
+  { re: /@(everyone|here)/, build: (m2, k) => pill(k, `@${m2[1]}`, MENTION_CLS) },
+  { re: /<@&(\d+)>/, build: (m2, k, _v, mn) => pill(k, `@${mn?.roles?.[m2[1]] ?? "role"}`, MENTION_CLS) },
+  { re: /<#(\d+)>/, build: (m2, k, _v, mn) => pill(k, `#${mn?.channels?.[m2[1]] ?? "channel"}`, MENTION_CLS) },
+  { re: /<@!?(\d+)>/, build: (m2, k, _v, mn) => pill(k, `@${mn?.users?.[m2[1]] ?? "user"}`, MENTION_CLS) },
   // Flag emoji are two regional indicator letters. Discord draws them with
   // its own emoji set; Windows browsers have no flag glyphs and show "DE"
   // instead, so the preview uses the same Twemoji images Discord ships.
   {
     re: /([\u{1F1E6}-\u{1F1FF}])([\u{1F1E6}-\u{1F1FF}])/u,
-    build: (m, k) => {
-      const cp = (s) => s.codePointAt(0).toString(16);
-      return /* @__PURE__ */ jsx10(
+    build: (m2, k) => {
+      const cp = (s2) => s2.codePointAt(0).toString(16);
+      return /* @__PURE__ */ jsx11(
         "img",
         {
-          src: `https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/svg/${cp(m[1])}-${cp(m[2])}.svg`,
-          alt: m[0],
+          src: `https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/svg/${cp(m2[1])}-${cp(m2[2])}.svg`,
+          alt: m2[0],
           className: "inline h-[1.2em] w-[1.2em] align-text-bottom"
         },
         k
@@ -1832,11 +2132,11 @@ var MATCHERS = [
   },
   {
     re: /<(a?):(\w+):(\d+)>/,
-    build: (m, k) => /* @__PURE__ */ jsx10(
+    build: (m2, k) => /* @__PURE__ */ jsx11(
       "img",
       {
-        src: `https://cdn.discordapp.com/emojis/${m[3]}.${m[1] === "a" ? "gif" : "png"}`,
-        alt: `:${m[2]}:`,
+        src: `https://cdn.discordapp.com/emojis/${m2[3]}.${m2[1] === "a" ? "gif" : "png"}`,
+        alt: `:${m2[2]}:`,
         className: "inline h-5 w-5 align-text-bottom"
       },
       k
@@ -1845,13 +2145,13 @@ var MATCHERS = [
   {
     re: /(?!)/,
     // replaced per syntax in matchersFor()
-    build: (m, k, v, mn) => {
-      if (!(m[1] in v.values)) return pill(k, wrapVariable(m[1], v.syntax), "bg-amber-500/20 text-amber-300");
-      const lines = String(v.values[m[1]]).split("\n");
-      return /* @__PURE__ */ jsx10("span", { title: wrapVariable(m[1], v.syntax), className: "rounded bg-dbx-accent-500/20 px-0.5", children: lines.map((ln, i) => /* @__PURE__ */ jsxs10(React.Fragment, { children: [
-        i > 0 && /* @__PURE__ */ jsx10("br", {}),
-        renderInline(ln, v, `${k}_${i}`, mn)
-      ] }, i)) }, k);
+    build: (m2, k, v2, mn) => {
+      if (!(m2[1] in v2.values)) return pill(k, wrapVariable(m2[1], v2.syntax), "bg-amber-500/20 text-amber-300");
+      const lines = String(v2.values[m2[1]]).split("\n");
+      return /* @__PURE__ */ jsx11("span", { title: wrapVariable(m2[1], v2.syntax), className: "rounded bg-dbx-accent-500/20 px-0.5", children: lines.map((ln, i2) => /* @__PURE__ */ jsxs11(React.Fragment, { children: [
+        i2 > 0 && /* @__PURE__ */ jsx11("br", {}),
+        renderInline(ln, v2, `${k}_${i2}`, mn)
+      ] }, i2)) }, k);
     }
   }
 ];
@@ -1860,7 +2160,7 @@ function matchersFor(syntax) {
   const key = `${syntax.open}|${syntax.close}`;
   let list = matcherCache.get(key);
   if (!list) {
-    list = MATCHERS.map((m, i) => i === MATCHERS.length - 1 ? { ...m, re: variablePattern(syntax) } : m);
+    list = MATCHERS.map((m2, i2) => i2 === MATCHERS.length - 1 ? { ...m2, re: variablePattern(syntax) } : m2);
     matcherCache.set(key, list);
   }
   return list;
@@ -1868,7 +2168,7 @@ function matchersFor(syntax) {
 function formatTimestamp(unix, style) {
   const ms = parseInt(unix, 10) * 1e3;
   if (!Number.isFinite(ms)) return "<timestamp>";
-  const d = new Date(ms);
+  const d2 = new Date(ms);
   if (style === "R") {
     const diff = ms - Date.now();
     const abs = Math.abs(diff);
@@ -1880,15 +2180,15 @@ function formatTimestamp(unix, style) {
     ];
     for (const [unitMs, name] of units) {
       if (abs >= unitMs) {
-        const n = Math.round(abs / unitMs);
-        return diff >= 0 ? `in ${n} ${name}${n !== 1 ? "s" : ""}` : `${n} ${name}${n !== 1 ? "s" : ""} ago`;
+        const n2 = Math.round(abs / unitMs);
+        return diff >= 0 ? `in ${n2} ${name}${n2 !== 1 ? "s" : ""}` : `${n2} ${name}${n2 !== 1 ? "s" : ""} ago`;
       }
     }
     return "just now";
   }
-  if (style === "t" || style === "T") return d.toLocaleTimeString();
-  if (style === "d" || style === "D") return d.toLocaleDateString();
-  return d.toLocaleString();
+  if (style === "t" || style === "T") return d2.toLocaleTimeString();
+  if (style === "d" || style === "D") return d2.toLocaleDateString();
+  return d2.toLocaleString();
 }
 function renderInline(text, vars, keyPrefix = "i", mentions) {
   const out = [];
@@ -1899,15 +2199,15 @@ function renderInline(text, vars, keyPrefix = "i", mentions) {
     guard += 1;
     let best = null;
     for (const matcher of matchersFor(vars.syntax)) {
-      const m = matcher.re.exec(rest);
-      if (m && (best === null || m.index < best.at)) best = { at: m.index, m, matcher };
+      const m2 = matcher.re.exec(rest);
+      if (m2 && (best === null || m2.index < best.at)) best = { at: m2.index, m: m2, matcher };
     }
     if (!best) {
-      out.push(/* @__PURE__ */ jsx10(React.Fragment, { children: rest }, `${keyPrefix}_t${idx}`));
+      out.push(/* @__PURE__ */ jsx11(React.Fragment, { children: rest }, `${keyPrefix}_t${idx}`));
       break;
     }
     if (best.at > 0) {
-      out.push(/* @__PURE__ */ jsx10(React.Fragment, { children: rest.slice(0, best.at) }, `${keyPrefix}_t${idx}`));
+      out.push(/* @__PURE__ */ jsx11(React.Fragment, { children: rest.slice(0, best.at) }, `${keyPrefix}_t${idx}`));
       idx += 1;
     }
     out.push(best.matcher.build(best.m, `${keyPrefix}_m${idx}`, vars, mentions));
@@ -1918,22 +2218,22 @@ function renderInline(text, vars, keyPrefix = "i", mentions) {
 }
 function renderTextSegment(seg, keyPrefix, vars, mentions, blocks) {
   const lines = seg.split("\n");
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i];
+  let i2 = 0;
+  while (i2 < lines.length) {
+    const line = lines[i2];
     if (/^\s*[-*]\s+/.test(line) && !/^-#\s/.test(line)) {
       const items = [];
-      while (i < lines.length && /^\s*[-*]\s+/.test(lines[i]) && !/^-#\s/.test(lines[i])) {
-        items.push(lines[i].replace(/^\s*[-*]\s+/, ""));
-        i += 1;
+      while (i2 < lines.length && /^\s*[-*]\s+/.test(lines[i2]) && !/^-#\s/.test(lines[i2])) {
+        items.push(lines[i2].replace(/^\s*[-*]\s+/, ""));
+        i2 += 1;
       }
       blocks.push(
-        /* @__PURE__ */ jsx10("ul", { className: "my-0.5 list-disc pl-5", children: items.map((it, k) => /* @__PURE__ */ jsx10("li", { children: renderInline(it, vars, `${keyPrefix}li${i}_${k}`, mentions) }, k)) }, `${keyPrefix}b${i}`)
+        /* @__PURE__ */ jsx11("ul", { className: "my-0.5 list-disc pl-5", children: items.map((it, k) => /* @__PURE__ */ jsx11("li", { children: renderInline(it, vars, `${keyPrefix}li${i2}_${k}`, mentions) }, k)) }, `${keyPrefix}b${i2}`)
       );
       continue;
     }
-    blocks.push(/* @__PURE__ */ jsx10(LineBlock, { line, vars, mentions }, `${keyPrefix}b${i}`));
-    i += 1;
+    blocks.push(/* @__PURE__ */ jsx11(LineBlock, { line, vars, mentions }, `${keyPrefix}b${i2}`));
+    i2 += 1;
   }
 }
 function Markdown({ text, vars, mentions }) {
@@ -1946,7 +2246,7 @@ function Markdown({ text, vars, mentions }) {
       if (nl !== -1 && /^[a-zA-Z0-9+_.#-]*$/.test(body.slice(0, nl))) body = body.slice(nl + 1);
       body = body.replace(/\n$/, "");
       blocks.push(
-        /* @__PURE__ */ jsx10("pre", { className: "my-1 overflow-x-auto rounded bg-black/40 p-2 font-mono text-[0.8em]", children: fillCode(body, vars) }, `s${si}`)
+        /* @__PURE__ */ jsx11("pre", { className: "my-1 overflow-x-auto rounded bg-black/40 p-2 font-mono text-[0.8em]", children: fillCode(body, vars) }, `s${si}`)
       );
       return;
     }
@@ -1956,25 +2256,25 @@ function Markdown({ text, vars, mentions }) {
     if (textSeg === "") return;
     renderTextSegment(textSeg, `s${si}`, vars, mentions, blocks);
   });
-  return /* @__PURE__ */ jsx10("div", { className: "leading-[1.375]", children: blocks });
+  return /* @__PURE__ */ jsx11("div", { className: "leading-[1.375]", children: blocks });
 }
 function LineBlock({ line, vars, mentions }) {
-  if (line.trim() === "") return /* @__PURE__ */ jsx10("div", { className: "h-2" });
+  if (line.trim() === "") return /* @__PURE__ */ jsx11("div", { className: "h-2" });
   if (line.startsWith("-# "))
-    return /* @__PURE__ */ jsx10("div", { className: "text-[0.8em] text-[#949ba4]", children: renderInline(line.slice(3), vars, "i", mentions) });
+    return /* @__PURE__ */ jsx11("div", { className: "text-[0.8em] text-[#949ba4]", children: renderInline(line.slice(3), vars, "i", mentions) });
   if (line.startsWith("### "))
-    return /* @__PURE__ */ jsx10("div", { className: "mt-1 text-[1em] font-bold", children: renderInline(line.slice(4), vars, "i", mentions) });
+    return /* @__PURE__ */ jsx11("div", { className: "mt-1 text-[1em] font-bold", children: renderInline(line.slice(4), vars, "i", mentions) });
   if (line.startsWith("## "))
-    return /* @__PURE__ */ jsx10("div", { className: "mt-1 text-[1.15em] font-bold", children: renderInline(line.slice(3), vars, "i", mentions) });
+    return /* @__PURE__ */ jsx11("div", { className: "mt-1 text-[1.15em] font-bold", children: renderInline(line.slice(3), vars, "i", mentions) });
   if (line.startsWith("# "))
-    return /* @__PURE__ */ jsx10("div", { className: "mt-1 text-[1.35em] font-bold", children: renderInline(line.slice(2), vars, "i", mentions) });
+    return /* @__PURE__ */ jsx11("div", { className: "mt-1 text-[1.35em] font-bold", children: renderInline(line.slice(2), vars, "i", mentions) });
   if (line.startsWith("> "))
-    return /* @__PURE__ */ jsx10("div", { className: "border-l-2 border-[#4e5058] pl-2 text-[#dbdee1]", children: renderInline(line.slice(2), vars, "i", mentions) });
-  return /* @__PURE__ */ jsx10("div", { children: renderInline(line, vars, "i", mentions) });
+    return /* @__PURE__ */ jsx11("div", { className: "border-l-2 border-[#4e5058] pl-2 text-[#dbdee1]", children: renderInline(line.slice(2), vars, "i", mentions) });
+  return /* @__PURE__ */ jsx11("div", { children: renderInline(line, vars, "i", mentions) });
 }
 
 // src/DiscordPreview.tsx
-import { Fragment as Fragment5, jsx as jsx11, jsxs as jsxs11 } from "react/jsx-runtime";
+import { Fragment as Fragment5, jsx as jsx12, jsxs as jsxs12 } from "react/jsx-runtime";
 var MentionsCtx = createContext3(void 0);
 var BTN_CLASS = {
   primary: "bg-[#5865f2] text-white",
@@ -1988,36 +2288,36 @@ function hex(color) {
   return `#${color.toString(16).padStart(6, "0")}`;
 }
 function ButtonEmoji({ emoji }) {
-  const m = emoji.match(/^<(a?):(\w+):(\d+)>$/);
-  if (m) return /* @__PURE__ */ jsx11("img", { src: `https://cdn.discordapp.com/emojis/${m[3]}.${m[1] === "a" ? "gif" : "png"}`, alt: "", className: "h-4 w-4" });
-  return /* @__PURE__ */ jsx11("span", { children: emoji });
+  const m2 = emoji.match(/^<(a?):(\w+):(\d+)>$/);
+  if (m2) return /* @__PURE__ */ jsx12("img", { src: `https://cdn.discordapp.com/emojis/${m2[3]}.${m2[1] === "a" ? "gif" : "png"}`, alt: "", className: "h-4 w-4" });
+  return /* @__PURE__ */ jsx12("span", { children: emoji });
 }
-function PreviewButton({ b, interactive = true }) {
-  const cls = `inline-flex items-center gap-1 rounded-[3px] px-3 py-1.5 text-sm font-medium ${BTN_CLASS[b.style]} ${b.disabled ? "opacity-50" : ""}`;
-  const inner = /* @__PURE__ */ jsxs11(Fragment5, { children: [
-    b.emoji && /* @__PURE__ */ jsx11(ButtonEmoji, { emoji: b.emoji }),
-    b.label,
-    b.style === "link" && /* @__PURE__ */ jsx11(ExternalLink, { className: "h-3 w-3 opacity-70" })
+function PreviewButton({ b: b2, interactive = true }) {
+  const cls = `inline-flex items-center gap-1 rounded-[3px] px-3 py-1.5 text-sm font-medium ${BTN_CLASS[b2.style]} ${b2.disabled ? "opacity-50" : ""}`;
+  const inner = /* @__PURE__ */ jsxs12(Fragment5, { children: [
+    b2.emoji && /* @__PURE__ */ jsx12(ButtonEmoji, { emoji: b2.emoji }),
+    b2.label,
+    b2.style === "link" && /* @__PURE__ */ jsx12(ExternalLink, { className: "h-3 w-3 opacity-70" })
   ] });
-  if (interactive && b.style === "link" && b.url && /^https?:\/\//.test(b.url) && !b.disabled) {
-    return /* @__PURE__ */ jsx11("a", { href: b.url, target: "_blank", rel: "noreferrer", className: cls, children: inner });
+  if (interactive && b2.style === "link" && b2.url && /^https?:\/\//.test(b2.url) && !b2.disabled) {
+    return /* @__PURE__ */ jsx12("a", { href: b2.url, target: "_blank", rel: "noreferrer", className: cls, children: inner });
   }
-  return /* @__PURE__ */ jsx11("span", { className: cls, children: inner });
+  return /* @__PURE__ */ jsx12("span", { className: cls, children: inner });
 }
 function resolveUrl(url, vars) {
-  return (url ?? "").replace(variablePattern(vars.syntax, "g"), (m, name) => vars.values[name] != null ? String(vars.values[name]) : m);
+  return (url ?? "").replace(variablePattern(vars.syntax, "g"), (m2, name) => vars.values[name] != null ? String(vars.values[name]) : m2);
 }
-function Accessory({ a, vars }) {
-  if (a.kind === "button") return /* @__PURE__ */ jsx11(PreviewButton, { b: a.button });
-  const url = resolveUrl(a.url, vars);
-  return url && /^https?:\/\//.test(url) ? /* @__PURE__ */ jsx11("img", { src: url, alt: a.description ?? "", className: "h-16 w-16 rounded object-cover" }) : /* @__PURE__ */ jsx11("div", { className: "flex h-16 w-16 items-center justify-center rounded bg-black/30 text-[10px] text-muted-foreground", children: "thumb" });
+function Accessory({ a: a2, vars }) {
+  if (a2.kind === "button") return /* @__PURE__ */ jsx12(PreviewButton, { b: a2.button });
+  const url = resolveUrl(a2.url, vars);
+  return url && /^https?:\/\//.test(url) ? /* @__PURE__ */ jsx12("img", { src: url, alt: a2.description ?? "", className: "h-16 w-16 rounded object-cover" }) : /* @__PURE__ */ jsx12("div", { className: "flex h-16 w-16 items-center justify-center rounded bg-black/30 text-[10px] text-muted-foreground", children: "thumb" });
 }
 function ImageTile({ url: raw, label, vars, fill = false }) {
   const url = resolveUrl(raw, vars);
   if (!url || !/^https?:\/\//.test(url)) {
-    return /* @__PURE__ */ jsx11("div", { className: `flex w-full items-center justify-center rounded bg-black/30 text-xs text-muted-foreground ${fill ? "h-full" : "h-24"}`, children: label || "image" });
+    return /* @__PURE__ */ jsx12("div", { className: `flex w-full items-center justify-center rounded bg-black/30 text-xs text-muted-foreground ${fill ? "h-full" : "h-24"}`, children: label || "image" });
   }
-  return fill ? /* @__PURE__ */ jsx11("img", { src: url, alt: label ?? "", className: "h-full w-full rounded object-cover" }) : /* @__PURE__ */ jsx11("img", { src: url, alt: label ?? "", className: "block h-auto max-h-[350px] w-full rounded object-contain object-left" });
+  return fill ? /* @__PURE__ */ jsx12("img", { src: url, alt: label ?? "", className: "h-full w-full rounded object-cover" }) : /* @__PURE__ */ jsx12("img", { src: url, alt: label ?? "", className: "block h-auto max-h-[350px] w-full rounded object-contain object-left" });
 }
 var GALLERY_ROWS = {
   2: [2],
@@ -2031,13 +2331,13 @@ var GALLERY_ROWS = {
 };
 function galleryRows(count) {
   if (GALLERY_ROWS[count]) return GALLERY_ROWS[count];
-  return Array.from({ length: Math.ceil(count / 3) }, (_, i) => Math.min(3, count - i * 3));
+  return Array.from({ length: Math.ceil(count / 3) }, (_2, i2) => Math.min(3, count - i2 * 3));
 }
 function Gallery({ items, vars }) {
   if (items.length === 0) return null;
-  if (items.length === 1) return /* @__PURE__ */ jsx11(ImageTile, { url: items[0].url, label: items[0].description, vars });
+  if (items.length === 1) return /* @__PURE__ */ jsx12(ImageTile, { url: items[0].url, label: items[0].description, vars });
   if (items.length === 3) {
-    return /* @__PURE__ */ jsx11("div", { className: "grid aspect-[3/2] grid-cols-2 grid-rows-2 gap-1", children: items.map((it, i) => /* @__PURE__ */ jsx11("div", { className: `min-h-0 ${i === 0 ? "row-span-2" : ""}`, children: /* @__PURE__ */ jsx11(ImageTile, { url: it.url, label: it.description, vars, fill: true }) }, it.id)) });
+    return /* @__PURE__ */ jsx12("div", { className: "grid aspect-[3/2] grid-cols-2 grid-rows-2 gap-1", children: items.map((it, i2) => /* @__PURE__ */ jsx12("div", { className: `min-h-0 ${i2 === 0 ? "row-span-2" : ""}`, children: /* @__PURE__ */ jsx12(ImageTile, { url: it.url, label: it.description, vars, fill: true }) }, it.id)) });
   }
   const rows = [];
   let start = 0;
@@ -2045,110 +2345,110 @@ function Gallery({ items, vars }) {
     rows.push(items.slice(start, start + size));
     start += size;
   }
-  return /* @__PURE__ */ jsx11("div", { className: "space-y-1", children: rows.map((row, r) => /* @__PURE__ */ jsx11("div", { className: `grid gap-1 ${row.length === 1 ? "grid-cols-1" : row.length === 2 ? "grid-cols-2" : "grid-cols-3"}`, children: row.map((it) => /* @__PURE__ */ jsx11("div", { className: row.length === 1 ? "aspect-video" : "aspect-square", children: /* @__PURE__ */ jsx11(ImageTile, { url: it.url, label: it.description, vars, fill: true }) }, it.id)) }, r)) });
+  return /* @__PURE__ */ jsx12("div", { className: "space-y-1", children: rows.map((row, r2) => /* @__PURE__ */ jsx12("div", { className: `grid gap-1 ${row.length === 1 ? "grid-cols-1" : row.length === 2 ? "grid-cols-2" : "grid-cols-3"}`, children: row.map((it) => /* @__PURE__ */ jsx12("div", { className: row.length === 1 ? "aspect-video" : "aspect-square", children: /* @__PURE__ */ jsx12(ImageTile, { url: it.url, label: it.description, vars, fill: true }) }, it.id)) }, r2)) });
 }
 function Child({ node, vars }) {
   const mentions = useContext3(MentionsCtx);
   switch (node.type) {
     case "text":
-      return /* @__PURE__ */ jsx11("div", { className: "text-sm text-[#dbdee1]", children: /* @__PURE__ */ jsx11(Markdown, { text: node.content, vars, mentions }) });
+      return /* @__PURE__ */ jsx12("div", { className: "text-sm text-[#dbdee1]", children: /* @__PURE__ */ jsx12(Markdown, { text: node.content, vars, mentions }) });
     case "separator":
-      return node.divider ? /* @__PURE__ */ jsx11("hr", { className: `border-white/10 ${node.spacing === "large" ? "my-3" : "my-1.5"}` }) : /* @__PURE__ */ jsx11("div", { className: node.spacing === "large" ? "h-3" : "h-1.5" });
+      return node.divider ? /* @__PURE__ */ jsx12("hr", { className: `border-white/10 ${node.spacing === "large" ? "my-3" : "my-1.5"}` }) : /* @__PURE__ */ jsx12("div", { className: node.spacing === "large" ? "h-3" : "h-1.5" });
     case "section":
-      return /* @__PURE__ */ jsxs11("div", { className: "flex items-start justify-between gap-3", children: [
-        /* @__PURE__ */ jsx11("div", { className: "min-w-0 flex-1 break-words text-sm text-[#dbdee1]", children: node.texts.map((t, i) => /* @__PURE__ */ jsx11(Markdown, { text: t, vars, mentions }, i)) }),
-        /* @__PURE__ */ jsx11("div", { className: "shrink-0", children: /* @__PURE__ */ jsx11(Accessory, { a: node.accessory, vars }) })
+      return /* @__PURE__ */ jsxs12("div", { className: "flex items-start justify-between gap-3", children: [
+        /* @__PURE__ */ jsx12("div", { className: "min-w-0 flex-1 break-words text-sm text-[#dbdee1]", children: node.texts.map((t2, i2) => /* @__PURE__ */ jsx12(Markdown, { text: t2, vars, mentions }, i2)) }),
+        /* @__PURE__ */ jsx12("div", { className: "shrink-0", children: /* @__PURE__ */ jsx12(Accessory, { a: node.accessory, vars }) })
       ] });
     case "media_gallery":
-      return /* @__PURE__ */ jsx11(Gallery, { items: node.items, vars });
+      return /* @__PURE__ */ jsx12(Gallery, { items: node.items, vars });
     case "file":
-      return /* @__PURE__ */ jsxs11("div", { className: "rounded border border-white/10 bg-black/20 px-3 py-2 text-xs text-[#dbdee1]", children: [
+      return /* @__PURE__ */ jsxs12("div", { className: "rounded border border-white/10 bg-black/20 px-3 py-2 text-xs text-[#dbdee1]", children: [
         "\u{1F4CE} ",
         node.url.replace(/^attachment:\/\//, ""),
-        node.spoiler && /* @__PURE__ */ jsx11("span", { className: "ml-1 text-muted-foreground", children: "(spoiler)" })
+        node.spoiler && /* @__PURE__ */ jsx12("span", { className: "ml-1 text-muted-foreground", children: "(spoiler)" })
       ] });
     case "action_row":
-      return /* @__PURE__ */ jsx11("div", { className: "flex flex-wrap gap-2", children: node.buttons.map((b) => /* @__PURE__ */ jsx11(PreviewButton, { b }, b.id)) });
+      return /* @__PURE__ */ jsx12("div", { className: "flex flex-wrap gap-2", children: node.buttons.map((b2) => /* @__PURE__ */ jsx12(PreviewButton, { b: b2 }, b2.id)) });
   }
 }
 function Root({ node, vars, footnote }) {
   if (node.type === "container") {
     const color = hex(node.accentColor);
-    return /* @__PURE__ */ jsxs11(
+    return /* @__PURE__ */ jsxs12(
       "div",
       {
         className: "space-y-2 rounded-[4px] bg-[#2b2d31] p-3",
         style: color ? { borderLeft: `4px solid ${color}` } : void 0,
         children: [
-          node.children.map((c) => /* @__PURE__ */ jsx11(Child, { node: c, vars }, c.id)),
-          footnote && /* @__PURE__ */ jsxs11(Fragment5, { children: [
-            /* @__PURE__ */ jsx11("div", { className: "h-px bg-[#3f4147]" }),
-            /* @__PURE__ */ jsx11("div", { className: "text-xs text-[#949ba4]", children: renderInline(footnote.replace(/^-# /, ""), vars, "fn") })
+          node.children.map((c2) => /* @__PURE__ */ jsx12(Child, { node: c2, vars }, c2.id)),
+          footnote && /* @__PURE__ */ jsxs12(Fragment5, { children: [
+            /* @__PURE__ */ jsx12("div", { className: "h-px bg-[#3f4147]" }),
+            /* @__PURE__ */ jsx12("div", { className: "text-xs text-[#949ba4]", children: renderInline(footnote.replace(/^-# /, ""), vars, "fn") })
           ] })
         ]
       }
     );
   }
-  return /* @__PURE__ */ jsxs11(Fragment5, { children: [
-    /* @__PURE__ */ jsx11(Child, { node, vars }),
-    footnote && /* @__PURE__ */ jsx11("div", { className: "text-xs text-[#949ba4]", children: renderInline(footnote.replace(/^-# /, ""), vars, "fn") })
+  return /* @__PURE__ */ jsxs12(Fragment5, { children: [
+    /* @__PURE__ */ jsx12(Child, { node, vars }),
+    footnote && /* @__PURE__ */ jsx12("div", { className: "text-xs text-[#949ba4]", children: renderInline(footnote.replace(/^-# /, ""), vars, "fn") })
   ] });
 }
 var isHttp = (url) => /^https?:\/\//.test(url);
 function fieldRows(fields) {
   const rows = [];
-  for (const f of fields) {
+  for (const f2 of fields) {
     const last = rows[rows.length - 1];
-    if (f.inline && last && last.length < 3 && last[0].inline) last.push(f);
-    else rows.push([f]);
+    if (f2.inline && last && last.length < 3 && last[0].inline) last.push(f2);
+    else rows.push([f2]);
   }
   return rows;
 }
 function Icon({ url, size }) {
-  return isHttp(url) ? /* @__PURE__ */ jsx11("img", { src: url, alt: "", className: `${size} shrink-0 rounded-full object-cover` }) : /* @__PURE__ */ jsx11("span", { className: `${size} shrink-0 rounded-full bg-black/30` });
+  return isHttp(url) ? /* @__PURE__ */ jsx12("img", { src: url, alt: "", className: `${size} shrink-0 rounded-full object-cover` }) : /* @__PURE__ */ jsx12("span", { className: `${size} shrink-0 rounded-full bg-black/30` });
 }
 var footnoteWords = (footnote) => footnote.replace(/^-#\s*/, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
-function Embed({ embed: e, vars, footnote }) {
+function Embed({ embed: e2, vars, footnote }) {
   const mentions = useContext3(MentionsCtx);
-  const titleUrl = resolveUrl(e.url, vars);
-  const authorUrl = resolveUrl(e.author.url, vars);
-  const image = resolveUrl(e.imageUrl, vars);
-  const thumb = resolveUrl(e.thumbnailUrl, vars);
-  const fields = e.fields.filter((f) => f.name.trim() || f.value.trim());
-  const footer = e.footer.text.trim();
+  const titleUrl = resolveUrl(e2.url, vars);
+  const authorUrl = resolveUrl(e2.author.url, vars);
+  const image = resolveUrl(e2.imageUrl, vars);
+  const thumb = resolveUrl(e2.thumbnailUrl, vars);
+  const fields = e2.fields.filter((f2) => f2.name.trim() || f2.value.trim());
+  const footer = e2.footer.text.trim();
   const note = footnote ? footnoteWords(footnote) : "";
-  const authorName = /* @__PURE__ */ jsx11(Fragment5, { children: renderInline(e.author.name, vars, `au${e.id}`, mentions) });
-  const title = /* @__PURE__ */ jsx11(Fragment5, { children: renderInline(e.title, vars, `ti${e.id}`, mentions) });
-  return /* @__PURE__ */ jsxs11("div", { className: "flex max-w-[520px] overflow-hidden rounded-[4px] bg-[#2b2d31]", children: [
-    /* @__PURE__ */ jsx11("div", { className: "w-1 shrink-0", style: { background: hex(e.color) ?? "#1e1f22" } }),
-    /* @__PURE__ */ jsxs11("div", { className: "min-w-0 flex-1 px-3 pb-3 pt-2", children: [
-      /* @__PURE__ */ jsxs11("div", { className: "flex items-start gap-3", children: [
-        /* @__PURE__ */ jsxs11("div", { className: "min-w-0 flex-1 space-y-1.5 break-words", children: [
-          e.author.name.trim() && /* @__PURE__ */ jsxs11("div", { className: "flex items-center gap-2 text-[13px] font-semibold text-white", children: [
-            e.author.iconUrl.trim() && /* @__PURE__ */ jsx11(Icon, { url: resolveUrl(e.author.iconUrl, vars), size: "h-6 w-6" }),
-            isHttp(authorUrl) ? /* @__PURE__ */ jsx11("a", { href: authorUrl, target: "_blank", rel: "noreferrer", className: "hover:underline", children: authorName }) : /* @__PURE__ */ jsx11("span", { children: authorName })
+  const authorName = /* @__PURE__ */ jsx12(Fragment5, { children: renderInline(e2.author.name, vars, `au${e2.id}`, mentions) });
+  const title = /* @__PURE__ */ jsx12(Fragment5, { children: renderInline(e2.title, vars, `ti${e2.id}`, mentions) });
+  return /* @__PURE__ */ jsxs12("div", { className: "flex max-w-[520px] overflow-hidden rounded-[4px] bg-[#2b2d31]", children: [
+    /* @__PURE__ */ jsx12("div", { className: "w-1 shrink-0", style: { background: hex(e2.color) ?? "#1e1f22" } }),
+    /* @__PURE__ */ jsxs12("div", { className: "min-w-0 flex-1 px-3 pb-3 pt-2", children: [
+      /* @__PURE__ */ jsxs12("div", { className: "flex items-start gap-3", children: [
+        /* @__PURE__ */ jsxs12("div", { className: "min-w-0 flex-1 space-y-1.5 break-words", children: [
+          e2.author.name.trim() && /* @__PURE__ */ jsxs12("div", { className: "flex items-center gap-2 text-[13px] font-semibold text-white", children: [
+            e2.author.iconUrl.trim() && /* @__PURE__ */ jsx12(Icon, { url: resolveUrl(e2.author.iconUrl, vars), size: "h-6 w-6" }),
+            isHttp(authorUrl) ? /* @__PURE__ */ jsx12("a", { href: authorUrl, target: "_blank", rel: "noreferrer", className: "hover:underline", children: authorName }) : /* @__PURE__ */ jsx12("span", { children: authorName })
           ] }),
-          e.title.trim() && (e.url.trim() ? isHttp(titleUrl) ? /* @__PURE__ */ jsx11("a", { href: titleUrl, target: "_blank", rel: "noreferrer", className: "block text-sm font-semibold text-[#00a8fc] hover:underline", children: title }) : /* @__PURE__ */ jsx11("div", { className: "text-sm font-semibold text-[#00a8fc]", children: title }) : /* @__PURE__ */ jsx11("div", { className: "text-sm font-semibold text-white", children: title })),
-          e.description.trim() && /* @__PURE__ */ jsx11("div", { className: "text-[13px] text-[#dbdee1]", children: /* @__PURE__ */ jsx11(Markdown, { text: e.description, vars, mentions }) }),
-          fields.length > 0 && /* @__PURE__ */ jsx11("div", { className: "space-y-2 pt-0.5", children: fieldRows(fields).map((row) => /* @__PURE__ */ jsx11("div", { className: "grid gap-3", style: { gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))` }, children: row.map((f) => /* @__PURE__ */ jsxs11("div", { className: "min-w-0 text-[13px]", children: [
-            /* @__PURE__ */ jsx11("div", { className: "font-semibold text-white", children: renderInline(f.name, vars, `fn${f.id}`, mentions) }),
-            /* @__PURE__ */ jsx11("div", { className: "text-[#dbdee1]", children: /* @__PURE__ */ jsx11(Markdown, { text: f.value, vars, mentions }) })
-          ] }, f.id)) }, row[0].id)) })
+          e2.title.trim() && (e2.url.trim() ? isHttp(titleUrl) ? /* @__PURE__ */ jsx12("a", { href: titleUrl, target: "_blank", rel: "noreferrer", className: "block text-sm font-semibold text-[#00a8fc] hover:underline", children: title }) : /* @__PURE__ */ jsx12("div", { className: "text-sm font-semibold text-[#00a8fc]", children: title }) : /* @__PURE__ */ jsx12("div", { className: "text-sm font-semibold text-white", children: title })),
+          e2.description.trim() && /* @__PURE__ */ jsx12("div", { className: "text-[13px] text-[#dbdee1]", children: /* @__PURE__ */ jsx12(Markdown, { text: e2.description, vars, mentions }) }),
+          fields.length > 0 && /* @__PURE__ */ jsx12("div", { className: "space-y-2 pt-0.5", children: fieldRows(fields).map((row) => /* @__PURE__ */ jsx12("div", { className: "grid gap-3", style: { gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))` }, children: row.map((f2) => /* @__PURE__ */ jsxs12("div", { className: "min-w-0 text-[13px]", children: [
+            /* @__PURE__ */ jsx12("div", { className: "font-semibold text-white", children: renderInline(f2.name, vars, `fn${f2.id}`, mentions) }),
+            /* @__PURE__ */ jsx12("div", { className: "text-[#dbdee1]", children: /* @__PURE__ */ jsx12(Markdown, { text: f2.value, vars, mentions }) })
+          ] }, f2.id)) }, row[0].id)) })
         ] }),
-        e.thumbnailUrl.trim() && (isHttp(thumb) ? /* @__PURE__ */ jsx11("img", { src: thumb, alt: "", className: "h-20 w-20 shrink-0 rounded object-cover" }) : /* @__PURE__ */ jsx11("div", { className: "flex h-20 w-20 shrink-0 items-center justify-center rounded bg-black/30 text-[10px] text-muted-foreground", children: "thumb" }))
+        e2.thumbnailUrl.trim() && (isHttp(thumb) ? /* @__PURE__ */ jsx12("img", { src: thumb, alt: "", className: "h-20 w-20 shrink-0 rounded object-cover" }) : /* @__PURE__ */ jsx12("div", { className: "flex h-20 w-20 shrink-0 items-center justify-center rounded bg-black/30 text-[10px] text-muted-foreground", children: "thumb" }))
       ] }),
-      e.imageUrl.trim() && (isHttp(image) ? /* @__PURE__ */ jsx11("img", { src: image, alt: "", className: "mt-3 max-h-72 max-w-full rounded object-contain" }) : /* @__PURE__ */ jsx11("div", { className: "mt-3 flex h-24 items-center justify-center rounded bg-black/30 text-xs text-muted-foreground", children: "image" })),
-      (footer || note || e.timestamp) && /* @__PURE__ */ jsxs11("div", { className: "mt-2 flex items-center gap-2 text-[11px] font-medium text-[#dbdee1]", children: [
-        footer && e.footer.iconUrl.trim() && /* @__PURE__ */ jsx11(Icon, { url: resolveUrl(e.footer.iconUrl, vars), size: "h-5 w-5" }),
-        /* @__PURE__ */ jsxs11("span", { className: "min-w-0 break-words", children: [
-          footer && renderInline(e.footer.text, vars, `ft${e.id}`, mentions),
+      e2.imageUrl.trim() && (isHttp(image) ? /* @__PURE__ */ jsx12("img", { src: image, alt: "", className: "mt-3 max-h-72 max-w-full rounded object-contain" }) : /* @__PURE__ */ jsx12("div", { className: "mt-3 flex h-24 items-center justify-center rounded bg-black/30 text-xs text-muted-foreground", children: "image" })),
+      (footer || note || e2.timestamp) && /* @__PURE__ */ jsxs12("div", { className: "mt-2 flex items-center gap-2 text-[11px] font-medium text-[#dbdee1]", children: [
+        footer && e2.footer.iconUrl.trim() && /* @__PURE__ */ jsx12(Icon, { url: resolveUrl(e2.footer.iconUrl, vars), size: "h-5 w-5" }),
+        /* @__PURE__ */ jsxs12("span", { className: "min-w-0 break-words", children: [
+          footer && renderInline(e2.footer.text, vars, `ft${e2.id}`, mentions),
           footer && note && " \xB7 ",
           note,
-          (footer || note) && e.timestamp && /* @__PURE__ */ jsx11("span", { className: "mx-1", children: "\u2022" }),
-          e.timestamp && `Today at ${(/* @__PURE__ */ new Date()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+          (footer || note) && e2.timestamp && /* @__PURE__ */ jsx12("span", { className: "mx-1", children: "\u2022" }),
+          e2.timestamp && `Today at ${(/* @__PURE__ */ new Date()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
         ] })
       ] }),
-      isEmptyEmbed(e) && !e.timestamp && /* @__PURE__ */ jsx11("div", { className: "text-xs text-muted-foreground", children: "Empty embed" })
+      isEmptyEmbed(e2) && !e2.timestamp && /* @__PURE__ */ jsx12("div", { className: "text-xs text-muted-foreground", children: "Empty embed" })
     ] })
   ] });
 }
@@ -2156,18 +2456,18 @@ function EmbedMessage({ model, vars, footnote }) {
   const mentions = useContext3(MentionsCtx);
   const content = model.content ?? "";
   const embeds = model.embeds ?? [];
-  const rows = model.components.filter((n) => n.type === "action_row");
-  return /* @__PURE__ */ jsxs11("div", { className: "space-y-2", children: [
-    !content.trim() && embeds.length === 0 && rows.length === 0 && /* @__PURE__ */ jsx11("div", { className: "text-sm text-muted-foreground", children: "Empty message" }),
-    content.trim() && /* @__PURE__ */ jsx11("div", { className: "text-sm text-[#dbdee1]", children: /* @__PURE__ */ jsx11(Markdown, { text: content, vars, mentions }) }),
-    embeds.map((e, i) => /* @__PURE__ */ jsx11(Embed, { embed: e, vars, footnote: i === embeds.length - 1 ? footnote : null }, e.id)),
-    rows.map((row) => /* @__PURE__ */ jsx11(Child, { node: row, vars }, row.id)),
-    footnote && embeds.length === 0 && /* @__PURE__ */ jsx11("div", { className: "text-xs text-[#949ba4]", children: renderInline(footnote.replace(/^-# /, ""), vars, "fn") })
+  const rows = model.components.filter((n2) => n2.type === "action_row");
+  return /* @__PURE__ */ jsxs12("div", { className: "space-y-2", children: [
+    !content.trim() && embeds.length === 0 && rows.length === 0 && /* @__PURE__ */ jsx12("div", { className: "text-sm text-muted-foreground", children: "Empty message" }),
+    content.trim() && /* @__PURE__ */ jsx12("div", { className: "text-sm text-[#dbdee1]", children: /* @__PURE__ */ jsx12(Markdown, { text: content, vars, mentions }) }),
+    embeds.map((e2, i2) => /* @__PURE__ */ jsx12(Embed, { embed: e2, vars, footnote: i2 === embeds.length - 1 ? footnote : null }, e2.id)),
+    rows.map((row) => /* @__PURE__ */ jsx12(Child, { node: row, vars }, row.id)),
+    footnote && embeds.length === 0 && /* @__PURE__ */ jsx12("div", { className: "text-xs text-[#949ba4]", children: renderInline(footnote.replace(/^-# /, ""), vars, "fn") })
   ] });
 }
 function MessageComponents({ model, variables, mentions, syntax = PERCENT_PLACEHOLDERS }) {
   const vars = previewVars(variables, syntax);
-  return /* @__PURE__ */ jsx11(MentionsCtx.Provider, { value: mentions, children: messageFormat(model) === "embeds" ? /* @__PURE__ */ jsx11(EmbedMessage, { model, vars }) : /* @__PURE__ */ jsx11("div", { className: "space-y-2", children: model.components.map((node) => /* @__PURE__ */ jsx11(Root, { node, vars }, node.id)) }) });
+  return /* @__PURE__ */ jsx12(MentionsCtx.Provider, { value: mentions, children: messageFormat(model) === "embeds" ? /* @__PURE__ */ jsx12(EmbedMessage, { model, vars }) : /* @__PURE__ */ jsx12("div", { className: "space-y-2", children: model.components.map((node) => /* @__PURE__ */ jsx12(Root, { node, vars }, node.id)) }) });
 }
 function DiscordPreview({
   model,
@@ -2182,63 +2482,65 @@ function DiscordPreview({
   className = ""
 }) {
   const vars = previewVars(variables, syntax);
-  const markIndex = watermarkPosition === "last-container" ? model.components.map((n) => n.type).lastIndexOf("container") : -1;
-  return /* @__PURE__ */ jsx11(MentionsCtx.Provider, { value: mentions, children: /* @__PURE__ */ jsx11("div", { className: `rounded-lg bg-[#313338] p-4 ${className}`, children: /* @__PURE__ */ jsxs11("div", { className: "flex gap-3", children: [
-    botAvatar ? /* @__PURE__ */ jsx11("img", { src: botAvatar, alt: "", className: "h-10 w-10 shrink-0 rounded-full object-cover" }) : /* @__PURE__ */ jsx11("div", { className: "h-10 w-10 shrink-0 rounded-full bg-[#5865f2]" }),
-    /* @__PURE__ */ jsxs11("div", { className: "min-w-0 flex-1", children: [
-      /* @__PURE__ */ jsxs11("div", { className: "mb-1 flex items-center gap-2", children: [
-        /* @__PURE__ */ jsx11("span", { className: "text-sm font-medium text-white", children: botName ?? "\u2026" }),
-        /* @__PURE__ */ jsx11("span", { className: "rounded bg-[#5865f2] px-1 text-[10px] font-semibold text-white", children: "APP" }),
-        /* @__PURE__ */ jsx11("span", { className: "text-xs text-muted-foreground", children: "Today" })
+  const markIndex = watermarkPosition === "last-container" ? model.components.map((n2) => n2.type).lastIndexOf("container") : -1;
+  return /* @__PURE__ */ jsx12(MentionsCtx.Provider, { value: mentions, children: /* @__PURE__ */ jsx12("div", { className: `rounded-lg bg-[#313338] p-4 ${className}`, children: /* @__PURE__ */ jsxs12("div", { className: "flex gap-3", children: [
+    botAvatar ? /* @__PURE__ */ jsx12("img", { src: botAvatar, alt: "", className: "h-10 w-10 shrink-0 rounded-full object-cover" }) : /* @__PURE__ */ jsx12("div", { className: "h-10 w-10 shrink-0 rounded-full bg-[#5865f2]" }),
+    /* @__PURE__ */ jsxs12("div", { className: "min-w-0 flex-1", children: [
+      /* @__PURE__ */ jsxs12("div", { className: "mb-1 flex items-center gap-2", children: [
+        /* @__PURE__ */ jsx12("span", { className: "text-sm font-medium text-white", children: botName ?? "\u2026" }),
+        /* @__PURE__ */ jsx12("span", { className: "rounded bg-[#5865f2] px-1 text-[10px] font-semibold text-white", children: "APP" }),
+        /* @__PURE__ */ jsx12("span", { className: "text-xs text-muted-foreground", children: "Today" })
       ] }),
-      renderBody ? renderBody(vars) : messageFormat(model) === "embeds" ? /* @__PURE__ */ jsx11(EmbedMessage, { model, vars, footnote: watermark }) : /* @__PURE__ */ jsxs11("div", { className: "space-y-2", children: [
-        model.components.length === 0 ? /* @__PURE__ */ jsx11("div", { className: "text-sm text-muted-foreground", children: "Empty message" }) : model.components.map((node, i) => /* @__PURE__ */ jsx11(
+      renderBody ? renderBody(vars) : messageFormat(model) === "embeds" ? /* @__PURE__ */ jsx12(EmbedMessage, { model, vars, footnote: watermark }) : /* @__PURE__ */ jsxs12("div", { className: "space-y-2", children: [
+        model.components.length === 0 ? /* @__PURE__ */ jsx12("div", { className: "text-sm text-muted-foreground", children: "Empty message" }) : model.components.map((node, i2) => /* @__PURE__ */ jsx12(
           Root,
           {
             node,
             vars,
-            footnote: watermark && i === (markIndex < 0 ? model.components.length - 1 : markIndex) ? watermark : null
+            footnote: watermark && i2 === (markIndex < 0 ? model.components.length - 1 : markIndex) ? watermark : null
           },
           node.id
         )),
-        watermark && model.components.length === 0 && /* @__PURE__ */ jsx11("div", { className: "text-xs text-[#949ba4]", children: watermark })
+        watermark && model.components.length === 0 && /* @__PURE__ */ jsx12("div", { className: "text-xs text-[#949ba4]", children: watermark })
       ] })
     ] })
   ] }) }) });
 }
 
 // src/VisualEditor.tsx
-import { Fragment as Fragment6, jsx as jsx12, jsxs as jsxs12 } from "react/jsx-runtime";
+import { Fragment as Fragment6, jsx as jsx13, jsxs as jsxs13 } from "react/jsx-runtime";
 function useVisualHistory(value, change, active) {
-  const state = useRef6({ current: value, past: [], future: [] });
-  const h = state.current;
-  const valid = active && h.current === value;
+  const state = useRef7({ current: value, past: [], future: [] });
+  const lastGesture = useRef7();
+  const h2 = state.current;
+  const valid = active && h2.current === value;
   useEffect6(() => {
     if (!valid) state.current = { current: value, past: [], future: [] };
   }, [value, valid]);
-  function apply(next, stack) {
-    stack.push(value);
+  function apply(next, stack, gesture) {
+    if (!gesture || gesture !== lastGesture.current) stack.push(value);
+    lastGesture.current = gesture;
     if (stack.length > 80) stack.shift();
-    h.current = next;
+    h2.current = next;
     change(next);
   }
   return {
-    commit(next) {
-      if (state.current !== h || h.current !== value) return;
-      h.future = [];
-      apply(next, h.past);
+    commit(next, gesture) {
+      if (state.current !== h2 || h2.current !== value) return;
+      h2.future = [];
+      apply(next, h2.past, gesture);
     },
-    undo: valid && h.past.length ? () => apply(h.past.pop(), h.future) : void 0,
-    redo: valid && h.future.length ? () => apply(h.future.pop(), h.past) : void 0
+    undo: valid && h2.past.length ? () => apply(h2.past.pop(), h2.future) : void 0,
+    redo: valid && h2.future.length ? () => apply(h2.future.pop(), h2.past) : void 0
   };
 }
 var icon = "inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted/50 disabled:opacity-30";
 var panel = "rounded-lg border border-border/60 bg-card p-3 text-foreground";
 var caption = "text-xs font-semibold uppercase tracking-wide text-muted-foreground";
 function Arrows({ move }) {
-  return /* @__PURE__ */ jsxs12(Fragment6, { children: [
-    /* @__PURE__ */ jsx12("button", { type: "button", className: icon, title: "Move up", disabled: !move.canUp, onClick: move.up, children: /* @__PURE__ */ jsx12(ArrowUp2, { size: 16 }) }),
-    /* @__PURE__ */ jsx12("button", { type: "button", className: icon, title: "Move down", disabled: !move.canDown, onClick: move.down, children: /* @__PURE__ */ jsx12(ArrowDown2, { size: 16 }) })
+  return /* @__PURE__ */ jsxs13(Fragment6, { children: [
+    /* @__PURE__ */ jsx13("button", { type: "button", className: icon, title: "Move up", disabled: !move.canUp, onClick: move.up, children: /* @__PURE__ */ jsx13(ArrowUp2, { size: 16 }) }),
+    /* @__PURE__ */ jsx13("button", { type: "button", className: icon, title: "Move down", disabled: !move.canDown, onClick: move.down, children: /* @__PURE__ */ jsx13(ArrowDown2, { size: 16 }) })
   ] });
 }
 function VisualEditor({
@@ -2261,17 +2563,17 @@ function VisualEditor({
 }) {
   const { model, variables, watermark } = preview;
   const roots = model.components;
-  const containers = roots.filter((n) => n.type === "container");
+  const containers = roots.filter((n2) => n2.type === "container");
   const markedContainer = preview.watermarkPosition === "last-container" ? containers.at(-1) : roots.at(-1);
-  const [mode, setMode] = useState5("edit");
-  const [device, setDevice] = useState5("desktop");
-  const [selection, select] = useState5({});
-  const parent = containers.find((c) => c.children.some((n) => n.id === selection.id));
-  const selected = (parent?.children ?? roots).find((n) => n.id === selection.id);
+  const [mode, setMode] = useState6("edit");
+  const [device, setDevice] = useState6("desktop");
+  const [selection, select] = useState6({});
+  const parent = containers.find((c2) => c2.children.some((n2) => n2.id === selection.id));
+  const selected = (parent?.children ?? roots).find((n2) => n2.id === selection.id);
   const zone = parent?.id ?? "root";
   const move = selected && moveFor(zone, selected.id);
-  const settings = useRef6(null);
-  const inline = useRef6(null);
+  const settings = useRef7(null);
+  const inline = useRef7(null);
   const editing = mode === "edit";
   useEffect6(() => {
     if (!editing || !selection.id) return;
@@ -2285,191 +2587,191 @@ function VisualEditor({
     if (compact && paletteVisible) settings.current?.scrollIntoView({ block: "start" });
   }, [compact, paletteVisible]);
   function relocate(node, target) {
-    if (zone === target || target !== "root" && !containers.some((c) => c.id === target)) return;
-    const components = roots.filter((n) => n.id !== node.id).map((n) => {
-      if (n.type !== "container") return n;
-      if (n.id === target) return { ...n, children: [...n.children, node] };
-      if (n.id === zone) return { ...n, children: n.children.filter((c) => c.id !== node.id) };
-      return n;
+    if (zone === target || target !== "root" && !containers.some((c2) => c2.id === target)) return;
+    const components = roots.filter((n2) => n2.id !== node.id).map((n2) => {
+      if (n2.type !== "container") return n2;
+      if (n2.id === target) return { ...n2, children: [...n2.children, node] };
+      if (n2.id === zone) return { ...n2, children: n2.children.filter((c2) => c2.id !== node.id) };
+      return n2;
     });
     if (target === "root") components.push(node);
     history.commit({ ...model, components });
   }
-  function body(n) {
-    return /* @__PURE__ */ jsx12(
+  function body(n2) {
+    return /* @__PURE__ */ jsx13(
       BlockBody,
       {
-        node: n,
+        node: n2,
         variables,
         onUpload,
         onUploadFile,
-        onChange: (next) => updateNode(n.id, next)
+        onChange: (next) => updateNode(n2.id, next)
       }
     );
   }
-  function inspector(n) {
-    if (n.type === "container") return /* @__PURE__ */ jsx12(ContainerProps, { node: n, onChange: (next) => updateNode(n.id, next) });
-    if (n.type === "text") return null;
-    if (n.type !== "action_row") return body(n);
-    const button = n.buttons.find((b) => b.id === selection.button) ?? n.buttons[0];
-    if (!button) return body(n);
-    return /* @__PURE__ */ jsxs12(Fragment6, { children: [
-      /* @__PURE__ */ jsx12(
+  function inspector(n2) {
+    if (n2.type === "container") return /* @__PURE__ */ jsx13(ContainerProps, { node: n2, onChange: (next, gesture) => history.commit({ ...model, components: roots.map((root) => root.id === n2.id ? next : root) }, gesture) });
+    if (n2.type === "text") return null;
+    if (n2.type !== "action_row") return body(n2);
+    const button = n2.buttons.find((b2) => b2.id === selection.button) ?? n2.buttons[0];
+    if (!button) return body(n2);
+    return /* @__PURE__ */ jsxs13(Fragment6, { children: [
+      /* @__PURE__ */ jsx13(
         ButtonEditor,
         {
           button,
           variables,
-          onChange: (next) => updateNode(n.id, { ...n, buttons: n.buttons.map((b) => b === button ? next : b) })
+          onChange: (next) => updateNode(n2.id, { ...n2, buttons: n2.buttons.map((b2) => b2 === button ? next : b2) })
         },
         button.id
       ),
-      n.buttons.length > 1 && /* @__PURE__ */ jsx12(
+      n2.buttons.length > 1 && /* @__PURE__ */ jsx13(
         "button",
         {
           className: "text-xs text-red-400",
           type: "button",
-          onClick: () => updateNode(n.id, { ...n, buttons: n.buttons.filter((b) => b !== button) }),
+          onClick: () => updateNode(n2.id, { ...n2, buttons: n2.buttons.filter((b2) => b2 !== button) }),
           children: "Remove button"
         }
       )
     ] });
   }
-  function content(n, vars) {
-    if (n.type === "text" && n === selected) return /* @__PURE__ */ jsxs12("div", { ref: inline, className: panel, children: [
-      body(n),
-      /* @__PURE__ */ jsxs12("button", { type: "button", className: "mt-2 flex items-center gap-1 text-xs text-dbx-accent-300", onClick: () => select({}), children: [
-        /* @__PURE__ */ jsx12(Check2, { size: 14 }),
+  function content(n2, vars) {
+    if (n2.type === "text" && n2 === selected) return /* @__PURE__ */ jsxs13("div", { ref: inline, className: panel, children: [
+      body(n2),
+      /* @__PURE__ */ jsxs13("button", { type: "button", className: "mt-2 flex items-center gap-1 text-xs text-dbx-accent-300", onClick: () => select({}), children: [
+        /* @__PURE__ */ jsx13(Check3, { size: 14 }),
         " Done"
       ] })
     ] });
-    if (n.type === "action_row") return /* @__PURE__ */ jsxs12("div", { className: "flex flex-wrap gap-2", children: [
-      n.buttons.map((b) => /* @__PURE__ */ jsx12(
+    if (n2.type === "action_row") return /* @__PURE__ */ jsxs13("div", { className: "flex flex-wrap gap-2", children: [
+      n2.buttons.map((b2) => /* @__PURE__ */ jsx13(
         "button",
         {
           type: "button",
-          onClick: () => select({ id: n.id, button: b.id }),
-          className: n === selected && (n.buttons.find((x) => x.id === selection.button) ?? n.buttons[0]) === b ? "rounded ring-2 ring-dbx-accent-300" : "",
-          children: /* @__PURE__ */ jsx12(PreviewButton, { b: b.label || b.emoji ? b : { ...b, label: "Button" }, interactive: false })
+          onClick: () => select({ id: n2.id, button: b2.id }),
+          className: n2 === selected && (n2.buttons.find((x2) => x2.id === selection.button) ?? n2.buttons[0]) === b2 ? "rounded ring-2 ring-dbx-accent-300" : "",
+          children: /* @__PURE__ */ jsx13(PreviewButton, { b: b2.label || b2.emoji ? b2 : { ...b2, label: "Button" }, interactive: false })
         },
-        b.id
+        b2.id
       )),
-      n.buttons.length < LIMITS.actionRowButtons && /* @__PURE__ */ jsx12(
+      n2.buttons.length < LIMITS.actionRowButtons && /* @__PURE__ */ jsx13(
         "button",
         {
           type: "button",
           title: "Add button",
           className: icon + " border border-dashed border-white/30",
           onClick: () => {
-            const b = makeButton();
-            updateNode(n.id, { ...n, buttons: [...n.buttons, b] });
-            select({ id: n.id, button: b.id });
+            const b2 = makeButton();
+            updateNode(n2.id, { ...n2, buttons: [...n2.buttons, b2] });
+            select({ id: n2.id, button: b2.id });
           },
-          children: /* @__PURE__ */ jsx12(Plus3, { size: 16 })
+          children: /* @__PURE__ */ jsx13(Plus3, { size: 16 })
         }
       )
     ] });
-    return /* @__PURE__ */ jsx12(
+    return /* @__PURE__ */ jsx13(
       "div",
       {
         role: "button",
         tabIndex: 0,
-        "aria-label": "Edit " + BLOCK_LABELS[n.type],
+        "aria-label": "Edit " + BLOCK_LABELS[n2.type],
         className: "min-h-6 cursor-pointer break-words py-1 text-sm text-[#dbdee1]",
-        onClick: (e) => {
-          e.preventDefault();
-          select({ id: n.id });
+        onClick: (e2) => {
+          e2.preventDefault();
+          select({ id: n2.id });
         },
-        onKeyDown: (e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            select({ id: n.id });
+        onKeyDown: (e2) => {
+          if (e2.key === "Enter" || e2.key === " ") {
+            e2.preventDefault();
+            select({ id: n2.id });
           }
         },
-        children: /* @__PURE__ */ jsx12("div", { ...{ inert: "" }, className: "pointer-events-none", children: n.type === "text" && !n.content ? "Write a message\u2026" : /* @__PURE__ */ jsx12(Child, { node: n, vars }) })
+        children: /* @__PURE__ */ jsx13("div", { ...{ inert: "" }, className: "pointer-events-none", children: n2.type === "text" && !n2.content ? "Write a message\u2026" : /* @__PURE__ */ jsx13(Child, { node: n2, vars }) })
       }
     );
   }
   function canvas(vars) {
-    const mark = watermark && /* @__PURE__ */ jsxs12("div", { className: "flex items-center gap-2 border-t border-white/10 pt-2 text-xs text-[#949ba4]", children: [
-      /* @__PURE__ */ jsx12("div", { className: "min-w-0 flex-1", children: renderInline(watermark.replace(/^-# /, ""), vars, "fn") }),
-      /* @__PURE__ */ jsx12(LockKeyhole, { size: 13, "aria-label": "Locked" })
+    const mark = watermark && /* @__PURE__ */ jsxs13("div", { className: "flex items-center gap-2 border-t border-white/10 pt-2 text-xs text-[#949ba4]", children: [
+      /* @__PURE__ */ jsx13("div", { className: "min-w-0 flex-1", children: renderInline(watermark.replace(/^-# /, ""), vars, "fn") }),
+      /* @__PURE__ */ jsx13(LockKeyhole, { size: 13, "aria-label": "Locked" })
     ] });
-    function block(n, owner = "root") {
-      const drag = dragFor(owner, n.id);
-      return /* @__PURE__ */ jsxs12(
+    function block(n2, owner = "root") {
+      const drag = dragFor(owner, n2.id);
+      return /* @__PURE__ */ jsxs13(
         "div",
         {
           onDragOver: drag.onDragOver,
           onDrop: drag.onDrop,
-          className: "relative min-w-0 rounded " + (n === selected ? "ring-1 ring-dbx-accent-300" : "hover:ring-1 hover:ring-white/20"),
+          className: "relative min-w-0 rounded " + (n2 === selected ? "ring-1 ring-dbx-accent-300" : "hover:ring-1 hover:ring-white/20"),
           style: { opacity: drag.dragging ? 0.5 : 1, boxShadow: drag.overPos ? "0 " + (drag.overPos === "before" ? -2 : 2) + "px #a78bfa" : void 0 },
           children: [
-            !compact && /* @__PURE__ */ jsx12(
+            !compact && /* @__PURE__ */ jsx13(
               "button",
               {
                 type: "button",
-                title: "Move " + BLOCK_LABELS[n.type],
+                title: "Move " + BLOCK_LABELS[n2.type],
                 draggable: true,
                 className: "absolute -left-4 top-1 cursor-grab text-white/40 hover:text-white",
-                onClick: () => select({ id: n.id }),
-                onDragStart: (e) => drag.onDragStart(e, e.currentTarget.parentElement),
+                onClick: () => select({ id: n2.id }),
+                onDragStart: (e2) => drag.onDragStart(e2, e2.currentTarget.parentElement),
                 onDragEnd: drag.onDragEnd,
-                children: /* @__PURE__ */ jsx12(GripVertical2, { size: 14 })
+                children: /* @__PURE__ */ jsx13(GripVertical2, { size: 14 })
               }
             ),
-            n.type === "container" ? /* @__PURE__ */ jsxs12(
+            n2.type === "container" ? /* @__PURE__ */ jsxs13(
               "div",
               {
                 className: "space-y-2 rounded bg-[#2b2d31] py-3 pl-4 pr-3",
-                style: { borderLeft: n.accentColor != null ? "4px solid " + hexOf(n.accentColor) : void 0 },
+                style: { borderLeft: n2.accentColor != null ? "4px solid " + hexOf(n2.accentColor) : void 0 },
                 children: [
-                  /* @__PURE__ */ jsx12("div", { className: "flex justify-end", children: /* @__PURE__ */ jsxs12(
+                  /* @__PURE__ */ jsx13("div", { className: "flex justify-end", children: /* @__PURE__ */ jsxs13(
                     "button",
                     {
                       type: "button",
                       className: "rounded bg-white/10 px-2 py-1 text-xs text-[#dbdee1]",
-                      onClick: () => select({ id: n.id }),
+                      onClick: () => select({ id: n2.id }),
                       children: [
                         "Container ",
-                        containers.indexOf(n) + 1
+                        containers.indexOf(n2) + 1
                       ]
                     }
                   ) }),
-                  n.children.map((c) => block(c, n.id)),
-                  n === markedContainer && mark,
-                  /* @__PURE__ */ jsx12("div", { className: "border-t border-white/10 pt-2", children: /* @__PURE__ */ jsx12(AddComponentBar, { kinds: CHILD_BLOCK_KINDS, onAdd: (k) => select({ id: addChild(n.id, k).id }) }) })
+                  n2.children.map((c2) => block(c2, n2.id)),
+                  n2 === markedContainer && mark,
+                  /* @__PURE__ */ jsx13("div", { className: "border-t border-white/10 pt-2", children: /* @__PURE__ */ jsx13(AddComponentBar, { kinds: CHILD_BLOCK_KINDS, onAdd: (k) => select({ id: addChild(n2.id, k).id }) }) })
                 ]
               }
-            ) : content(n, vars)
+            ) : content(n2, vars)
           ]
         },
-        n.id
+        n2.id
       );
     }
-    return /* @__PURE__ */ jsxs12("div", { className: "space-y-2", children: [
-      roots.map((n) => block(n)),
-      !roots.length && /* @__PURE__ */ jsx12("p", { className: "text-sm text-[#949ba4]", children: "Add a block below." }),
+    return /* @__PURE__ */ jsxs13("div", { className: "space-y-2", children: [
+      roots.map((n2) => block(n2)),
+      !roots.length && /* @__PURE__ */ jsx13("p", { className: "text-sm text-[#949ba4]", children: "Add a block below." }),
       markedContainer?.type !== "container" && mark
     ] });
   }
-  return /* @__PURE__ */ jsxs12("div", { className: "space-y-3", children: [
-    /* @__PURE__ */ jsxs12("div", { className: "flex flex-wrap items-center gap-2", children: [
+  return /* @__PURE__ */ jsxs13("div", { className: "space-y-3", children: [
+    /* @__PURE__ */ jsxs13("div", { className: "flex flex-wrap items-center gap-2", children: [
       formatSwitch,
-      /* @__PURE__ */ jsx12(SegmentToggle, { value: mode, onChange: setMode, options: [{ value: "edit", label: "Edit" }, { value: "test", label: "Preview" }] }),
-      editing ? /* @__PURE__ */ jsxs12("div", { className: "ml-auto flex items-center gap-1", children: [
-        !!variables?.length && /* @__PURE__ */ jsxs12("button", { type: "button", onClick: openPalette, className: "flex items-center gap-1 text-xs text-dbx-accent-300", children: [
-          /* @__PURE__ */ jsx12(Percent2, { size: 14 }),
+      /* @__PURE__ */ jsx13(SegmentToggle, { value: mode, onChange: setMode, options: [{ value: "edit", label: "Edit" }, { value: "test", label: "Preview" }] }),
+      editing ? /* @__PURE__ */ jsxs13("div", { className: "ml-auto flex items-center gap-1", children: [
+        !!variables?.length && /* @__PURE__ */ jsxs13("button", { type: "button", onClick: openPalette, className: "flex items-center gap-1 text-xs text-dbx-accent-300", children: [
+          /* @__PURE__ */ jsx13(Percent2, { size: 14 }),
           " Variables"
         ] }),
-        /* @__PURE__ */ jsx12("button", { type: "button", className: icon, title: "Undo", disabled: !history.undo, onClick: history.undo, children: /* @__PURE__ */ jsx12(Undo2, { size: 16 }) }),
-        /* @__PURE__ */ jsx12("button", { type: "button", className: icon, title: "Redo", disabled: !history.redo, onClick: history.redo, children: /* @__PURE__ */ jsx12(Redo2, { size: 16 }) })
-      ] }) : /* @__PURE__ */ jsx12(SegmentToggle, { value: device, onChange: setDevice, options: [{ value: "desktop", label: "PC" }, { value: "mobile", label: "Mobile" }] })
+        /* @__PURE__ */ jsx13("button", { type: "button", className: icon, title: "Undo", disabled: !history.undo, onClick: history.undo, children: /* @__PURE__ */ jsx13(Undo2, { size: 16 }) }),
+        /* @__PURE__ */ jsx13("button", { type: "button", className: icon, title: "Redo", disabled: !history.redo, onClick: history.redo, children: /* @__PURE__ */ jsx13(Redo2, { size: 16 }) })
+      ] }) : /* @__PURE__ */ jsx13(SegmentToggle, { value: device, onChange: setDevice, options: [{ value: "desktop", label: "PC" }, { value: "mobile", label: "Mobile" }] })
     ] }),
-    editing ? /* @__PURE__ */ jsxs12("div", { className: "grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]", children: [
-      /* @__PURE__ */ jsxs12("div", { className: "min-w-0 space-y-3", children: [
-        /* @__PURE__ */ jsxs12("div", { className: "flex items-center justify-between", children: [
-          /* @__PURE__ */ jsx12("span", { className: caption, children: "Message" }),
-          /* @__PURE__ */ jsxs12("span", { className: "text-xs text-muted-foreground", children: [
+    editing ? /* @__PURE__ */ jsxs13("div", { className: "grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]", children: [
+      /* @__PURE__ */ jsxs13("div", { className: "min-w-0 space-y-3", children: [
+        /* @__PURE__ */ jsxs13("div", { className: "flex items-center justify-between", children: [
+          /* @__PURE__ */ jsx13("span", { className: caption, children: "Message" }),
+          /* @__PURE__ */ jsxs13("span", { className: "text-xs text-muted-foreground", children: [
             usage.used,
             " / ",
             usage.max,
@@ -2477,43 +2779,43 @@ function VisualEditor({
             usage.unit
           ] })
         ] }),
-        /* @__PURE__ */ jsx12(DiscordPreview, { ...preview, renderBody: canvas }),
-        /* @__PURE__ */ jsx12(AddComponentCards, { kinds: ROOT_BLOCK_KINDS, onAdd: (k) => select({ id: addRoot(k).id }) })
+        /* @__PURE__ */ jsx13(DiscordPreview, { ...preview, renderBody: canvas }),
+        /* @__PURE__ */ jsx13(AddComponentCards, { kinds: ROOT_BLOCK_KINDS, onAdd: (k) => select({ id: addRoot(k).id }) })
       ] }),
-      /* @__PURE__ */ jsxs12("div", { ref: settings, className: "min-w-0 space-y-3 lg:sticky lg:top-0 lg:self-start", children: [
+      /* @__PURE__ */ jsxs13("div", { ref: settings, className: "min-w-0 space-y-3 lg:sticky lg:top-0 lg:self-start", children: [
         palette,
-        (!compact || selected) && /* @__PURE__ */ jsx12("div", { className: caption, children: "Settings" }),
-        selected && move ? /* @__PURE__ */ jsxs12("div", { className: panel + " space-y-3", children: [
-          /* @__PURE__ */ jsxs12("div", { className: "flex flex-wrap items-center gap-1", children: [
-            parent && /* @__PURE__ */ jsxs12("button", { type: "button", className: "text-xs text-dbx-accent-300", onClick: () => select({ id: parent.id }), children: [
+        (!compact || selected) && /* @__PURE__ */ jsx13("div", { className: caption, children: "Settings" }),
+        selected && move ? /* @__PURE__ */ jsxs13("div", { className: panel + " space-y-3", children: [
+          /* @__PURE__ */ jsxs13("div", { className: "flex flex-wrap items-center gap-1", children: [
+            parent && /* @__PURE__ */ jsxs13("button", { type: "button", className: "text-xs text-dbx-accent-300", onClick: () => select({ id: parent.id }), children: [
               "Container ",
               containers.indexOf(parent) + 1,
               " \u203A"
             ] }),
-            /* @__PURE__ */ jsx12("strong", { className: "mr-auto text-sm", children: BLOCK_LABELS[selected.type] }),
-            /* @__PURE__ */ jsx12(Arrows, { move }),
-            /* @__PURE__ */ jsx12("button", { type: "button", title: "Close settings", className: icon, onClick: () => select({}), children: /* @__PURE__ */ jsx12(X3, { size: 15 }) })
+            /* @__PURE__ */ jsx13("strong", { className: "mr-auto text-sm", children: BLOCK_LABELS[selected.type] }),
+            /* @__PURE__ */ jsx13(Arrows, { move }),
+            /* @__PURE__ */ jsx13("button", { type: "button", title: "Close settings", className: icon, onClick: () => select({}), children: /* @__PURE__ */ jsx13(X4, { size: 15 }) })
           ] }),
           inspector(selected),
-          selected.type !== "container" && containers.length > 0 && /* @__PURE__ */ jsxs12("label", { className: "block text-xs", children: [
+          selected.type !== "container" && containers.length > 0 && /* @__PURE__ */ jsxs13("label", { className: "block text-xs", children: [
             "Position",
-            /* @__PURE__ */ jsxs12(
+            /* @__PURE__ */ jsxs13(
               "select",
               {
                 className: "mt-1 block w-full rounded-md border border-border bg-card p-2 text-sm",
                 value: zone,
-                onChange: (e) => relocate(selected, e.target.value),
+                onChange: (e2) => relocate(selected, e2.target.value),
                 children: [
-                  /* @__PURE__ */ jsx12("option", { value: "root", children: "Outside containers" }),
-                  containers.map((c, i) => /* @__PURE__ */ jsxs12("option", { value: c.id, children: [
+                  /* @__PURE__ */ jsx13("option", { value: "root", children: "Outside containers" }),
+                  containers.map((c2, i2) => /* @__PURE__ */ jsxs13("option", { value: c2.id, children: [
                     "Container ",
-                    i + 1
-                  ] }, c.id))
+                    i2 + 1
+                  ] }, c2.id))
                 ]
               }
             )
           ] }),
-          /* @__PURE__ */ jsxs12(
+          /* @__PURE__ */ jsxs13(
             "button",
             {
               type: "button",
@@ -2523,79 +2825,79 @@ function VisualEditor({
                 select({});
               },
               children: [
-                /* @__PURE__ */ jsx12(Trash24, { size: 14 }),
+                /* @__PURE__ */ jsx13(Trash24, { size: 14 }),
                 " Remove ",
                 BLOCK_LABELS[selected.type]
               ]
             }
           )
-        ] }, selected.id) : !compact && /* @__PURE__ */ jsx12("p", { className: panel + " text-sm text-muted-foreground", children: "Select a block to edit it. Click text to write directly in the message." })
+        ] }, selected.id) : !compact && /* @__PURE__ */ jsx13("p", { className: panel + " text-sm text-muted-foreground", children: "Select a block to edit it. Click text to write directly in the message." })
       ] })
-    ] }) : /* @__PURE__ */ jsxs12("div", { className: device === "mobile" ? "mx-auto max-w-[390px]" : "mx-auto max-w-3xl", children: [
-      /* @__PURE__ */ jsx12(DiscordPreview, { ...preview }),
-      /* @__PURE__ */ jsx12("p", { className: "mt-2 text-xs text-muted-foreground", children: "Discord may show the message slightly differently on some devices." })
+    ] }) : /* @__PURE__ */ jsxs13("div", { className: device === "mobile" ? "mx-auto max-w-[390px]" : "mx-auto max-w-3xl", children: [
+      /* @__PURE__ */ jsx13(DiscordPreview, { ...preview }),
+      /* @__PURE__ */ jsx13("p", { className: "mt-2 text-xs text-muted-foreground", children: "Discord may show the message slightly differently on some devices." })
     ] }),
-    issues.map((issue, i) => /* @__PURE__ */ jsxs12("p", { className: issue.level === "error" ? "text-xs text-red-400" : "text-xs text-amber-400", children: [
+    issues.map((issue, i2) => /* @__PURE__ */ jsxs13("p", { className: issue.level === "error" ? "text-xs text-red-400" : "text-xs text-amber-400", children: [
       issue.path,
       ": ",
       issue.message
-    ] }, i))
+    ] }, i2))
   ] });
 }
 
 // src/EmbedEditor.tsx
-import { useState as useState7 } from "react";
+import { useState as useState8 } from "react";
 import { PanelLeft, Plus as Plus4, TextCursorInput } from "lucide-react";
 
 // src/reorder.ts
-import { useState as useState6 } from "react";
+import { useState as useState7 } from "react";
 function reorderList(list, fromId, toId, pos) {
-  const from = list.findIndex((x) => x.id === fromId);
+  const from = list.findIndex((x2) => x2.id === fromId);
   if (from < 0) return list;
   const copy = [...list];
   const [moved] = copy.splice(from, 1);
-  let to = copy.findIndex((x) => x.id === toId);
+  let to = copy.findIndex((x2) => x2.id === toId);
   if (to < 0) return list;
   if (pos === "after") to += 1;
   copy.splice(to, 0, moved);
   return copy;
 }
 function movePropsIn(list, id, apply) {
-  const i = list.findIndex((x) => x.id === id);
+  const i2 = list.findIndex((x2) => x2.id === id);
   const shift = (dir) => {
-    const to = i + dir;
-    if (i < 0 || to < 0 || to >= list.length) return;
+    const to = i2 + dir;
+    if (i2 < 0 || to < 0 || to >= list.length) return;
     const copy = [...list];
-    [copy[i], copy[to]] = [copy[to], copy[i]];
+    [copy[i2], copy[to]] = [copy[to], copy[i2]];
     apply(copy);
   };
-  return { canUp: i > 0, canDown: i >= 0 && i < list.length - 1, up: () => shift(-1), down: () => shift(1) };
+  return { canUp: i2 > 0, canDown: i2 >= 0 && i2 < list.length - 1, up: () => shift(-1), down: () => shift(1) };
 }
 function useDragReorder() {
-  const [drag, setDrag] = useState6(null);
-  const [over, setOver] = useState6(null);
+  const [drag, setDrag] = useState7(null);
+  const [over, setOver] = useState7(null);
   return function dragPropsFor(zone, id, onReorder) {
     const active = !!drag && drag.zone === zone && drag.id !== id;
     return {
       dragging: drag?.id === id,
       overPos: over && over.zone === zone && over.id === id ? over.pos : null,
-      onDragStart: (e, cardEl) => {
+      onDragStart: (e2, cardEl) => {
         setDrag({ zone, id });
-        e.dataTransfer.effectAllowed = "move";
-        e.dataTransfer.setData("text/plain", id);
-        if (cardEl) e.dataTransfer.setDragImage(cardEl, 20, 16);
+        e2.dataTransfer.effectAllowed = "move";
+        e2.dataTransfer.setData("text/plain", id);
+        if (cardEl) e2.dataTransfer.setDragImage(cardEl, 20, 16);
       },
       // Only show a drop marker while hovering; never reorder mid-drag.
-      onDragOver: (e) => {
+      onDragOver: (e2) => {
         if (!active) return;
-        e.preventDefault();
-        e.dataTransfer.dropEffect = "move";
-        const rect = e.currentTarget.getBoundingClientRect();
-        const pos = e.clientY - rect.top < rect.height / 2 ? "before" : "after";
+        e2.preventDefault();
+        e2.dataTransfer.dropEffect = "move";
+        const rect = e2.currentTarget.getBoundingClientRect();
+        const pos = e2.clientY - rect.top < rect.height / 2 ? "before" : "after";
         setOver((prev) => prev && prev.zone === zone && prev.id === id && prev.pos === pos ? prev : { zone, id, pos });
       },
-      onDrop: (e) => {
-        e.preventDefault();
+      onDrop: (e2) => {
+        e2.preventDefault();
         if (active && over && over.zone === zone && over.id === id) onReorder(drag.id, id, over.pos);
         setDrag(null);
         setOver(null);
@@ -2609,25 +2911,25 @@ function useDragReorder() {
 }
 
 // src/EmbedEditor.tsx
-import { jsx as jsx13, jsxs as jsxs13 } from "react/jsx-runtime";
+import { jsx as jsx14, jsxs as jsxs14 } from "react/jsx-runtime";
 var EMBEDS_ZONE = "embeds";
 var ROWS_ZONE = "rows";
-function summarizeEmbed(e) {
-  const line = (e.title || e.description.split("\n")[0] || e.author.name || e.footer.text).slice(0, 40);
-  return line || (e.imageUrl || e.thumbnailUrl ? "image" : "(empty)");
+function summarizeEmbed(e2) {
+  const line = (e2.title || e2.description.split("\n")[0] || e2.author.name || e2.footer.text).slice(0, 40);
+  return line || (e2.imageUrl || e2.thumbnailUrl ? "image" : "(empty)");
 }
 function Group({ title, children }) {
-  return /* @__PURE__ */ jsxs13("div", { className: "space-y-2 rounded-md border border-border/60 bg-muted/20 p-2", children: [
-    /* @__PURE__ */ jsx13(FieldLabel, { children: title }),
+  return /* @__PURE__ */ jsxs14("div", { className: "space-y-2 rounded-md border border-border/60 bg-muted/20 p-2", children: [
+    /* @__PURE__ */ jsx14(FieldLabel, { children: title }),
     children
   ] });
 }
 function FieldBody({ field, onChange, variables }) {
   const set = (patch) => onChange({ ...field, ...patch });
-  return /* @__PURE__ */ jsxs13("div", { className: "space-y-2", children: [
-    /* @__PURE__ */ jsx13(TextField, { label: "Name", value: field.name, onChange: (name) => set({ name }), max: LIMITS.embedFieldNameChars }),
-    /* @__PURE__ */ jsx13(MarkdownField, { label: "Value", value: field.value, onChange: (value) => set({ value }), variables, rows: 2, max: LIMITS.embedFieldValueChars }),
-    /* @__PURE__ */ jsx13(SwitchRow, { label: "Inline (side by side)", checked: field.inline, onChange: (inline) => set({ inline }) })
+  return /* @__PURE__ */ jsxs14("div", { className: "space-y-2", children: [
+    /* @__PURE__ */ jsx14(TextField, { label: "Name", value: field.name, onChange: (name) => set({ name }), max: LIMITS.embedFieldNameChars }),
+    /* @__PURE__ */ jsx14(MarkdownField, { label: "Value", value: field.value, onChange: (value) => set({ value }), variables, rows: 2, max: LIMITS.embedFieldValueChars }),
+    /* @__PURE__ */ jsx14(SwitchRow, { label: "Inline (side by side)", checked: field.inline, onChange: (inline) => set({ inline }) })
   ] });
 }
 function EmbedBody({
@@ -2644,60 +2946,60 @@ function EmbedBody({
   const setFields = (fields) => set({ fields });
   const zone = `fields:${embed.id}`;
   const fieldDrag = (id) => dragFor(zone, id, (fromId, toId, pos) => setFields(reorderList(embed.fields, fromId, toId, pos)));
-  return /* @__PURE__ */ jsxs13("div", { className: "space-y-3", children: [
-    /* @__PURE__ */ jsx13(ColorField, { label: "Color", value: embed.color, onChange: (color) => set({ color }) }),
-    /* @__PURE__ */ jsxs13(Group, { title: "Author", children: [
-      /* @__PURE__ */ jsxs13("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [
-        /* @__PURE__ */ jsx13(TextField, { label: "Name", value: embed.author.name, onChange: (name) => set({ author: { ...embed.author, name } }), max: LIMITS.embedAuthorNameChars }),
-        /* @__PURE__ */ jsx13(TextField, { label: "Link", value: embed.author.url, onChange: (url) => set({ author: { ...embed.author, url } }), placeholder: "https://example.com" })
+  return /* @__PURE__ */ jsxs14("div", { className: "space-y-3", children: [
+    /* @__PURE__ */ jsx14(ColorField, { label: "Color", value: embed.color, onChange: (color) => set({ color }) }),
+    /* @__PURE__ */ jsxs14(Group, { title: "Author", children: [
+      /* @__PURE__ */ jsxs14("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [
+        /* @__PURE__ */ jsx14(TextField, { label: "Name", value: embed.author.name, onChange: (name) => set({ author: { ...embed.author, name } }), max: LIMITS.embedAuthorNameChars }),
+        /* @__PURE__ */ jsx14(TextField, { label: "Link", value: embed.author.url, onChange: (url) => set({ author: { ...embed.author, url } }), placeholder: "https://example.com" })
       ] }),
-      /* @__PURE__ */ jsx13(ImageField, { label: "Icon", value: embed.author.iconUrl, onUpload, onChange: (iconUrl) => set({ author: { ...embed.author, iconUrl } }) })
+      /* @__PURE__ */ jsx14(ImageField, { label: "Icon", value: embed.author.iconUrl, onUpload, onChange: (iconUrl) => set({ author: { ...embed.author, iconUrl } }) })
     ] }),
-    /* @__PURE__ */ jsxs13("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [
-      /* @__PURE__ */ jsx13(TextField, { label: "Title", value: embed.title, onChange: (title) => set({ title }), max: LIMITS.embedTitleChars }),
-      /* @__PURE__ */ jsx13(TextField, { label: "Title link", value: embed.url, onChange: (url) => set({ url }), placeholder: "https://example.com" })
+    /* @__PURE__ */ jsxs14("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [
+      /* @__PURE__ */ jsx14(TextField, { label: "Title", value: embed.title, onChange: (title) => set({ title }), max: LIMITS.embedTitleChars }),
+      /* @__PURE__ */ jsx14(TextField, { label: "Title link", value: embed.url, onChange: (url) => set({ url }), placeholder: "https://example.com" })
     ] }),
-    /* @__PURE__ */ jsx13(MarkdownField, { label: "Description", value: embed.description, onChange: (description) => set({ description }), variables, rows: 4, max: LIMITS.embedDescriptionChars }),
-    /* @__PURE__ */ jsxs13("div", { className: "space-y-1.5", children: [
-      /* @__PURE__ */ jsxs13(FieldLabel, { children: [
+    /* @__PURE__ */ jsx14(MarkdownField, { label: "Description", value: embed.description, onChange: (description) => set({ description }), variables, rows: 4, max: LIMITS.embedDescriptionChars }),
+    /* @__PURE__ */ jsxs14("div", { className: "space-y-1.5", children: [
+      /* @__PURE__ */ jsxs14(FieldLabel, { children: [
         "Fields ",
-        /* @__PURE__ */ jsxs13("span", { className: "ml-1 font-normal normal-case text-muted-foreground/60", children: [
+        /* @__PURE__ */ jsxs14("span", { className: "ml-1 font-normal normal-case text-muted-foreground/60", children: [
           "\xB7 ",
           embed.fields.length,
           "/",
           LIMITS.embedFields
         ] })
       ] }),
-      embed.fields.length > 0 && /* @__PURE__ */ jsx13("div", { className: "divide-y divide-border/40 rounded-md border border-border/50", children: embed.fields.map((f) => /* @__PURE__ */ jsx13(
+      embed.fields.length > 0 && /* @__PURE__ */ jsx14("div", { className: "divide-y divide-border/40 rounded-md border border-border/50", children: embed.fields.map((f2) => /* @__PURE__ */ jsx14(
         BlockCard,
         {
           icon: TextCursorInput,
           title: "Field",
-          summary: f.name.slice(0, 40) || "(empty)",
-          collapsed: collapsed.has(f.id),
-          onToggle: () => toggle(f.id),
-          onDelete: () => setFields(embed.fields.filter((x) => x.id !== f.id)),
-          drag: fieldDrag(f.id),
-          move: movePropsIn(embed.fields, f.id, setFields),
+          summary: f2.name.slice(0, 40) || "(empty)",
+          collapsed: collapsed.has(f2.id),
+          onToggle: () => toggle(f2.id),
+          onDelete: () => setFields(embed.fields.filter((x2) => x2.id !== f2.id)),
+          drag: fieldDrag(f2.id),
+          move: movePropsIn(embed.fields, f2.id, setFields),
           compact,
-          children: /* @__PURE__ */ jsx13(FieldBody, { field: f, variables, onChange: (next) => setFields(embed.fields.map((x) => x.id === f.id ? next : x)) })
+          children: /* @__PURE__ */ jsx14(FieldBody, { field: f2, variables, onChange: (next) => setFields(embed.fields.map((x2) => x2.id === f2.id ? next : x2)) })
         },
-        f.id
+        f2.id
       )) }),
-      embed.fields.length < LIMITS.embedFields && /* @__PURE__ */ jsxs13(Button, { variant: "outline", size: "sm", onClick: () => setFields([...embed.fields, makeEmbedField()]), children: [
-        /* @__PURE__ */ jsx13(Plus4, { className: "mr-1 h-3 w-3" }),
+      embed.fields.length < LIMITS.embedFields && /* @__PURE__ */ jsxs14(Button, { variant: "outline", size: "sm", onClick: () => setFields([...embed.fields, makeEmbedField()]), children: [
+        /* @__PURE__ */ jsx14(Plus4, { className: "mr-1 h-3 w-3" }),
         " Add field"
       ] })
     ] }),
-    /* @__PURE__ */ jsxs13("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [
-      /* @__PURE__ */ jsx13(ImageField, { label: "Image", value: embed.imageUrl, onUpload, onChange: (imageUrl) => set({ imageUrl }) }),
-      /* @__PURE__ */ jsx13(ImageField, { label: "Thumbnail", value: embed.thumbnailUrl, onUpload, onChange: (thumbnailUrl) => set({ thumbnailUrl }) })
+    /* @__PURE__ */ jsxs14("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [
+      /* @__PURE__ */ jsx14(ImageField, { label: "Image", value: embed.imageUrl, onUpload, onChange: (imageUrl) => set({ imageUrl }) }),
+      /* @__PURE__ */ jsx14(ImageField, { label: "Thumbnail", value: embed.thumbnailUrl, onUpload, onChange: (thumbnailUrl) => set({ thumbnailUrl }) })
     ] }),
-    /* @__PURE__ */ jsxs13(Group, { title: "Footer", children: [
-      /* @__PURE__ */ jsx13(TextField, { label: "Text", value: embed.footer.text, onChange: (text) => set({ footer: { ...embed.footer, text } }), max: LIMITS.embedFooterChars }),
-      /* @__PURE__ */ jsx13(ImageField, { label: "Icon", value: embed.footer.iconUrl, onUpload, onChange: (iconUrl) => set({ footer: { ...embed.footer, iconUrl } }) })
+    /* @__PURE__ */ jsxs14(Group, { title: "Footer", children: [
+      /* @__PURE__ */ jsx14(TextField, { label: "Text", value: embed.footer.text, onChange: (text) => set({ footer: { ...embed.footer, text } }), max: LIMITS.embedFooterChars }),
+      /* @__PURE__ */ jsx14(ImageField, { label: "Icon", value: embed.footer.iconUrl, onUpload, onChange: (iconUrl) => set({ footer: { ...embed.footer, iconUrl } }) })
     ] }),
-    /* @__PURE__ */ jsx13(SwitchRow, { label: "Show the time it was sent", checked: embed.timestamp, onChange: (timestamp) => set({ timestamp }) })
+    /* @__PURE__ */ jsx14(SwitchRow, { label: "Show the time it was sent", checked: embed.timestamp, onChange: (timestamp) => set({ timestamp }) })
   ] });
 }
 function EmbedEditor({
@@ -2707,11 +3009,11 @@ function EmbedEditor({
   onUploadImage,
   compact
 }) {
-  const [collapsed, setCollapsed] = useState7(/* @__PURE__ */ new Set());
+  const [collapsed, setCollapsed] = useState8(/* @__PURE__ */ new Set());
   const dragFor = useDragReorder();
   const content = model.content ?? "";
   const embeds = model.embeds ?? [];
-  const rows = model.components.filter((n) => n.type === "action_row");
+  const rows = model.components.filter((n2) => n2.type === "action_row");
   const emit = (patch) => onChange({ format: "embeds", content: patch.content ?? content, embeds: patch.embeds ?? embeds, components: patch.rows ?? rows });
   const setEmbeds = (next) => emit({ embeds: next });
   const setRows = (next) => emit({ rows: next });
@@ -2723,39 +3025,39 @@ function EmbedEditor({
   });
   const canAddEmbed = embeds.length < LIMITS.embeds;
   const canAddRow = rows.length < LIMITS.actionRows;
-  return /* @__PURE__ */ jsxs13("div", { className: "space-y-3", children: [
-    /* @__PURE__ */ jsx13("div", { className: "rounded-lg border border-border/60 bg-card px-3 py-2.5", children: /* @__PURE__ */ jsx13(
+  return /* @__PURE__ */ jsxs14("div", { className: "space-y-3", children: [
+    /* @__PURE__ */ jsx14("div", { className: "rounded-lg border border-border/60 bg-card px-3 py-2.5", children: /* @__PURE__ */ jsx14(
       MarkdownField,
       {
         label: "Message text",
         value: content,
-        onChange: (c) => emit({ content: c }),
+        onChange: (c2) => emit({ content: c2 }),
         variables,
         rows: 2,
         max: LIMITS.contentChars,
         placeholder: "Shown above the embeds"
       }
     ) }),
-    /* @__PURE__ */ jsxs13("div", { className: "divide-y divide-border/40 overflow-hidden rounded-lg border border-border/60 bg-card", children: [
-      embeds.map((e) => /* @__PURE__ */ jsx13(
+    /* @__PURE__ */ jsxs14("div", { className: "divide-y divide-border/40 overflow-hidden rounded-lg border border-border/60 bg-card", children: [
+      embeds.map((e2) => /* @__PURE__ */ jsx14(
         BlockCard,
         {
           icon: PanelLeft,
           title: "Embed",
-          summary: summarizeEmbed(e),
-          accentDot: hexOf(e.color),
-          accentBorder: hexOf(e.color),
-          collapsed: collapsed.has(e.id),
-          onToggle: () => toggle(e.id),
-          onDelete: () => setEmbeds(embeds.filter((x) => x.id !== e.id)),
-          drag: dragFor(EMBEDS_ZONE, e.id, (fromId, toId, pos) => setEmbeds(reorderList(embeds, fromId, toId, pos))),
-          move: movePropsIn(embeds, e.id, setEmbeds),
+          summary: summarizeEmbed(e2),
+          accentDot: hexOf(e2.color),
+          accentBorder: hexOf(e2.color),
+          collapsed: collapsed.has(e2.id),
+          onToggle: () => toggle(e2.id),
+          onDelete: () => setEmbeds(embeds.filter((x2) => x2.id !== e2.id)),
+          drag: dragFor(EMBEDS_ZONE, e2.id, (fromId, toId, pos) => setEmbeds(reorderList(embeds, fromId, toId, pos))),
+          move: movePropsIn(embeds, e2.id, setEmbeds),
           compact,
-          children: /* @__PURE__ */ jsx13(
+          children: /* @__PURE__ */ jsx14(
             EmbedBody,
             {
-              embed: e,
-              onChange: (next) => setEmbeds(embeds.map((x) => x.id === e.id ? next : x)),
+              embed: e2,
+              onChange: (next) => setEmbeds(embeds.map((x2) => x2.id === e2.id ? next : x2)),
               variables,
               onUpload: onUploadImage,
               compact,
@@ -2765,9 +3067,9 @@ function EmbedEditor({
             }
           )
         },
-        e.id
+        e2.id
       )),
-      rows.map((row) => /* @__PURE__ */ jsx13(
+      rows.map((row) => /* @__PURE__ */ jsx14(
         BlockCard,
         {
           icon: BLOCK_ICONS.action_row,
@@ -2775,27 +3077,27 @@ function EmbedEditor({
           summary: `${row.buttons.length} button${row.buttons.length !== 1 ? "s" : ""}`,
           collapsed: collapsed.has(row.id),
           onToggle: () => toggle(row.id),
-          onDelete: () => setRows(rows.filter((x) => x.id !== row.id)),
+          onDelete: () => setRows(rows.filter((x2) => x2.id !== row.id)),
           drag: dragFor(ROWS_ZONE, row.id, (fromId, toId, pos) => setRows(reorderList(rows, fromId, toId, pos))),
           move: movePropsIn(rows, row.id, setRows),
           compact,
-          children: /* @__PURE__ */ jsx13(BlockBody, { node: row, variables, onChange: (next) => setRows(rows.map((x) => x.id === row.id ? next : x)) })
+          children: /* @__PURE__ */ jsx14(BlockBody, { node: row, variables, onChange: (next) => setRows(rows.map((x2) => x2.id === row.id ? next : x2)) })
         },
         row.id
       )),
-      embeds.length === 0 && rows.length === 0 && /* @__PURE__ */ jsx13("p", { className: "px-4 py-6 text-center text-sm text-muted-foreground", children: "No embeds yet. Add one below." })
+      embeds.length === 0 && rows.length === 0 && /* @__PURE__ */ jsx14("p", { className: "px-4 py-6 text-center text-sm text-muted-foreground", children: "No embeds yet. Add one below." })
     ] }),
-    (canAddEmbed || canAddRow) && /* @__PURE__ */ jsxs13(AddRow, { children: [
-      canAddEmbed && /* @__PURE__ */ jsx13(AddPill, { icon: PanelLeft, label: "Embed", title: "A box with a color bar, text, fields and images.", onClick: () => setEmbeds([...embeds, makeEmbed()]) }),
-      canAddRow && /* @__PURE__ */ jsx13(AddPill, { icon: BLOCK_ICONS.action_row, label: BLOCK_LABELS.action_row, title: BLOCK_DESCRIPTIONS.action_row, onClick: () => setRows([...rows, makeActionRow()]) })
+    (canAddEmbed || canAddRow) && /* @__PURE__ */ jsxs14(AddRow, { children: [
+      canAddEmbed && /* @__PURE__ */ jsx14(AddPill, { icon: PanelLeft, label: "Embed", title: "A box with a color bar, text, fields and images.", onClick: () => setEmbeds([...embeds, makeEmbed()]) }),
+      canAddRow && /* @__PURE__ */ jsx14(AddPill, { icon: BLOCK_ICONS.action_row, label: BLOCK_LABELS.action_row, title: BLOCK_DESCRIPTIONS.action_row, onClick: () => setRows([...rows, makeActionRow()]) })
     ] })
   ] });
 }
 
 // src/useCompact.ts
-import { useEffect as useEffect7, useState as useState8 } from "react";
+import { useEffect as useEffect7, useState as useState9 } from "react";
 function useMediaQuery(query) {
-  const [matches, setMatches] = useState8(
+  const [matches, setMatches] = useState9(
     () => typeof window === "undefined" ? false : window.matchMedia(query).matches
   );
   useEffect7(() => {
@@ -2811,14 +3113,14 @@ function useIsCompact() {
   return useMediaQuery("(max-width: 1023px)");
 }
 function scrollParent(el) {
-  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
-    const { overflowY } = getComputedStyle(p);
-    if (overflowY === "auto" || overflowY === "scroll") return p;
+  for (let p2 = el.parentElement; p2 && p2 !== document.body; p2 = p2.parentElement) {
+    const { overflowY } = getComputedStyle(p2);
+    if (overflowY === "auto" || overflowY === "scroll") return p2;
   }
   return null;
 }
 function useVisibleHeight(ref, enabled, inset = 32) {
-  const [height, setHeight] = useState8(null);
+  const [height, setHeight] = useState9(null);
   useEffect7(() => {
     const el = ref.current;
     if (!enabled || !el) {
@@ -2840,7 +3142,7 @@ function useVisibleHeight(ref, enabled, inset = 32) {
 }
 
 // src/DiscordMessageBuilder.tsx
-import { Fragment as Fragment7, jsx as jsx14, jsxs as jsxs14 } from "react/jsx-runtime";
+import { Fragment as Fragment7, jsx as jsx15, jsxs as jsxs15 } from "react/jsx-runtime";
 var ROOT_ZONE = "root";
 var FORMAT_OPTIONS = [
   { value: "embeds", label: "Embed" },
@@ -2853,7 +3155,7 @@ function isBlankMessage(model) {
   if (messageFormat(model) === "embeds") {
     return !(model.content ?? "").trim() && model.components.length === 0 && (model.embeds ?? []).every(isEmptyEmbed);
   }
-  const blankNode = (n) => n.type === "text" ? !n.content.trim() : n.type === "container" ? n.children.every(blankNode) : false;
+  const blankNode = (n2) => n2.type === "text" ? !n2.content.trim() : n2.type === "container" ? n2.children.every(blankNode) : false;
   return model.components.every(blankNode);
 }
 function summarize(node) {
@@ -2882,24 +3184,24 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
     [incoming, offered.join()]
   );
   const format = messageFormat(value);
-  const stash = useRef7({});
-  const switchable = FORMAT_OPTIONS.filter((o) => offered.includes(o.value) || o.value === format || stash.current[o.value]);
+  const stash = useRef8({});
+  const switchable = FORMAT_OPTIONS.filter((o2) => offered.includes(o2.value) || o2.value === format || stash.current[o2.value]);
   const switchFormat = (next) => {
     if (next === format) return;
     stash.current[format] = value;
     onChange(stash.current[next] ?? blankMessage(next));
   };
-  const [collapsed, setCollapsed] = useState9(/* @__PURE__ */ new Set());
+  const [collapsed, setCollapsed] = useState10(/* @__PURE__ */ new Set());
   const dragFor = useDragReorder();
   const compact = useIsCompact();
-  const [pane, setPane] = useState9("editor");
-  const [paletteOpen, setPaletteOpen] = useState9(false);
+  const [pane, setPane] = useState10("editor");
+  const [paletteOpen, setPaletteOpen] = useState10(false);
   const paletteApi = useMemo3(() => ({ open: () => setPaletteOpen(true) }), []);
-  const previewRef = useRef7(null);
+  const previewRef = useRef8(null);
   const previewMax = useVisibleHeight(previewRef, !compact);
   const allVariables = useMemo3(
     () => applyVariableSamples(
-      mergeVariables(variables).map((v) => ({ ...v, group: v.group ?? "This message" })),
+      mergeVariables(variables).map((v2) => ({ ...v2, group: v2.group ?? "This message" })),
       sampleOverrides
     ),
     [variables, sampleOverrides]
@@ -2923,14 +3225,14 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
     set(
       value.components.map((node) => {
         if (node.id === id) return next;
-        if (node.type === "container") return { ...node, children: node.children.map((c) => c.id === id ? next : c) };
+        if (node.type === "container") return { ...node, children: node.children.map((c2) => c2.id === id ? next : c2) };
         return node;
       })
     );
   }
   function deleteNode(id) {
     set(
-      value.components.filter((n) => n.id !== id).map((n) => n.type === "container" ? { ...n, children: n.children.filter((c) => c.id !== id) } : n)
+      value.components.filter((n2) => n2.id !== id).map((n2) => n2.type === "container" ? { ...n2, children: n2.children.filter((c2) => c2.id !== id) } : n2)
     );
   }
   function addRoot(kind) {
@@ -2940,21 +3242,21 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
   }
   function addChild(containerId, kind) {
     const child = makeChildBlock(kind);
-    set(value.components.map((n) => n.id === containerId && n.type === "container" ? { ...n, children: [...n.children, child] } : n));
+    set(value.components.map((n2) => n2.id === containerId && n2.type === "container" ? { ...n2, children: [...n2.children, child] } : n2));
     return child;
   }
   function reorder(zone, fromId, toId, pos) {
     if (zone === ROOT_ZONE) set(reorderList(value.components, fromId, toId, pos));
-    else set(value.components.map((n) => n.id === zone && n.type === "container" ? { ...n, children: reorderList(n.children, fromId, toId, pos) } : n));
+    else set(value.components.map((n2) => n2.id === zone && n2.type === "container" ? { ...n2, children: reorderList(n2.children, fromId, toId, pos) } : n2));
   }
   function siblingsOf(zone) {
     if (zone === ROOT_ZONE) return value.components;
-    const container = value.components.find((n) => n.id === zone && n.type === "container");
+    const container = value.components.find((n2) => n2.id === zone && n2.type === "container");
     return container?.type === "container" ? container.children : [];
   }
   function moveNode(zone, id, dir) {
     const shift = (list) => {
-      const from = list.findIndex((x) => x.id === id);
+      const from = list.findIndex((x2) => x2.id === id);
       const to = from + dir;
       if (from < 0 || to < 0 || to >= list.length) return list;
       const copy = [...list];
@@ -2962,14 +3264,14 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
       return copy;
     };
     if (zone === ROOT_ZONE) set(shift(value.components));
-    else set(value.components.map((n) => n.id === zone && n.type === "container" ? { ...n, children: shift(n.children) } : n));
+    else set(value.components.map((n2) => n2.id === zone && n2.type === "container" ? { ...n2, children: shift(n2.children) } : n2));
   }
   function movePropsFor(zone, id) {
     const list = siblingsOf(zone);
-    const i = list.findIndex((x) => x.id === id);
+    const i2 = list.findIndex((x2) => x2.id === id);
     return {
-      canUp: i > 0,
-      canDown: i >= 0 && i < list.length - 1,
+      canUp: i2 > 0,
+      canDown: i2 >= 0 && i2 < list.length - 1,
       up: () => moveNode(zone, id, -1),
       down: () => moveNode(zone, id, 1)
     };
@@ -2983,7 +3285,7 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
     if (node.type === "container") {
       const container = node;
       const accent = hexOf(container.accentColor);
-      return /* @__PURE__ */ jsx14(
+      return /* @__PURE__ */ jsx15(
         BlockCard,
         {
           icon: Icon2,
@@ -2997,18 +3299,18 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
           drag: dragPropsFor(zone, node.id),
           move: movePropsFor(zone, node.id),
           compact,
-          children: /* @__PURE__ */ jsxs14("div", { className: "space-y-3", children: [
-            /* @__PURE__ */ jsx14(ContainerProps, { node: container, onChange: (n) => updateNode(node.id, n) }),
-            /* @__PURE__ */ jsxs14("div", { className: "divide-y divide-border/40 rounded-md border border-border/50", children: [
-              container.children.length === 0 ? /* @__PURE__ */ jsx14("p", { className: "px-3 py-2 text-xs text-muted-foreground", children: "Empty container. Add a block below." }) : container.children.map((child) => renderBlock(child, container.id)),
-              /* @__PURE__ */ jsx14("div", { className: "px-3 py-2", children: /* @__PURE__ */ jsx14(AddComponentBar, { kinds: CHILD_BLOCK_KINDS, onAdd: (k) => addChild(container.id, k) }) })
+          children: /* @__PURE__ */ jsxs15("div", { className: "space-y-3", children: [
+            /* @__PURE__ */ jsx15(ContainerProps, { node: container, onChange: (n2) => updateNode(node.id, n2) }),
+            /* @__PURE__ */ jsxs15("div", { className: "divide-y divide-border/40 rounded-md border border-border/50", children: [
+              container.children.length === 0 ? /* @__PURE__ */ jsx15("p", { className: "px-3 py-2 text-xs text-muted-foreground", children: "Empty container. Add a block below." }) : container.children.map((child) => renderBlock(child, container.id)),
+              /* @__PURE__ */ jsx15("div", { className: "px-3 py-2", children: /* @__PURE__ */ jsx15(AddComponentBar, { kinds: CHILD_BLOCK_KINDS, onAdd: (k) => addChild(container.id, k) }) })
             ] })
           ] })
         },
         node.id
       );
     }
-    return /* @__PURE__ */ jsx14(
+    return /* @__PURE__ */ jsx15(
       BlockCard,
       {
         icon: Icon2,
@@ -3020,18 +3322,18 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
         drag: dragPropsFor(zone, node.id),
         move: movePropsFor(zone, node.id),
         compact,
-        children: /* @__PURE__ */ jsx14(BlockBody, { node, onChange: (n) => updateNode(node.id, n), variables: allVariables, onUpload: onUploadImage, onUploadFile })
+        children: /* @__PURE__ */ jsx15(BlockBody, { node, onChange: (n2) => updateNode(node.id, n2), variables: allVariables, onUpload: onUploadImage, onUploadFile })
       },
       node.id
     );
   }
   const issues = validate(value);
-  const errors = issues.filter((i) => i.level === "error");
-  const warnings = issues.filter((i) => i.level === "warning");
+  const errors = issues.filter((i2) => i2.level === "error");
+  const warnings = issues.filter((i2) => i2.level === "warning");
   const usage = format === "embeds" ? { used: countEmbedChars(value.embeds ?? []), max: LIMITS.embedTotalChars, unit: "characters" } : { used: countComponents(value.components), max: LIMITS.totalComponents, unit: "components" };
   const showEditor = !compact || pane === "editor";
   const showPreview = !compact || pane === "preview";
-  return /* @__PURE__ */ jsx14(BuilderContext.Provider, { value: integrations ?? {}, children: /* @__PURE__ */ jsx14(SyntaxContext.Provider, { value: syntax, children: /* @__PURE__ */ jsx14(PaletteContext.Provider, { value: paletteApi, children: /* @__PURE__ */ jsx14(MentionNamesContext.Provider, { value: previewMentions, children: /* @__PURE__ */ jsx14("div", { className, children: visual ? /* @__PURE__ */ jsx14(
+  return /* @__PURE__ */ jsx15(BuilderContext.Provider, { value: integrations ?? {}, children: /* @__PURE__ */ jsx15(SyntaxContext.Provider, { value: syntax, children: /* @__PURE__ */ jsx15(PaletteContext.Provider, { value: paletteApi, children: /* @__PURE__ */ jsx15(MentionNamesContext.Provider, { value: previewMentions, children: /* @__PURE__ */ jsx15("div", { className, children: visual ? /* @__PURE__ */ jsx15(
     VisualEditor,
     {
       preview: { model: value, variables: allVariables, syntax, mentions: previewMentions, botName, botAvatar, watermark, watermarkPosition },
@@ -3047,12 +3349,12 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
       addChild,
       dragFor: dragPropsFor,
       moveFor: movePropsFor,
-      formatSwitch: switchable.length > 1 && /* @__PURE__ */ jsx14(SegmentToggle, { options: switchable, value: format, onChange: switchFormat }),
-      palette: paletteOpen && /* @__PURE__ */ jsx14(VariablePalette, { variables: allVariables, onClose: () => setPaletteOpen(false) }),
+      formatSwitch: switchable.length > 1 && /* @__PURE__ */ jsx15(SegmentToggle, { options: switchable, value: format, onChange: switchFormat }),
+      palette: paletteOpen && /* @__PURE__ */ jsx15(VariablePalette, { variables: allVariables, onClose: () => setPaletteOpen(false) }),
       openPalette: () => setPaletteOpen(true)
     }
-  ) : /* @__PURE__ */ jsxs14(Fragment7, { children: [
-    compact && /* @__PURE__ */ jsx14("div", { className: "mb-3 flex rounded-lg border border-border/60 bg-card p-1 text-sm", children: ["editor", "preview"].map((id) => /* @__PURE__ */ jsxs14(
+  ) : /* @__PURE__ */ jsxs15(Fragment7, { children: [
+    compact && /* @__PURE__ */ jsx15("div", { className: "mb-3 flex rounded-lg border border-border/60 bg-card p-1 text-sm", children: ["editor", "preview"].map((id) => /* @__PURE__ */ jsxs15(
       "button",
       {
         type: "button",
@@ -3061,37 +3363,37 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
         className: `flex-1 rounded-md py-2 font-medium capitalize transition-colors ${pane === id ? "bg-dbx-accent-600 text-white" : "text-muted-foreground hover:text-foreground"}`,
         children: [
           id,
-          id === "preview" && errors.length > 0 && /* @__PURE__ */ jsx14("span", { className: `ml-1.5 rounded px-1.5 py-0.5 text-[11px] ${pane === id ? "bg-white/20" : "bg-red-500/15 text-red-400"}`, children: errors.length })
+          id === "preview" && errors.length > 0 && /* @__PURE__ */ jsx15("span", { className: `ml-1.5 rounded px-1.5 py-0.5 text-[11px] ${pane === id ? "bg-white/20" : "bg-red-500/15 text-red-400"}`, children: errors.length })
         ]
       },
       id
     )) }),
-    /* @__PURE__ */ jsxs14("div", { className: "grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]", children: [
-      /* @__PURE__ */ jsxs14("div", { className: showEditor ? "space-y-3" : "hidden", children: [
-        compact && paletteOpen && /* @__PURE__ */ jsx14(VariablePalette, { variables: allVariables, onClose: () => setPaletteOpen(false) }),
-        switchable.length > 1 && /* @__PURE__ */ jsx14("div", { className: "w-fit", children: /* @__PURE__ */ jsx14(SegmentToggle, { options: switchable, value: format, onChange: switchFormat }) }),
-        format === "embeds" ? /* @__PURE__ */ jsx14(EmbedEditor, { model: value, onChange, variables: allVariables, onUploadImage, compact }) : /* @__PURE__ */ jsxs14(Fragment7, { children: [
-          /* @__PURE__ */ jsxs14("div", { className: "divide-y divide-border/40 overflow-hidden rounded-lg border border-border/60 bg-card", children: [
+    /* @__PURE__ */ jsxs15("div", { className: "grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]", children: [
+      /* @__PURE__ */ jsxs15("div", { className: showEditor ? "space-y-3" : "hidden", children: [
+        compact && paletteOpen && /* @__PURE__ */ jsx15(VariablePalette, { variables: allVariables, onClose: () => setPaletteOpen(false) }),
+        switchable.length > 1 && /* @__PURE__ */ jsx15("div", { className: "w-fit", children: /* @__PURE__ */ jsx15(SegmentToggle, { options: switchable, value: format, onChange: switchFormat }) }),
+        format === "embeds" ? /* @__PURE__ */ jsx15(EmbedEditor, { model: value, onChange, variables: allVariables, onUploadImage, compact }) : /* @__PURE__ */ jsxs15(Fragment7, { children: [
+          /* @__PURE__ */ jsxs15("div", { className: "divide-y divide-border/40 overflow-hidden rounded-lg border border-border/60 bg-card", children: [
             value.components.map((node) => renderBlock(node, ROOT_ZONE)),
-            value.components.length === 0 && /* @__PURE__ */ jsx14("p", { className: "px-4 py-6 text-center text-sm text-muted-foreground", children: "No blocks yet. Add one below." })
+            value.components.length === 0 && /* @__PURE__ */ jsx15("p", { className: "px-4 py-6 text-center text-sm text-muted-foreground", children: "No blocks yet. Add one below." })
           ] }),
-          /* @__PURE__ */ jsx14(AddComponentCards, { kinds: ROOT_BLOCK_KINDS, onAdd: addRoot })
+          /* @__PURE__ */ jsx15(AddComponentCards, { kinds: ROOT_BLOCK_KINDS, onAdd: addRoot })
         ] })
       ] }),
-      /* @__PURE__ */ jsxs14(
+      /* @__PURE__ */ jsxs15(
         "div",
         {
           ref: previewRef,
           style: previewMax ? { maxHeight: previewMax } : void 0,
           className: `space-y-2 lg:sticky lg:top-4 lg:self-start lg:overflow-y-auto lg:overscroll-contain ${showPreview ? "" : "hidden"}`,
           children: [
-            !compact && paletteOpen && /* @__PURE__ */ jsx14(VariablePalette, { variables: allVariables, onClose: () => setPaletteOpen(false) }),
-            /* @__PURE__ */ jsxs14("div", { className: "flex items-center justify-between", children: [
-              /* @__PURE__ */ jsx14("span", { className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground", children: "Preview" }),
-              /* @__PURE__ */ jsxs14("span", { className: "flex items-center gap-3 text-xs text-muted-foreground", children: [
+            !compact && paletteOpen && /* @__PURE__ */ jsx15(VariablePalette, { variables: allVariables, onClose: () => setPaletteOpen(false) }),
+            /* @__PURE__ */ jsxs15("div", { className: "flex items-center justify-between", children: [
+              /* @__PURE__ */ jsx15("span", { className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground", children: "Preview" }),
+              /* @__PURE__ */ jsxs15("span", { className: "flex items-center gap-3 text-xs text-muted-foreground", children: [
                 !paletteOpen && allVariables.length > 0 && // On a phone the list sits above the blocks, so the press
                 // goes there instead of opening it out of sight
-                /* @__PURE__ */ jsxs14(
+                /* @__PURE__ */ jsxs15(
                   "button",
                   {
                     type: "button",
@@ -3101,12 +3403,12 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
                     },
                     className: "flex items-center gap-1 text-dbx-accent-300 hover:text-dbx-accent-200",
                     children: [
-                      /* @__PURE__ */ jsx14(Percent3, { className: "h-3 w-3" }),
+                      /* @__PURE__ */ jsx15(Percent3, { className: "h-3 w-3" }),
                       " Variables"
                     ]
                   }
                 ),
-                /* @__PURE__ */ jsxs14("span", { className: usage.used > usage.max ? "text-red-400" : "", children: [
+                /* @__PURE__ */ jsxs15("span", { className: usage.used > usage.max ? "text-red-400" : "", children: [
                   usage.used,
                   " / ",
                   usage.max,
@@ -3115,21 +3417,21 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
                 ] })
               ] })
             ] }),
-            /* @__PURE__ */ jsx14(DiscordPreview, { model: value, variables: allVariables, syntax, mentions: previewMentions, botName, botAvatar, watermark, watermarkPosition }),
-            /* @__PURE__ */ jsx14("p", { className: "text-[11px] leading-snug text-muted-foreground/70", children: "Discord may show the message slightly differently on some devices." }),
-            (errors.length > 0 || warnings.length > 0) && /* @__PURE__ */ jsxs14("div", { className: "space-y-1 rounded-lg border border-border/50 bg-card p-2 text-xs", children: [
-              errors.map((e, i) => /* @__PURE__ */ jsxs14("div", { className: "text-red-400", children: [
+            /* @__PURE__ */ jsx15(DiscordPreview, { model: value, variables: allVariables, syntax, mentions: previewMentions, botName, botAvatar, watermark, watermarkPosition }),
+            /* @__PURE__ */ jsx15("p", { className: "text-[11px] leading-snug text-muted-foreground/70", children: "Discord may show the message slightly differently on some devices." }),
+            (errors.length > 0 || warnings.length > 0) && /* @__PURE__ */ jsxs15("div", { className: "space-y-1 rounded-lg border border-border/50 bg-card p-2 text-xs", children: [
+              errors.map((e2, i2) => /* @__PURE__ */ jsxs15("div", { className: "text-red-400", children: [
                 "\u25CF ",
-                e.path,
+                e2.path,
                 ": ",
-                e.message
-              ] }, `e${i}`)),
-              warnings.map((w, i) => /* @__PURE__ */ jsxs14("div", { className: "text-amber-400", children: [
+                e2.message
+              ] }, `e${i2}`)),
+              warnings.map((w2, i2) => /* @__PURE__ */ jsxs15("div", { className: "text-amber-400", children: [
                 "\u25CF ",
-                w.path,
+                w2.path,
                 ": ",
-                w.message
-              ] }, `w${i}`))
+                w2.message
+              ] }, `w${i2}`))
             ] })
           ]
         }

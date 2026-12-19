@@ -5,6 +5,7 @@ import { makeContainer, serialize } from '../dist/core.js';
 
 const { window } = new JSDOM('<div id="app"></div>', { url: 'https://example.test/', pretendToBeVisual: true });
 globalThis.window = window;
+globalThis.self = window;
 for (const key of ['document', 'HTMLElement', 'Node', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'MutationObserver']) {
   globalThis[key] = window[key];
 }
@@ -37,6 +38,7 @@ for (const compact of [false, true]) {
     }));
     await act(async () => render());
     assert.ok(!button('Undo'));
+    assert.equal(document.querySelector('input[type=color]'), null);
     editor = 'visual';
     await act(async () => render());
     assert.ok(document.body.textContent.includes('Welcome Wyatt'));
@@ -70,6 +72,37 @@ for (const compact of [false, true]) {
     const before = serialize(value);
     assert.ok(!JSON.stringify(before).includes('Test footer'));
     await click('Container 1');
+    await click('Custom color');
+    assert.equal(document.querySelector('input[type=color]'), null);
+    const hex = document.querySelector('[aria-label="Hex color"]');
+    assert.ok(hex);
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(hex, '#0123ab');
+      hex.dispatchEvent(new window.Event('input', { bubbles: true }));
+    });
+    assert.equal(value.components[0].accentColor, 0x0123ab);
+    await click('None');
+    assert.equal(value.components[0].accentColor, null);
+    await click('Green');
+    assert.equal(value.components[0].accentColor, 0x57f287);
+    await click('Custom color');
+    const plane = document.querySelector('.react-colorful__saturation .react-colorful__interactive');
+    plane.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 });
+    const mouse = (el, type, x) => act(async () => {
+      el.dispatchEvent(new window.MouseEvent(type, { bubbles: true, clientX: x, clientY: 40, buttons: 1 }));
+    });
+    await mouse(plane, 'pointerdown', 10);
+    await mouse(plane, 'mousedown', 10);
+    const first = value.components[0].accentColor;
+    await mouse(window, 'mousemove', 60);
+    await mouse(window, 'mouseup', 60);
+    assert.notEqual(value.components[0].accentColor, first);
+    await click('Undo');
+    assert.equal(value.components[0].accentColor, 0x57f287);
+    await click('Undo');
+    await click('Undo');
+    await click('Undo');
+    assert.deepEqual(serialize(value), before);
     await click('Remove Container');
     assert.equal(value.components.length, 0);
     await click('Undo');
