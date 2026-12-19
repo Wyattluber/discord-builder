@@ -17,6 +17,7 @@ import { PERCENT_PLACEHOLDERS, type PlaceholderSyntax } from "./syntax";
 import { VariablePalette } from "./VariablePalette";
 import { BlockCard, type DragProps, type MoveProps } from "./BlockCard";
 import { AddComponentBar, AddComponentCards, BLOCK_ICONS } from "./AddComponent";
+import { VisualEditor, useVisualHistory } from "./VisualEditor";
 import { DiscordPreview } from "./DiscordPreview";
 import { MentionNamesContext, useMentionNames } from "./mentions";
 import { EmbedEditor } from "./EmbedEditor";
@@ -81,6 +82,8 @@ function summarize(node: RootNode): string {
 }
 
 export interface DiscordMessageBuilderProps {
+  /** Opt into editing Components V2 in the message itself. Embeds keep their own editor. */
+  editor?: "classic" | "visual";
   value: MessageModel;
   onChange: (model: MessageModel) => void;
   /** What the editor offers: Components V2 blocks, classic embeds, or both
@@ -102,6 +105,8 @@ export interface DiscordMessageBuilderProps {
   botAvatar?: string;
   /** Rendered under the message: what the bot appends on the free plan. */
   watermark?: string | null;
+  /** Use the last container for hosts that append the footer there. */
+  watermarkPosition?: "end" | "last-container";
   /** Optional channel list, user search and server emojis for the pickers. */
   integrations?: BuilderIntegrations;
   className?: string;
@@ -109,7 +114,7 @@ export interface DiscordMessageBuilderProps {
 
 const DEFAULT_FORMATS: MessageFormat[] = ["components"];
 
-export function DiscordMessageBuilder({ value: incoming, onChange, formats = DEFAULT_FORMATS, variables, syntax = PERCENT_PLACEHOLDERS, sampleOverrides, onUploadImage, onUploadFile, botName, botAvatar, watermark, integrations, className = "" }: DiscordMessageBuilderProps) {
+export function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", formats = DEFAULT_FORMATS, variables, syntax = PERCENT_PLACEHOLDERS, sampleOverrides, onUploadImage, onUploadFile, botName, botAvatar, watermark, watermarkPosition, integrations, className = "" }: DiscordMessageBuilderProps) {
   const offered = formats.length > 0 ? formats : DEFAULT_FORMATS;
   // A blank starter in a format the host does not offer (a fallback built
   // with startingMessage on an embeds-only page) opens as an empty message in
@@ -164,7 +169,9 @@ export function DiscordMessageBuilder({ value: incoming, onChange, formats = DEF
     resolveUsers: integrations?.resolveUsers,
   });
 
-  const set = (components: RootNode[]) => onChange({ components });
+  const visual = editor === "visual" && format === "components";
+  const history = useVisualHistory(value, onChange, visual);
+  const set = (components: RootNode[]) => visual ? history.commit({ ...value, components }) : onChange({ components });
   const toggle = (id: string) =>
     setCollapsed((prev) => {
       const next = new Set(prev);
@@ -195,11 +202,13 @@ export function DiscordMessageBuilder({ value: incoming, onChange, formats = DEF
   function addRoot(kind: BlockKind) {
     const block = makeBlock(kind);
     set([...value.components, block]);
+    return block;
   }
 
   function addChild(containerId: string, kind: BlockKind) {
     const child = makeChildBlock(kind as Exclude<BlockKind, "container">);
     set(value.components.map((n) => (n.id === containerId && n.type === "container" ? { ...n, children: [...n.children, child] } : n)));
+    return child;
   }
 
   // ── drag reordering (within a single zone, applied once on drop) ──
@@ -319,6 +328,18 @@ export function DiscordMessageBuilder({ value: incoming, onChange, formats = DEF
     <PaletteContext.Provider value={paletteApi}>
     <MentionNamesContext.Provider value={previewMentions}>
     <div className={className}>
+      {visual ? (
+        <VisualEditor
+          preview={{ model: value, variables: allVariables, syntax, mentions: previewMentions, botName, botAvatar, watermark, watermarkPosition }}
+          history={history} compact={compact} issues={issues} usage={usage}
+          onUpload={onUploadImage} onUploadFile={onUploadFile}
+          updateNode={updateNode} deleteNode={deleteNode} addRoot={addRoot} addChild={addChild}
+          dragFor={dragPropsFor} moveFor={movePropsFor}
+          formatSwitch={switchable.length > 1 && <SegmentToggle options={switchable} value={format} onChange={switchFormat} />}
+          palette={paletteOpen && <VariablePalette variables={allVariables} onClose={() => setPaletteOpen(false)} />}
+          openPalette={() => setPaletteOpen(true)}
+        />
+      ) : <>
       {compact && (
         <div className="mb-3 flex rounded-lg border border-border/60 bg-card p-1 text-sm">
           {(["editor", "preview"] as const).map((id) => (
@@ -401,7 +422,7 @@ export function DiscordMessageBuilder({ value: incoming, onChange, formats = DEF
             </span>
           </span>
         </div>
-        <DiscordPreview model={value} variables={allVariables} syntax={syntax} mentions={previewMentions} botName={botName} botAvatar={botAvatar} watermark={watermark} />
+        <DiscordPreview model={value} variables={allVariables} syntax={syntax} mentions={previewMentions} botName={botName} botAvatar={botAvatar} watermark={watermark} watermarkPosition={watermarkPosition} />
         <p className="text-[11px] leading-snug text-muted-foreground/70">
           Discord may show the message slightly differently on some devices.
         </p>
@@ -417,6 +438,7 @@ export function DiscordMessageBuilder({ value: incoming, onChange, formats = DEF
         )}
       </div>
       </div>
+      </>}
     </div>
     </MentionNamesContext.Provider>
     </PaletteContext.Provider>

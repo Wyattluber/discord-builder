@@ -25,6 +25,17 @@ npm install github:Wyattluber/discord-builder#v1.6.0
 
 ## In a dashboard
 
+The default editor is `classic`. Use `editor="visual"` on
+`DiscordMessageBuilder` to edit Components V2 in the preview. Switch the prop
+on the same mounted builder and keep the controlled `value` to carry edits
+across. The selection and undo history are local to the visual session.
+Both editors use the same payload. Classic embeds keep their existing form.
+
+The host chooses who sees the switch. Send only the message payload to
+Discord. Supply the server-managed footer separately with `watermark` and
+optionally `watermarkPosition="last-container"` if the bot appends it
+inside the last container. The host must enforce the footer when sending.
+
 ```css
 @import "tailwindcss";
 @import "@wyattluber/discord-builder/theme.css";

@@ -45,7 +45,7 @@ function ButtonEmoji({ emoji }: { emoji: string }) {
   return <span>{emoji}</span>;
 }
 
-function PreviewButton({ b }: { b: ButtonNode }) {
+export function PreviewButton({ b, interactive = true }: { b: ButtonNode; interactive?: boolean }) {
   const cls = `inline-flex items-center gap-1 rounded-[3px] px-3 py-1.5 text-sm font-medium ${BTN_CLASS[b.style]} ${b.disabled ? "opacity-50" : ""}`;
   const inner = (
     <>
@@ -55,7 +55,7 @@ function PreviewButton({ b }: { b: ButtonNode }) {
     </>
   );
   // Link buttons are real, clickable links in the preview/feed.
-  if (b.style === "link" && b.url && /^https?:\/\//.test(b.url) && !b.disabled) {
+  if (interactive && b.style === "link" && b.url && /^https?:\/\//.test(b.url) && !b.disabled) {
     return <a href={b.url} target="_blank" rel="noreferrer" className={cls}>{inner}</a>;
   }
   return <span className={cls}>{inner}</span>;
@@ -145,7 +145,7 @@ function Gallery({ items, vars }: { items: MediaItem[]; vars: PreviewVars }) {
   );
 }
 
-function Child({ node, vars }: { node: ContainerChild; vars: PreviewVars }) {
+export function Child({ node, vars }: { node: ContainerChild; vars: PreviewVars }) {
   const mentions = useContext(MentionsCtx);
   switch (node.type) {
     case "text":
@@ -378,6 +378,8 @@ export function DiscordPreview({
   botName,
   botAvatar,
   watermark,
+  watermarkPosition,
+  renderBody,
   syntax = PERCENT_PLACEHOLDERS,
   className = "",
 }: {
@@ -391,9 +393,13 @@ export function DiscordPreview({
   /** Free-plan mark appended by the bot. Preview shows it so nobody designs
    *  a message, sends it, and finds an extra line they did not put there. */
   watermark?: string | null;
+  watermarkPosition?: "end" | "last-container";
+  renderBody?: (vars: PreviewVars) => React.ReactNode;
   className?: string;
 }) {
   const vars = previewVars(variables, syntax);
+  const markIndex = watermarkPosition === "last-container"
+    ? model.components.map(n => n.type).lastIndexOf("container") : -1;
   return (
     <MentionsCtx.Provider value={mentions}>
     <div className={`rounded-lg bg-[#313338] p-4 ${className}`}>
@@ -409,7 +415,7 @@ export function DiscordPreview({
             <span className="rounded bg-[#5865f2] px-1 text-[10px] font-semibold text-white">APP</span>
             <span className="text-xs text-muted-foreground">Today</span>
           </div>
-          {messageFormat(model) === "embeds" ? (
+          {renderBody ? renderBody(vars) : messageFormat(model) === "embeds" ? (
             <EmbedMessage model={model} vars={vars} footnote={watermark} />
           ) : (
             <div className="space-y-2">
@@ -421,7 +427,7 @@ export function DiscordPreview({
                     key={node.id}
                     node={node}
                     vars={vars}
-                    footnote={watermark && i === model.components.length - 1 ? watermark : null}
+                    footnote={watermark && i === (markIndex < 0 ? model.components.length - 1 : markIndex) ? watermark : null}
                   />
                 ))
               )}

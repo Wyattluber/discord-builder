@@ -1,0 +1,85 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { makeContainer, serialize } from '../dist/core.js';
+
+const { window } = new JSDOM('<div id="app"></div>', { url: 'https://example.test/', pretendToBeVisual: true });
+globalThis.window = window;
+for (const key of ['document', 'HTMLElement', 'Node', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'MutationObserver']) {
+  globalThis[key] = window[key];
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+window.HTMLElement.prototype.scrollIntoView = () => {};
+const { createRoot } = await import('react-dom/client');
+const { act, createElement } = await import('react');
+const { DiscordMessageBuilder } = await import('../dist/react.js');
+
+const button = name => [...document.querySelectorAll('button')].find(b => b.title === name || b.textContent.trim() === name);
+async function click(target) {
+  const element = typeof target === 'string' ? button(target) : target;
+  assert.ok(element, 'Missing ' + target);
+  await act(async () => element.click());
+}
+
+for (const compact of [false, true]) {
+  test('visual edits survive switching to classic (' + (compact ? 'compact' : 'desktop') + ')', async t => {
+    window.matchMedia = () => ({ matches: compact, addEventListener() {}, removeEventListener() {} });
+    const container = makeContainer();
+    container.children[0].content = '## Welcome %name%';
+    let value = { components: [container] };
+    const root = createRoot(document.getElementById('app'));
+    t.after(() => act(async () => root.unmount()));
+    let editor;
+    const render = () => root.render(createElement(DiscordMessageBuilder, {
+      value, editor, onChange: next => { value = next; render(); },
+      watermark: 'Test footer', watermarkPosition: 'last-container',
+      variables: [{ name: 'name', sample: 'Wyatt' }],
+    }));
+    await act(async () => render());
+    assert.ok(!button('Undo'));
+    editor = 'visual';
+    await act(async () => render());
+    assert.ok(document.body.textContent.includes('Welcome Wyatt'));
+    await click(document.querySelector('[aria-label="Edit Text display"]'));
+    const field = document.querySelector('[role=textbox]');
+    assert.equal(document.activeElement, field);
+    const text = '# Heading\n## Smaller\n### Tiny\nNormal\n-# %name%';
+    await act(async () => {
+      field.textContent = text;
+      field.dispatchEvent(new window.Event('input', { bubbles: true }));
+    });
+    assert.equal(value.components[0].children[0].content, text);
+    await click('Done');
+    await click('Preview');
+    await click('Mobile');
+    assert.ok(document.body.textContent.includes('Wyatt'));
+    assert.ok(!document.body.textContent.includes('##'));
+    assert.ok(!button('Undo'));
+    await click('Edit');
+    await click('Action row');
+    await click('Add button');
+    assert.equal(value.components[0].children[1].buttons.length, 2);
+    const position = [...document.querySelectorAll('select')].find(s => s.textContent.includes('Outside containers'));
+    await act(async () => {
+      position.value = 'root';
+      position.dispatchEvent(new window.Event('change', { bubbles: true }));
+    });
+    assert.equal(value.components[1]?.type, 'action_row');
+    assert.ok(button('Container 1').parentElement.parentElement.textContent.includes('Test footer'));
+    await click('Undo');
+    const before = serialize(value);
+    assert.ok(!JSON.stringify(before).includes('Test footer'));
+    await click('Container 1');
+    await click('Remove Container');
+    assert.equal(value.components.length, 0);
+    await click('Undo');
+    assert.deepEqual(serialize(value), before);
+    await click('Redo');
+    assert.equal(value.components.length, 0);
+    await click('Undo');
+    editor = 'classic';
+    await act(async () => render());
+    assert.deepEqual(serialize(value), before);
+    assert.equal(document.querySelector('[role=textbox]').textContent, text);
+  });
+}

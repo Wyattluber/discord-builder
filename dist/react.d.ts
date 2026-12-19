@@ -153,6 +153,8 @@ declare const BuilderContext: react.Context<BuilderIntegrations>;
 declare const SyntaxContext: react.Context<PlaceholderSyntax>;
 
 interface DiscordMessageBuilderProps {
+    /** Opt into editing Components V2 in the message itself. Embeds keep their own editor. */
+    editor?: "classic" | "visual";
     value: MessageModel;
     onChange: (model: MessageModel) => void;
     /** What the editor offers: Components V2 blocks, classic embeds, or both
@@ -174,11 +176,13 @@ interface DiscordMessageBuilderProps {
     botAvatar?: string;
     /** Rendered under the message: what the bot appends on the free plan. */
     watermark?: string | null;
+    /** Use the last container for hosts that append the footer there. */
+    watermarkPosition?: "end" | "last-container";
     /** Optional channel list, user search and server emojis for the pickers. */
     integrations?: BuilderIntegrations;
     className?: string;
 }
-declare function DiscordMessageBuilder({ value: incoming, onChange, formats, variables, syntax, sampleOverrides, onUploadImage, onUploadFile, botName, botAvatar, watermark, integrations, className }: DiscordMessageBuilderProps): react.JSX.Element;
+declare function DiscordMessageBuilder({ value: incoming, onChange, editor, formats, variables, syntax, sampleOverrides, onUploadImage, onUploadFile, botName, botAvatar, watermark, watermarkPosition, integrations, className }: DiscordMessageBuilderProps): react.JSX.Element;
 
 type VarMap = Record<string, string>;
 /**
@@ -210,7 +214,7 @@ declare function MessageComponents({ model, variables, mentions, syntax }: {
     mentions?: Mentions;
     syntax?: PlaceholderSyntax;
 }): react.JSX.Element;
-declare function DiscordPreview({ model, variables, mentions, botName, botAvatar, watermark, syntax, className, }: {
+declare function DiscordPreview({ model, variables, mentions, botName, botAvatar, watermark, watermarkPosition, renderBody, syntax, className, }: {
     model: MessageModel;
     variables?: TemplateVariable[];
     mentions?: Mentions;
@@ -221,6 +225,8 @@ declare function DiscordPreview({ model, variables, mentions, botName, botAvatar
     /** Free-plan mark appended by the bot. Preview shows it so nobody designs
      *  a message, sends it, and finds an extra line they did not put there. */
     watermark?: string | null;
+    watermarkPosition?: "end" | "last-container";
+    renderBody?: (vars: PreviewVars) => React.ReactNode;
     className?: string;
 }): react.JSX.Element;
 

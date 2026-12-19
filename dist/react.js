@@ -40,8 +40,8 @@ import {
 } from "./chunk-CMSDHKDR.js";
 
 // src/DiscordMessageBuilder.tsx
-import { useMemo as useMemo3, useRef as useRef6, useState as useState8 } from "react";
-import { Percent as Percent2 } from "lucide-react";
+import { useMemo as useMemo3, useRef as useRef7, useState as useState9 } from "react";
+import { Percent as Percent3 } from "lucide-react";
 
 // src/BlockBody.tsx
 import { Plus, Trash2 as Trash22 } from "lucide-react";
@@ -1758,6 +1758,10 @@ function AddComponentBar({ kinds, onAdd }) {
   ] });
 }
 
+// src/VisualEditor.tsx
+import { useEffect as useEffect6, useRef as useRef6, useState as useState5 } from "react";
+import { ArrowDown as ArrowDown2, ArrowUp as ArrowUp2, Check as Check2, GripVertical as GripVertical2, LockKeyhole, Percent as Percent2, Plus as Plus3, Redo2, Trash2 as Trash24, Undo2, X as X3 } from "lucide-react";
+
 // src/DiscordPreview.tsx
 import { createContext as createContext3, useContext as useContext3 } from "react";
 import { ExternalLink } from "lucide-react";
@@ -1988,14 +1992,14 @@ function ButtonEmoji({ emoji }) {
   if (m) return /* @__PURE__ */ jsx11("img", { src: `https://cdn.discordapp.com/emojis/${m[3]}.${m[1] === "a" ? "gif" : "png"}`, alt: "", className: "h-4 w-4" });
   return /* @__PURE__ */ jsx11("span", { children: emoji });
 }
-function PreviewButton({ b }) {
+function PreviewButton({ b, interactive = true }) {
   const cls = `inline-flex items-center gap-1 rounded-[3px] px-3 py-1.5 text-sm font-medium ${BTN_CLASS[b.style]} ${b.disabled ? "opacity-50" : ""}`;
   const inner = /* @__PURE__ */ jsxs11(Fragment5, { children: [
     b.emoji && /* @__PURE__ */ jsx11(ButtonEmoji, { emoji: b.emoji }),
     b.label,
     b.style === "link" && /* @__PURE__ */ jsx11(ExternalLink, { className: "h-3 w-3 opacity-70" })
   ] });
-  if (b.style === "link" && b.url && /^https?:\/\//.test(b.url) && !b.disabled) {
+  if (interactive && b.style === "link" && b.url && /^https?:\/\//.test(b.url) && !b.disabled) {
     return /* @__PURE__ */ jsx11("a", { href: b.url, target: "_blank", rel: "noreferrer", className: cls, children: inner });
   }
   return /* @__PURE__ */ jsx11("span", { className: cls, children: inner });
@@ -2172,10 +2176,13 @@ function DiscordPreview({
   botName,
   botAvatar,
   watermark,
+  watermarkPosition,
+  renderBody,
   syntax = PERCENT_PLACEHOLDERS,
   className = ""
 }) {
   const vars = previewVars(variables, syntax);
+  const markIndex = watermarkPosition === "last-container" ? model.components.map((n) => n.type).lastIndexOf("container") : -1;
   return /* @__PURE__ */ jsx11(MentionsCtx.Provider, { value: mentions, children: /* @__PURE__ */ jsx11("div", { className: `rounded-lg bg-[#313338] p-4 ${className}`, children: /* @__PURE__ */ jsxs11("div", { className: "flex gap-3", children: [
     botAvatar ? /* @__PURE__ */ jsx11("img", { src: botAvatar, alt: "", className: "h-10 w-10 shrink-0 rounded-full object-cover" }) : /* @__PURE__ */ jsx11("div", { className: "h-10 w-10 shrink-0 rounded-full bg-[#5865f2]" }),
     /* @__PURE__ */ jsxs11("div", { className: "min-w-0 flex-1", children: [
@@ -2184,13 +2191,13 @@ function DiscordPreview({
         /* @__PURE__ */ jsx11("span", { className: "rounded bg-[#5865f2] px-1 text-[10px] font-semibold text-white", children: "APP" }),
         /* @__PURE__ */ jsx11("span", { className: "text-xs text-muted-foreground", children: "Today" })
       ] }),
-      messageFormat(model) === "embeds" ? /* @__PURE__ */ jsx11(EmbedMessage, { model, vars, footnote: watermark }) : /* @__PURE__ */ jsxs11("div", { className: "space-y-2", children: [
+      renderBody ? renderBody(vars) : messageFormat(model) === "embeds" ? /* @__PURE__ */ jsx11(EmbedMessage, { model, vars, footnote: watermark }) : /* @__PURE__ */ jsxs11("div", { className: "space-y-2", children: [
         model.components.length === 0 ? /* @__PURE__ */ jsx11("div", { className: "text-sm text-muted-foreground", children: "Empty message" }) : model.components.map((node, i) => /* @__PURE__ */ jsx11(
           Root,
           {
             node,
             vars,
-            footnote: watermark && i === model.components.length - 1 ? watermark : null
+            footnote: watermark && i === (markIndex < 0 ? model.components.length - 1 : markIndex) ? watermark : null
           },
           node.id
         )),
@@ -2200,12 +2207,348 @@ function DiscordPreview({
   ] }) }) });
 }
 
+// src/VisualEditor.tsx
+import { Fragment as Fragment6, jsx as jsx12, jsxs as jsxs12 } from "react/jsx-runtime";
+function useVisualHistory(value, change, active) {
+  const state = useRef6({ current: value, past: [], future: [] });
+  const h = state.current;
+  const valid = active && h.current === value;
+  useEffect6(() => {
+    if (!valid) state.current = { current: value, past: [], future: [] };
+  }, [value, valid]);
+  function apply(next, stack) {
+    stack.push(value);
+    if (stack.length > 80) stack.shift();
+    h.current = next;
+    change(next);
+  }
+  return {
+    commit(next) {
+      if (state.current !== h || h.current !== value) return;
+      h.future = [];
+      apply(next, h.past);
+    },
+    undo: valid && h.past.length ? () => apply(h.past.pop(), h.future) : void 0,
+    redo: valid && h.future.length ? () => apply(h.future.pop(), h.past) : void 0
+  };
+}
+var icon = "inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted/50 disabled:opacity-30";
+var panel = "rounded-lg border border-border/60 bg-card p-3 text-foreground";
+var caption = "text-xs font-semibold uppercase tracking-wide text-muted-foreground";
+function Arrows({ move }) {
+  return /* @__PURE__ */ jsxs12(Fragment6, { children: [
+    /* @__PURE__ */ jsx12("button", { type: "button", className: icon, title: "Move up", disabled: !move.canUp, onClick: move.up, children: /* @__PURE__ */ jsx12(ArrowUp2, { size: 16 }) }),
+    /* @__PURE__ */ jsx12("button", { type: "button", className: icon, title: "Move down", disabled: !move.canDown, onClick: move.down, children: /* @__PURE__ */ jsx12(ArrowDown2, { size: 16 }) })
+  ] });
+}
+function VisualEditor({
+  preview,
+  compact,
+  history,
+  issues,
+  usage,
+  onUpload,
+  onUploadFile,
+  updateNode,
+  deleteNode,
+  addRoot,
+  addChild,
+  dragFor,
+  moveFor,
+  formatSwitch,
+  palette,
+  openPalette
+}) {
+  const { model, variables, watermark } = preview;
+  const roots = model.components;
+  const containers = roots.filter((n) => n.type === "container");
+  const markedContainer = preview.watermarkPosition === "last-container" ? containers.at(-1) : roots.at(-1);
+  const [mode, setMode] = useState5("edit");
+  const [device, setDevice] = useState5("desktop");
+  const [selection, select] = useState5({});
+  const parent = containers.find((c) => c.children.some((n) => n.id === selection.id));
+  const selected = (parent?.children ?? roots).find((n) => n.id === selection.id);
+  const zone = parent?.id ?? "root";
+  const move = selected && moveFor(zone, selected.id);
+  const settings = useRef6(null);
+  const inline = useRef6(null);
+  const editing = mode === "edit";
+  useEffect6(() => {
+    if (!editing || !selection.id) return;
+    if (inline.current) {
+      inline.current.querySelector('[role="textbox"]')?.focus({ preventScroll: true });
+      inline.current.scrollIntoView({ block: "nearest" });
+    } else if (compact) settings.current?.scrollIntoView({ block: "nearest" });
+  }, [selection, compact, editing]);
+  const paletteVisible = !!palette;
+  useEffect6(() => {
+    if (compact && paletteVisible) settings.current?.scrollIntoView({ block: "start" });
+  }, [compact, paletteVisible]);
+  function relocate(node, target) {
+    if (zone === target || target !== "root" && !containers.some((c) => c.id === target)) return;
+    const components = roots.filter((n) => n.id !== node.id).map((n) => {
+      if (n.type !== "container") return n;
+      if (n.id === target) return { ...n, children: [...n.children, node] };
+      if (n.id === zone) return { ...n, children: n.children.filter((c) => c.id !== node.id) };
+      return n;
+    });
+    if (target === "root") components.push(node);
+    history.commit({ ...model, components });
+  }
+  function body(n) {
+    return /* @__PURE__ */ jsx12(
+      BlockBody,
+      {
+        node: n,
+        variables,
+        onUpload,
+        onUploadFile,
+        onChange: (next) => updateNode(n.id, next)
+      }
+    );
+  }
+  function inspector(n) {
+    if (n.type === "container") return /* @__PURE__ */ jsx12(ContainerProps, { node: n, onChange: (next) => updateNode(n.id, next) });
+    if (n.type === "text") return null;
+    if (n.type !== "action_row") return body(n);
+    const button = n.buttons.find((b) => b.id === selection.button) ?? n.buttons[0];
+    if (!button) return body(n);
+    return /* @__PURE__ */ jsxs12(Fragment6, { children: [
+      /* @__PURE__ */ jsx12(
+        ButtonEditor,
+        {
+          button,
+          variables,
+          onChange: (next) => updateNode(n.id, { ...n, buttons: n.buttons.map((b) => b === button ? next : b) })
+        },
+        button.id
+      ),
+      n.buttons.length > 1 && /* @__PURE__ */ jsx12(
+        "button",
+        {
+          className: "text-xs text-red-400",
+          type: "button",
+          onClick: () => updateNode(n.id, { ...n, buttons: n.buttons.filter((b) => b !== button) }),
+          children: "Remove button"
+        }
+      )
+    ] });
+  }
+  function content(n, vars) {
+    if (n.type === "text" && n === selected) return /* @__PURE__ */ jsxs12("div", { ref: inline, className: panel, children: [
+      body(n),
+      /* @__PURE__ */ jsxs12("button", { type: "button", className: "mt-2 flex items-center gap-1 text-xs text-dbx-accent-300", onClick: () => select({}), children: [
+        /* @__PURE__ */ jsx12(Check2, { size: 14 }),
+        " Done"
+      ] })
+    ] });
+    if (n.type === "action_row") return /* @__PURE__ */ jsxs12("div", { className: "flex flex-wrap gap-2", children: [
+      n.buttons.map((b) => /* @__PURE__ */ jsx12(
+        "button",
+        {
+          type: "button",
+          onClick: () => select({ id: n.id, button: b.id }),
+          className: n === selected && (n.buttons.find((x) => x.id === selection.button) ?? n.buttons[0]) === b ? "rounded ring-2 ring-dbx-accent-300" : "",
+          children: /* @__PURE__ */ jsx12(PreviewButton, { b: b.label || b.emoji ? b : { ...b, label: "Button" }, interactive: false })
+        },
+        b.id
+      )),
+      n.buttons.length < LIMITS.actionRowButtons && /* @__PURE__ */ jsx12(
+        "button",
+        {
+          type: "button",
+          title: "Add button",
+          className: icon + " border border-dashed border-white/30",
+          onClick: () => {
+            const b = makeButton();
+            updateNode(n.id, { ...n, buttons: [...n.buttons, b] });
+            select({ id: n.id, button: b.id });
+          },
+          children: /* @__PURE__ */ jsx12(Plus3, { size: 16 })
+        }
+      )
+    ] });
+    return /* @__PURE__ */ jsx12(
+      "div",
+      {
+        role: "button",
+        tabIndex: 0,
+        "aria-label": "Edit " + BLOCK_LABELS[n.type],
+        className: "min-h-6 cursor-pointer break-words py-1 text-sm text-[#dbdee1]",
+        onClick: (e) => {
+          e.preventDefault();
+          select({ id: n.id });
+        },
+        onKeyDown: (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            select({ id: n.id });
+          }
+        },
+        children: /* @__PURE__ */ jsx12("div", { ...{ inert: "" }, className: "pointer-events-none", children: n.type === "text" && !n.content ? "Write a message\u2026" : /* @__PURE__ */ jsx12(Child, { node: n, vars }) })
+      }
+    );
+  }
+  function canvas(vars) {
+    const mark = watermark && /* @__PURE__ */ jsxs12("div", { className: "flex items-center gap-2 border-t border-white/10 pt-2 text-xs text-[#949ba4]", children: [
+      /* @__PURE__ */ jsx12("div", { className: "min-w-0 flex-1", children: renderInline(watermark.replace(/^-# /, ""), vars, "fn") }),
+      /* @__PURE__ */ jsx12(LockKeyhole, { size: 13, "aria-label": "Locked" })
+    ] });
+    function block(n, owner = "root") {
+      const drag = dragFor(owner, n.id);
+      return /* @__PURE__ */ jsxs12(
+        "div",
+        {
+          onDragOver: drag.onDragOver,
+          onDrop: drag.onDrop,
+          className: "relative min-w-0 rounded " + (n === selected ? "ring-1 ring-dbx-accent-300" : "hover:ring-1 hover:ring-white/20"),
+          style: { opacity: drag.dragging ? 0.5 : 1, boxShadow: drag.overPos ? "0 " + (drag.overPos === "before" ? -2 : 2) + "px #a78bfa" : void 0 },
+          children: [
+            !compact && /* @__PURE__ */ jsx12(
+              "button",
+              {
+                type: "button",
+                title: "Move " + BLOCK_LABELS[n.type],
+                draggable: true,
+                className: "absolute -left-4 top-1 cursor-grab text-white/40 hover:text-white",
+                onClick: () => select({ id: n.id }),
+                onDragStart: (e) => drag.onDragStart(e, e.currentTarget.parentElement),
+                onDragEnd: drag.onDragEnd,
+                children: /* @__PURE__ */ jsx12(GripVertical2, { size: 14 })
+              }
+            ),
+            n.type === "container" ? /* @__PURE__ */ jsxs12(
+              "div",
+              {
+                className: "space-y-2 rounded bg-[#2b2d31] py-3 pl-4 pr-3",
+                style: { borderLeft: n.accentColor != null ? "4px solid " + hexOf(n.accentColor) : void 0 },
+                children: [
+                  /* @__PURE__ */ jsx12("div", { className: "flex justify-end", children: /* @__PURE__ */ jsxs12(
+                    "button",
+                    {
+                      type: "button",
+                      className: "rounded bg-white/10 px-2 py-1 text-xs text-[#dbdee1]",
+                      onClick: () => select({ id: n.id }),
+                      children: [
+                        "Container ",
+                        containers.indexOf(n) + 1
+                      ]
+                    }
+                  ) }),
+                  n.children.map((c) => block(c, n.id)),
+                  n === markedContainer && mark,
+                  /* @__PURE__ */ jsx12("div", { className: "border-t border-white/10 pt-2", children: /* @__PURE__ */ jsx12(AddComponentBar, { kinds: CHILD_BLOCK_KINDS, onAdd: (k) => select({ id: addChild(n.id, k).id }) }) })
+                ]
+              }
+            ) : content(n, vars)
+          ]
+        },
+        n.id
+      );
+    }
+    return /* @__PURE__ */ jsxs12("div", { className: "space-y-2", children: [
+      roots.map((n) => block(n)),
+      !roots.length && /* @__PURE__ */ jsx12("p", { className: "text-sm text-[#949ba4]", children: "Add a block below." }),
+      markedContainer?.type !== "container" && mark
+    ] });
+  }
+  return /* @__PURE__ */ jsxs12("div", { className: "space-y-3", children: [
+    /* @__PURE__ */ jsxs12("div", { className: "flex flex-wrap items-center gap-2", children: [
+      formatSwitch,
+      /* @__PURE__ */ jsx12(SegmentToggle, { value: mode, onChange: setMode, options: [{ value: "edit", label: "Edit" }, { value: "test", label: "Preview" }] }),
+      editing ? /* @__PURE__ */ jsxs12("div", { className: "ml-auto flex items-center gap-1", children: [
+        !!variables?.length && /* @__PURE__ */ jsxs12("button", { type: "button", onClick: openPalette, className: "flex items-center gap-1 text-xs text-dbx-accent-300", children: [
+          /* @__PURE__ */ jsx12(Percent2, { size: 14 }),
+          " Variables"
+        ] }),
+        /* @__PURE__ */ jsx12("button", { type: "button", className: icon, title: "Undo", disabled: !history.undo, onClick: history.undo, children: /* @__PURE__ */ jsx12(Undo2, { size: 16 }) }),
+        /* @__PURE__ */ jsx12("button", { type: "button", className: icon, title: "Redo", disabled: !history.redo, onClick: history.redo, children: /* @__PURE__ */ jsx12(Redo2, { size: 16 }) })
+      ] }) : /* @__PURE__ */ jsx12(SegmentToggle, { value: device, onChange: setDevice, options: [{ value: "desktop", label: "PC" }, { value: "mobile", label: "Mobile" }] })
+    ] }),
+    editing ? /* @__PURE__ */ jsxs12("div", { className: "grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]", children: [
+      /* @__PURE__ */ jsxs12("div", { className: "min-w-0 space-y-3", children: [
+        /* @__PURE__ */ jsxs12("div", { className: "flex items-center justify-between", children: [
+          /* @__PURE__ */ jsx12("span", { className: caption, children: "Message" }),
+          /* @__PURE__ */ jsxs12("span", { className: "text-xs text-muted-foreground", children: [
+            usage.used,
+            " / ",
+            usage.max,
+            " ",
+            usage.unit
+          ] })
+        ] }),
+        /* @__PURE__ */ jsx12(DiscordPreview, { ...preview, renderBody: canvas }),
+        /* @__PURE__ */ jsx12(AddComponentCards, { kinds: ROOT_BLOCK_KINDS, onAdd: (k) => select({ id: addRoot(k).id }) })
+      ] }),
+      /* @__PURE__ */ jsxs12("div", { ref: settings, className: "min-w-0 space-y-3 lg:sticky lg:top-0 lg:self-start", children: [
+        palette,
+        (!compact || selected) && /* @__PURE__ */ jsx12("div", { className: caption, children: "Settings" }),
+        selected && move ? /* @__PURE__ */ jsxs12("div", { className: panel + " space-y-3", children: [
+          /* @__PURE__ */ jsxs12("div", { className: "flex flex-wrap items-center gap-1", children: [
+            parent && /* @__PURE__ */ jsxs12("button", { type: "button", className: "text-xs text-dbx-accent-300", onClick: () => select({ id: parent.id }), children: [
+              "Container ",
+              containers.indexOf(parent) + 1,
+              " \u203A"
+            ] }),
+            /* @__PURE__ */ jsx12("strong", { className: "mr-auto text-sm", children: BLOCK_LABELS[selected.type] }),
+            /* @__PURE__ */ jsx12(Arrows, { move }),
+            /* @__PURE__ */ jsx12("button", { type: "button", title: "Close settings", className: icon, onClick: () => select({}), children: /* @__PURE__ */ jsx12(X3, { size: 15 }) })
+          ] }),
+          inspector(selected),
+          selected.type !== "container" && containers.length > 0 && /* @__PURE__ */ jsxs12("label", { className: "block text-xs", children: [
+            "Position",
+            /* @__PURE__ */ jsxs12(
+              "select",
+              {
+                className: "mt-1 block w-full rounded-md border border-border bg-card p-2 text-sm",
+                value: zone,
+                onChange: (e) => relocate(selected, e.target.value),
+                children: [
+                  /* @__PURE__ */ jsx12("option", { value: "root", children: "Outside containers" }),
+                  containers.map((c, i) => /* @__PURE__ */ jsxs12("option", { value: c.id, children: [
+                    "Container ",
+                    i + 1
+                  ] }, c.id))
+                ]
+              }
+            )
+          ] }),
+          /* @__PURE__ */ jsxs12(
+            "button",
+            {
+              type: "button",
+              className: "flex items-center gap-2 pt-2 text-xs text-red-400",
+              onClick: () => {
+                deleteNode(selected.id);
+                select({});
+              },
+              children: [
+                /* @__PURE__ */ jsx12(Trash24, { size: 14 }),
+                " Remove ",
+                BLOCK_LABELS[selected.type]
+              ]
+            }
+          )
+        ] }, selected.id) : !compact && /* @__PURE__ */ jsx12("p", { className: panel + " text-sm text-muted-foreground", children: "Select a block to edit it. Click text to write directly in the message." })
+      ] })
+    ] }) : /* @__PURE__ */ jsxs12("div", { className: device === "mobile" ? "mx-auto max-w-[390px]" : "mx-auto max-w-3xl", children: [
+      /* @__PURE__ */ jsx12(DiscordPreview, { ...preview }),
+      /* @__PURE__ */ jsx12("p", { className: "mt-2 text-xs text-muted-foreground", children: "Discord may show the message slightly differently on some devices." })
+    ] }),
+    issues.map((issue, i) => /* @__PURE__ */ jsxs12("p", { className: issue.level === "error" ? "text-xs text-red-400" : "text-xs text-amber-400", children: [
+      issue.path,
+      ": ",
+      issue.message
+    ] }, i))
+  ] });
+}
+
 // src/EmbedEditor.tsx
-import { useState as useState6 } from "react";
-import { PanelLeft, Plus as Plus3, TextCursorInput } from "lucide-react";
+import { useState as useState7 } from "react";
+import { PanelLeft, Plus as Plus4, TextCursorInput } from "lucide-react";
 
 // src/reorder.ts
-import { useState as useState5 } from "react";
+import { useState as useState6 } from "react";
 function reorderList(list, fromId, toId, pos) {
   const from = list.findIndex((x) => x.id === fromId);
   if (from < 0) return list;
@@ -2229,8 +2572,8 @@ function movePropsIn(list, id, apply) {
   return { canUp: i > 0, canDown: i >= 0 && i < list.length - 1, up: () => shift(-1), down: () => shift(1) };
 }
 function useDragReorder() {
-  const [drag, setDrag] = useState5(null);
-  const [over, setOver] = useState5(null);
+  const [drag, setDrag] = useState6(null);
+  const [over, setOver] = useState6(null);
   return function dragPropsFor(zone, id, onReorder) {
     const active = !!drag && drag.zone === zone && drag.id !== id;
     return {
@@ -2266,7 +2609,7 @@ function useDragReorder() {
 }
 
 // src/EmbedEditor.tsx
-import { jsx as jsx12, jsxs as jsxs12 } from "react/jsx-runtime";
+import { jsx as jsx13, jsxs as jsxs13 } from "react/jsx-runtime";
 var EMBEDS_ZONE = "embeds";
 var ROWS_ZONE = "rows";
 function summarizeEmbed(e) {
@@ -2274,17 +2617,17 @@ function summarizeEmbed(e) {
   return line || (e.imageUrl || e.thumbnailUrl ? "image" : "(empty)");
 }
 function Group({ title, children }) {
-  return /* @__PURE__ */ jsxs12("div", { className: "space-y-2 rounded-md border border-border/60 bg-muted/20 p-2", children: [
-    /* @__PURE__ */ jsx12(FieldLabel, { children: title }),
+  return /* @__PURE__ */ jsxs13("div", { className: "space-y-2 rounded-md border border-border/60 bg-muted/20 p-2", children: [
+    /* @__PURE__ */ jsx13(FieldLabel, { children: title }),
     children
   ] });
 }
 function FieldBody({ field, onChange, variables }) {
   const set = (patch) => onChange({ ...field, ...patch });
-  return /* @__PURE__ */ jsxs12("div", { className: "space-y-2", children: [
-    /* @__PURE__ */ jsx12(TextField, { label: "Name", value: field.name, onChange: (name) => set({ name }), max: LIMITS.embedFieldNameChars }),
-    /* @__PURE__ */ jsx12(MarkdownField, { label: "Value", value: field.value, onChange: (value) => set({ value }), variables, rows: 2, max: LIMITS.embedFieldValueChars }),
-    /* @__PURE__ */ jsx12(SwitchRow, { label: "Inline (side by side)", checked: field.inline, onChange: (inline) => set({ inline }) })
+  return /* @__PURE__ */ jsxs13("div", { className: "space-y-2", children: [
+    /* @__PURE__ */ jsx13(TextField, { label: "Name", value: field.name, onChange: (name) => set({ name }), max: LIMITS.embedFieldNameChars }),
+    /* @__PURE__ */ jsx13(MarkdownField, { label: "Value", value: field.value, onChange: (value) => set({ value }), variables, rows: 2, max: LIMITS.embedFieldValueChars }),
+    /* @__PURE__ */ jsx13(SwitchRow, { label: "Inline (side by side)", checked: field.inline, onChange: (inline) => set({ inline }) })
   ] });
 }
 function EmbedBody({
@@ -2301,31 +2644,31 @@ function EmbedBody({
   const setFields = (fields) => set({ fields });
   const zone = `fields:${embed.id}`;
   const fieldDrag = (id) => dragFor(zone, id, (fromId, toId, pos) => setFields(reorderList(embed.fields, fromId, toId, pos)));
-  return /* @__PURE__ */ jsxs12("div", { className: "space-y-3", children: [
-    /* @__PURE__ */ jsx12(ColorField, { label: "Color", value: embed.color, onChange: (color) => set({ color }) }),
-    /* @__PURE__ */ jsxs12(Group, { title: "Author", children: [
-      /* @__PURE__ */ jsxs12("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [
-        /* @__PURE__ */ jsx12(TextField, { label: "Name", value: embed.author.name, onChange: (name) => set({ author: { ...embed.author, name } }), max: LIMITS.embedAuthorNameChars }),
-        /* @__PURE__ */ jsx12(TextField, { label: "Link", value: embed.author.url, onChange: (url) => set({ author: { ...embed.author, url } }), placeholder: "https://example.com" })
+  return /* @__PURE__ */ jsxs13("div", { className: "space-y-3", children: [
+    /* @__PURE__ */ jsx13(ColorField, { label: "Color", value: embed.color, onChange: (color) => set({ color }) }),
+    /* @__PURE__ */ jsxs13(Group, { title: "Author", children: [
+      /* @__PURE__ */ jsxs13("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [
+        /* @__PURE__ */ jsx13(TextField, { label: "Name", value: embed.author.name, onChange: (name) => set({ author: { ...embed.author, name } }), max: LIMITS.embedAuthorNameChars }),
+        /* @__PURE__ */ jsx13(TextField, { label: "Link", value: embed.author.url, onChange: (url) => set({ author: { ...embed.author, url } }), placeholder: "https://example.com" })
       ] }),
-      /* @__PURE__ */ jsx12(ImageField, { label: "Icon", value: embed.author.iconUrl, onUpload, onChange: (iconUrl) => set({ author: { ...embed.author, iconUrl } }) })
+      /* @__PURE__ */ jsx13(ImageField, { label: "Icon", value: embed.author.iconUrl, onUpload, onChange: (iconUrl) => set({ author: { ...embed.author, iconUrl } }) })
     ] }),
-    /* @__PURE__ */ jsxs12("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [
-      /* @__PURE__ */ jsx12(TextField, { label: "Title", value: embed.title, onChange: (title) => set({ title }), max: LIMITS.embedTitleChars }),
-      /* @__PURE__ */ jsx12(TextField, { label: "Title link", value: embed.url, onChange: (url) => set({ url }), placeholder: "https://example.com" })
+    /* @__PURE__ */ jsxs13("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [
+      /* @__PURE__ */ jsx13(TextField, { label: "Title", value: embed.title, onChange: (title) => set({ title }), max: LIMITS.embedTitleChars }),
+      /* @__PURE__ */ jsx13(TextField, { label: "Title link", value: embed.url, onChange: (url) => set({ url }), placeholder: "https://example.com" })
     ] }),
-    /* @__PURE__ */ jsx12(MarkdownField, { label: "Description", value: embed.description, onChange: (description) => set({ description }), variables, rows: 4, max: LIMITS.embedDescriptionChars }),
-    /* @__PURE__ */ jsxs12("div", { className: "space-y-1.5", children: [
-      /* @__PURE__ */ jsxs12(FieldLabel, { children: [
+    /* @__PURE__ */ jsx13(MarkdownField, { label: "Description", value: embed.description, onChange: (description) => set({ description }), variables, rows: 4, max: LIMITS.embedDescriptionChars }),
+    /* @__PURE__ */ jsxs13("div", { className: "space-y-1.5", children: [
+      /* @__PURE__ */ jsxs13(FieldLabel, { children: [
         "Fields ",
-        /* @__PURE__ */ jsxs12("span", { className: "ml-1 font-normal normal-case text-muted-foreground/60", children: [
+        /* @__PURE__ */ jsxs13("span", { className: "ml-1 font-normal normal-case text-muted-foreground/60", children: [
           "\xB7 ",
           embed.fields.length,
           "/",
           LIMITS.embedFields
         ] })
       ] }),
-      embed.fields.length > 0 && /* @__PURE__ */ jsx12("div", { className: "divide-y divide-border/40 rounded-md border border-border/50", children: embed.fields.map((f) => /* @__PURE__ */ jsx12(
+      embed.fields.length > 0 && /* @__PURE__ */ jsx13("div", { className: "divide-y divide-border/40 rounded-md border border-border/50", children: embed.fields.map((f) => /* @__PURE__ */ jsx13(
         BlockCard,
         {
           icon: TextCursorInput,
@@ -2337,24 +2680,24 @@ function EmbedBody({
           drag: fieldDrag(f.id),
           move: movePropsIn(embed.fields, f.id, setFields),
           compact,
-          children: /* @__PURE__ */ jsx12(FieldBody, { field: f, variables, onChange: (next) => setFields(embed.fields.map((x) => x.id === f.id ? next : x)) })
+          children: /* @__PURE__ */ jsx13(FieldBody, { field: f, variables, onChange: (next) => setFields(embed.fields.map((x) => x.id === f.id ? next : x)) })
         },
         f.id
       )) }),
-      embed.fields.length < LIMITS.embedFields && /* @__PURE__ */ jsxs12(Button, { variant: "outline", size: "sm", onClick: () => setFields([...embed.fields, makeEmbedField()]), children: [
-        /* @__PURE__ */ jsx12(Plus3, { className: "mr-1 h-3 w-3" }),
+      embed.fields.length < LIMITS.embedFields && /* @__PURE__ */ jsxs13(Button, { variant: "outline", size: "sm", onClick: () => setFields([...embed.fields, makeEmbedField()]), children: [
+        /* @__PURE__ */ jsx13(Plus4, { className: "mr-1 h-3 w-3" }),
         " Add field"
       ] })
     ] }),
-    /* @__PURE__ */ jsxs12("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [
-      /* @__PURE__ */ jsx12(ImageField, { label: "Image", value: embed.imageUrl, onUpload, onChange: (imageUrl) => set({ imageUrl }) }),
-      /* @__PURE__ */ jsx12(ImageField, { label: "Thumbnail", value: embed.thumbnailUrl, onUpload, onChange: (thumbnailUrl) => set({ thumbnailUrl }) })
+    /* @__PURE__ */ jsxs13("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [
+      /* @__PURE__ */ jsx13(ImageField, { label: "Image", value: embed.imageUrl, onUpload, onChange: (imageUrl) => set({ imageUrl }) }),
+      /* @__PURE__ */ jsx13(ImageField, { label: "Thumbnail", value: embed.thumbnailUrl, onUpload, onChange: (thumbnailUrl) => set({ thumbnailUrl }) })
     ] }),
-    /* @__PURE__ */ jsxs12(Group, { title: "Footer", children: [
-      /* @__PURE__ */ jsx12(TextField, { label: "Text", value: embed.footer.text, onChange: (text) => set({ footer: { ...embed.footer, text } }), max: LIMITS.embedFooterChars }),
-      /* @__PURE__ */ jsx12(ImageField, { label: "Icon", value: embed.footer.iconUrl, onUpload, onChange: (iconUrl) => set({ footer: { ...embed.footer, iconUrl } }) })
+    /* @__PURE__ */ jsxs13(Group, { title: "Footer", children: [
+      /* @__PURE__ */ jsx13(TextField, { label: "Text", value: embed.footer.text, onChange: (text) => set({ footer: { ...embed.footer, text } }), max: LIMITS.embedFooterChars }),
+      /* @__PURE__ */ jsx13(ImageField, { label: "Icon", value: embed.footer.iconUrl, onUpload, onChange: (iconUrl) => set({ footer: { ...embed.footer, iconUrl } }) })
     ] }),
-    /* @__PURE__ */ jsx12(SwitchRow, { label: "Show the time it was sent", checked: embed.timestamp, onChange: (timestamp) => set({ timestamp }) })
+    /* @__PURE__ */ jsx13(SwitchRow, { label: "Show the time it was sent", checked: embed.timestamp, onChange: (timestamp) => set({ timestamp }) })
   ] });
 }
 function EmbedEditor({
@@ -2364,7 +2707,7 @@ function EmbedEditor({
   onUploadImage,
   compact
 }) {
-  const [collapsed, setCollapsed] = useState6(/* @__PURE__ */ new Set());
+  const [collapsed, setCollapsed] = useState7(/* @__PURE__ */ new Set());
   const dragFor = useDragReorder();
   const content = model.content ?? "";
   const embeds = model.embeds ?? [];
@@ -2380,8 +2723,8 @@ function EmbedEditor({
   });
   const canAddEmbed = embeds.length < LIMITS.embeds;
   const canAddRow = rows.length < LIMITS.actionRows;
-  return /* @__PURE__ */ jsxs12("div", { className: "space-y-3", children: [
-    /* @__PURE__ */ jsx12("div", { className: "rounded-lg border border-border/60 bg-card px-3 py-2.5", children: /* @__PURE__ */ jsx12(
+  return /* @__PURE__ */ jsxs13("div", { className: "space-y-3", children: [
+    /* @__PURE__ */ jsx13("div", { className: "rounded-lg border border-border/60 bg-card px-3 py-2.5", children: /* @__PURE__ */ jsx13(
       MarkdownField,
       {
         label: "Message text",
@@ -2393,8 +2736,8 @@ function EmbedEditor({
         placeholder: "Shown above the embeds"
       }
     ) }),
-    /* @__PURE__ */ jsxs12("div", { className: "divide-y divide-border/40 overflow-hidden rounded-lg border border-border/60 bg-card", children: [
-      embeds.map((e) => /* @__PURE__ */ jsx12(
+    /* @__PURE__ */ jsxs13("div", { className: "divide-y divide-border/40 overflow-hidden rounded-lg border border-border/60 bg-card", children: [
+      embeds.map((e) => /* @__PURE__ */ jsx13(
         BlockCard,
         {
           icon: PanelLeft,
@@ -2408,7 +2751,7 @@ function EmbedEditor({
           drag: dragFor(EMBEDS_ZONE, e.id, (fromId, toId, pos) => setEmbeds(reorderList(embeds, fromId, toId, pos))),
           move: movePropsIn(embeds, e.id, setEmbeds),
           compact,
-          children: /* @__PURE__ */ jsx12(
+          children: /* @__PURE__ */ jsx13(
             EmbedBody,
             {
               embed: e,
@@ -2424,7 +2767,7 @@ function EmbedEditor({
         },
         e.id
       )),
-      rows.map((row) => /* @__PURE__ */ jsx12(
+      rows.map((row) => /* @__PURE__ */ jsx13(
         BlockCard,
         {
           icon: BLOCK_ICONS.action_row,
@@ -2436,26 +2779,26 @@ function EmbedEditor({
           drag: dragFor(ROWS_ZONE, row.id, (fromId, toId, pos) => setRows(reorderList(rows, fromId, toId, pos))),
           move: movePropsIn(rows, row.id, setRows),
           compact,
-          children: /* @__PURE__ */ jsx12(BlockBody, { node: row, variables, onChange: (next) => setRows(rows.map((x) => x.id === row.id ? next : x)) })
+          children: /* @__PURE__ */ jsx13(BlockBody, { node: row, variables, onChange: (next) => setRows(rows.map((x) => x.id === row.id ? next : x)) })
         },
         row.id
       )),
-      embeds.length === 0 && rows.length === 0 && /* @__PURE__ */ jsx12("p", { className: "px-4 py-6 text-center text-sm text-muted-foreground", children: "No embeds yet. Add one below." })
+      embeds.length === 0 && rows.length === 0 && /* @__PURE__ */ jsx13("p", { className: "px-4 py-6 text-center text-sm text-muted-foreground", children: "No embeds yet. Add one below." })
     ] }),
-    (canAddEmbed || canAddRow) && /* @__PURE__ */ jsxs12(AddRow, { children: [
-      canAddEmbed && /* @__PURE__ */ jsx12(AddPill, { icon: PanelLeft, label: "Embed", title: "A box with a color bar, text, fields and images.", onClick: () => setEmbeds([...embeds, makeEmbed()]) }),
-      canAddRow && /* @__PURE__ */ jsx12(AddPill, { icon: BLOCK_ICONS.action_row, label: BLOCK_LABELS.action_row, title: BLOCK_DESCRIPTIONS.action_row, onClick: () => setRows([...rows, makeActionRow()]) })
+    (canAddEmbed || canAddRow) && /* @__PURE__ */ jsxs13(AddRow, { children: [
+      canAddEmbed && /* @__PURE__ */ jsx13(AddPill, { icon: PanelLeft, label: "Embed", title: "A box with a color bar, text, fields and images.", onClick: () => setEmbeds([...embeds, makeEmbed()]) }),
+      canAddRow && /* @__PURE__ */ jsx13(AddPill, { icon: BLOCK_ICONS.action_row, label: BLOCK_LABELS.action_row, title: BLOCK_DESCRIPTIONS.action_row, onClick: () => setRows([...rows, makeActionRow()]) })
     ] })
   ] });
 }
 
 // src/useCompact.ts
-import { useEffect as useEffect6, useState as useState7 } from "react";
+import { useEffect as useEffect7, useState as useState8 } from "react";
 function useMediaQuery(query) {
-  const [matches, setMatches] = useState7(
+  const [matches, setMatches] = useState8(
     () => typeof window === "undefined" ? false : window.matchMedia(query).matches
   );
-  useEffect6(() => {
+  useEffect7(() => {
     const mql = window.matchMedia(query);
     const onChange = () => setMatches(mql.matches);
     onChange();
@@ -2475,8 +2818,8 @@ function scrollParent(el) {
   return null;
 }
 function useVisibleHeight(ref, enabled, inset = 32) {
-  const [height, setHeight] = useState7(null);
-  useEffect6(() => {
+  const [height, setHeight] = useState8(null);
+  useEffect7(() => {
     const el = ref.current;
     if (!enabled || !el) {
       setHeight(null);
@@ -2497,7 +2840,7 @@ function useVisibleHeight(ref, enabled, inset = 32) {
 }
 
 // src/DiscordMessageBuilder.tsx
-import { Fragment as Fragment6, jsx as jsx13, jsxs as jsxs13 } from "react/jsx-runtime";
+import { Fragment as Fragment7, jsx as jsx14, jsxs as jsxs14 } from "react/jsx-runtime";
 var ROOT_ZONE = "root";
 var FORMAT_OPTIONS = [
   { value: "embeds", label: "Embed" },
@@ -2532,27 +2875,27 @@ function summarize(node) {
   }
 }
 var DEFAULT_FORMATS = ["components"];
-function DiscordMessageBuilder({ value: incoming, onChange, formats = DEFAULT_FORMATS, variables, syntax = PERCENT_PLACEHOLDERS, sampleOverrides, onUploadImage, onUploadFile, botName, botAvatar, watermark, integrations, className = "" }) {
+function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", formats = DEFAULT_FORMATS, variables, syntax = PERCENT_PLACEHOLDERS, sampleOverrides, onUploadImage, onUploadFile, botName, botAvatar, watermark, watermarkPosition, integrations, className = "" }) {
   const offered = formats.length > 0 ? formats : DEFAULT_FORMATS;
   const value = useMemo3(
     () => offered.includes(messageFormat(incoming)) || !isBlankMessage(incoming) ? incoming : blankMessage(offered[0]),
     [incoming, offered.join()]
   );
   const format = messageFormat(value);
-  const stash = useRef6({});
+  const stash = useRef7({});
   const switchable = FORMAT_OPTIONS.filter((o) => offered.includes(o.value) || o.value === format || stash.current[o.value]);
   const switchFormat = (next) => {
     if (next === format) return;
     stash.current[format] = value;
     onChange(stash.current[next] ?? blankMessage(next));
   };
-  const [collapsed, setCollapsed] = useState8(/* @__PURE__ */ new Set());
+  const [collapsed, setCollapsed] = useState9(/* @__PURE__ */ new Set());
   const dragFor = useDragReorder();
   const compact = useIsCompact();
-  const [pane, setPane] = useState8("editor");
-  const [paletteOpen, setPaletteOpen] = useState8(false);
+  const [pane, setPane] = useState9("editor");
+  const [paletteOpen, setPaletteOpen] = useState9(false);
   const paletteApi = useMemo3(() => ({ open: () => setPaletteOpen(true) }), []);
-  const previewRef = useRef6(null);
+  const previewRef = useRef7(null);
   const previewMax = useVisibleHeight(previewRef, !compact);
   const allVariables = useMemo3(
     () => applyVariableSamples(
@@ -2567,7 +2910,9 @@ function DiscordMessageBuilder({ value: incoming, onChange, formats = DEFAULT_FO
     roles: integrations?.roles,
     resolveUsers: integrations?.resolveUsers
   });
-  const set = (components) => onChange({ components });
+  const visual = editor === "visual" && format === "components";
+  const history = useVisualHistory(value, onChange, visual);
+  const set = (components) => visual ? history.commit({ ...value, components }) : onChange({ components });
   const toggle = (id) => setCollapsed((prev) => {
     const next = new Set(prev);
     if (next.has(id)) next.delete(id);
@@ -2591,10 +2936,12 @@ function DiscordMessageBuilder({ value: incoming, onChange, formats = DEFAULT_FO
   function addRoot(kind) {
     const block = makeBlock(kind);
     set([...value.components, block]);
+    return block;
   }
   function addChild(containerId, kind) {
     const child = makeChildBlock(kind);
     set(value.components.map((n) => n.id === containerId && n.type === "container" ? { ...n, children: [...n.children, child] } : n));
+    return child;
   }
   function reorder(zone, fromId, toId, pos) {
     if (zone === ROOT_ZONE) set(reorderList(value.components, fromId, toId, pos));
@@ -2636,7 +2983,7 @@ function DiscordMessageBuilder({ value: incoming, onChange, formats = DEFAULT_FO
     if (node.type === "container") {
       const container = node;
       const accent = hexOf(container.accentColor);
-      return /* @__PURE__ */ jsx13(
+      return /* @__PURE__ */ jsx14(
         BlockCard,
         {
           icon: Icon2,
@@ -2650,18 +2997,18 @@ function DiscordMessageBuilder({ value: incoming, onChange, formats = DEFAULT_FO
           drag: dragPropsFor(zone, node.id),
           move: movePropsFor(zone, node.id),
           compact,
-          children: /* @__PURE__ */ jsxs13("div", { className: "space-y-3", children: [
-            /* @__PURE__ */ jsx13(ContainerProps, { node: container, onChange: (n) => updateNode(node.id, n) }),
-            /* @__PURE__ */ jsxs13("div", { className: "divide-y divide-border/40 rounded-md border border-border/50", children: [
-              container.children.length === 0 ? /* @__PURE__ */ jsx13("p", { className: "px-3 py-2 text-xs text-muted-foreground", children: "Empty container. Add a block below." }) : container.children.map((child) => renderBlock(child, container.id)),
-              /* @__PURE__ */ jsx13("div", { className: "px-3 py-2", children: /* @__PURE__ */ jsx13(AddComponentBar, { kinds: CHILD_BLOCK_KINDS, onAdd: (k) => addChild(container.id, k) }) })
+          children: /* @__PURE__ */ jsxs14("div", { className: "space-y-3", children: [
+            /* @__PURE__ */ jsx14(ContainerProps, { node: container, onChange: (n) => updateNode(node.id, n) }),
+            /* @__PURE__ */ jsxs14("div", { className: "divide-y divide-border/40 rounded-md border border-border/50", children: [
+              container.children.length === 0 ? /* @__PURE__ */ jsx14("p", { className: "px-3 py-2 text-xs text-muted-foreground", children: "Empty container. Add a block below." }) : container.children.map((child) => renderBlock(child, container.id)),
+              /* @__PURE__ */ jsx14("div", { className: "px-3 py-2", children: /* @__PURE__ */ jsx14(AddComponentBar, { kinds: CHILD_BLOCK_KINDS, onAdd: (k) => addChild(container.id, k) }) })
             ] })
           ] })
         },
         node.id
       );
     }
-    return /* @__PURE__ */ jsx13(
+    return /* @__PURE__ */ jsx14(
       BlockCard,
       {
         icon: Icon2,
@@ -2673,7 +3020,7 @@ function DiscordMessageBuilder({ value: incoming, onChange, formats = DEFAULT_FO
         drag: dragPropsFor(zone, node.id),
         move: movePropsFor(zone, node.id),
         compact,
-        children: /* @__PURE__ */ jsx13(BlockBody, { node, onChange: (n) => updateNode(node.id, n), variables: allVariables, onUpload: onUploadImage, onUploadFile })
+        children: /* @__PURE__ */ jsx14(BlockBody, { node, onChange: (n) => updateNode(node.id, n), variables: allVariables, onUpload: onUploadImage, onUploadFile })
       },
       node.id
     );
@@ -2684,8 +3031,28 @@ function DiscordMessageBuilder({ value: incoming, onChange, formats = DEFAULT_FO
   const usage = format === "embeds" ? { used: countEmbedChars(value.embeds ?? []), max: LIMITS.embedTotalChars, unit: "characters" } : { used: countComponents(value.components), max: LIMITS.totalComponents, unit: "components" };
   const showEditor = !compact || pane === "editor";
   const showPreview = !compact || pane === "preview";
-  return /* @__PURE__ */ jsx13(BuilderContext.Provider, { value: integrations ?? {}, children: /* @__PURE__ */ jsx13(SyntaxContext.Provider, { value: syntax, children: /* @__PURE__ */ jsx13(PaletteContext.Provider, { value: paletteApi, children: /* @__PURE__ */ jsx13(MentionNamesContext.Provider, { value: previewMentions, children: /* @__PURE__ */ jsxs13("div", { className, children: [
-    compact && /* @__PURE__ */ jsx13("div", { className: "mb-3 flex rounded-lg border border-border/60 bg-card p-1 text-sm", children: ["editor", "preview"].map((id) => /* @__PURE__ */ jsxs13(
+  return /* @__PURE__ */ jsx14(BuilderContext.Provider, { value: integrations ?? {}, children: /* @__PURE__ */ jsx14(SyntaxContext.Provider, { value: syntax, children: /* @__PURE__ */ jsx14(PaletteContext.Provider, { value: paletteApi, children: /* @__PURE__ */ jsx14(MentionNamesContext.Provider, { value: previewMentions, children: /* @__PURE__ */ jsx14("div", { className, children: visual ? /* @__PURE__ */ jsx14(
+    VisualEditor,
+    {
+      preview: { model: value, variables: allVariables, syntax, mentions: previewMentions, botName, botAvatar, watermark, watermarkPosition },
+      history,
+      compact,
+      issues,
+      usage,
+      onUpload: onUploadImage,
+      onUploadFile,
+      updateNode,
+      deleteNode,
+      addRoot,
+      addChild,
+      dragFor: dragPropsFor,
+      moveFor: movePropsFor,
+      formatSwitch: switchable.length > 1 && /* @__PURE__ */ jsx14(SegmentToggle, { options: switchable, value: format, onChange: switchFormat }),
+      palette: paletteOpen && /* @__PURE__ */ jsx14(VariablePalette, { variables: allVariables, onClose: () => setPaletteOpen(false) }),
+      openPalette: () => setPaletteOpen(true)
+    }
+  ) : /* @__PURE__ */ jsxs14(Fragment7, { children: [
+    compact && /* @__PURE__ */ jsx14("div", { className: "mb-3 flex rounded-lg border border-border/60 bg-card p-1 text-sm", children: ["editor", "preview"].map((id) => /* @__PURE__ */ jsxs14(
       "button",
       {
         type: "button",
@@ -2694,37 +3061,37 @@ function DiscordMessageBuilder({ value: incoming, onChange, formats = DEFAULT_FO
         className: `flex-1 rounded-md py-2 font-medium capitalize transition-colors ${pane === id ? "bg-dbx-accent-600 text-white" : "text-muted-foreground hover:text-foreground"}`,
         children: [
           id,
-          id === "preview" && errors.length > 0 && /* @__PURE__ */ jsx13("span", { className: `ml-1.5 rounded px-1.5 py-0.5 text-[11px] ${pane === id ? "bg-white/20" : "bg-red-500/15 text-red-400"}`, children: errors.length })
+          id === "preview" && errors.length > 0 && /* @__PURE__ */ jsx14("span", { className: `ml-1.5 rounded px-1.5 py-0.5 text-[11px] ${pane === id ? "bg-white/20" : "bg-red-500/15 text-red-400"}`, children: errors.length })
         ]
       },
       id
     )) }),
-    /* @__PURE__ */ jsxs13("div", { className: "grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]", children: [
-      /* @__PURE__ */ jsxs13("div", { className: showEditor ? "space-y-3" : "hidden", children: [
-        compact && paletteOpen && /* @__PURE__ */ jsx13(VariablePalette, { variables: allVariables, onClose: () => setPaletteOpen(false) }),
-        switchable.length > 1 && /* @__PURE__ */ jsx13("div", { className: "w-fit", children: /* @__PURE__ */ jsx13(SegmentToggle, { options: switchable, value: format, onChange: switchFormat }) }),
-        format === "embeds" ? /* @__PURE__ */ jsx13(EmbedEditor, { model: value, onChange, variables: allVariables, onUploadImage, compact }) : /* @__PURE__ */ jsxs13(Fragment6, { children: [
-          /* @__PURE__ */ jsxs13("div", { className: "divide-y divide-border/40 overflow-hidden rounded-lg border border-border/60 bg-card", children: [
+    /* @__PURE__ */ jsxs14("div", { className: "grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]", children: [
+      /* @__PURE__ */ jsxs14("div", { className: showEditor ? "space-y-3" : "hidden", children: [
+        compact && paletteOpen && /* @__PURE__ */ jsx14(VariablePalette, { variables: allVariables, onClose: () => setPaletteOpen(false) }),
+        switchable.length > 1 && /* @__PURE__ */ jsx14("div", { className: "w-fit", children: /* @__PURE__ */ jsx14(SegmentToggle, { options: switchable, value: format, onChange: switchFormat }) }),
+        format === "embeds" ? /* @__PURE__ */ jsx14(EmbedEditor, { model: value, onChange, variables: allVariables, onUploadImage, compact }) : /* @__PURE__ */ jsxs14(Fragment7, { children: [
+          /* @__PURE__ */ jsxs14("div", { className: "divide-y divide-border/40 overflow-hidden rounded-lg border border-border/60 bg-card", children: [
             value.components.map((node) => renderBlock(node, ROOT_ZONE)),
-            value.components.length === 0 && /* @__PURE__ */ jsx13("p", { className: "px-4 py-6 text-center text-sm text-muted-foreground", children: "No blocks yet. Add one below." })
+            value.components.length === 0 && /* @__PURE__ */ jsx14("p", { className: "px-4 py-6 text-center text-sm text-muted-foreground", children: "No blocks yet. Add one below." })
           ] }),
-          /* @__PURE__ */ jsx13(AddComponentCards, { kinds: ROOT_BLOCK_KINDS, onAdd: addRoot })
+          /* @__PURE__ */ jsx14(AddComponentCards, { kinds: ROOT_BLOCK_KINDS, onAdd: addRoot })
         ] })
       ] }),
-      /* @__PURE__ */ jsxs13(
+      /* @__PURE__ */ jsxs14(
         "div",
         {
           ref: previewRef,
           style: previewMax ? { maxHeight: previewMax } : void 0,
           className: `space-y-2 lg:sticky lg:top-4 lg:self-start lg:overflow-y-auto lg:overscroll-contain ${showPreview ? "" : "hidden"}`,
           children: [
-            !compact && paletteOpen && /* @__PURE__ */ jsx13(VariablePalette, { variables: allVariables, onClose: () => setPaletteOpen(false) }),
-            /* @__PURE__ */ jsxs13("div", { className: "flex items-center justify-between", children: [
-              /* @__PURE__ */ jsx13("span", { className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground", children: "Preview" }),
-              /* @__PURE__ */ jsxs13("span", { className: "flex items-center gap-3 text-xs text-muted-foreground", children: [
+            !compact && paletteOpen && /* @__PURE__ */ jsx14(VariablePalette, { variables: allVariables, onClose: () => setPaletteOpen(false) }),
+            /* @__PURE__ */ jsxs14("div", { className: "flex items-center justify-between", children: [
+              /* @__PURE__ */ jsx14("span", { className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground", children: "Preview" }),
+              /* @__PURE__ */ jsxs14("span", { className: "flex items-center gap-3 text-xs text-muted-foreground", children: [
                 !paletteOpen && allVariables.length > 0 && // On a phone the list sits above the blocks, so the press
                 // goes there instead of opening it out of sight
-                /* @__PURE__ */ jsxs13(
+                /* @__PURE__ */ jsxs14(
                   "button",
                   {
                     type: "button",
@@ -2734,12 +3101,12 @@ function DiscordMessageBuilder({ value: incoming, onChange, formats = DEFAULT_FO
                     },
                     className: "flex items-center gap-1 text-dbx-accent-300 hover:text-dbx-accent-200",
                     children: [
-                      /* @__PURE__ */ jsx13(Percent2, { className: "h-3 w-3" }),
+                      /* @__PURE__ */ jsx14(Percent3, { className: "h-3 w-3" }),
                       " Variables"
                     ]
                   }
                 ),
-                /* @__PURE__ */ jsxs13("span", { className: usage.used > usage.max ? "text-red-400" : "", children: [
+                /* @__PURE__ */ jsxs14("span", { className: usage.used > usage.max ? "text-red-400" : "", children: [
                   usage.used,
                   " / ",
                   usage.max,
@@ -2748,16 +3115,16 @@ function DiscordMessageBuilder({ value: incoming, onChange, formats = DEFAULT_FO
                 ] })
               ] })
             ] }),
-            /* @__PURE__ */ jsx13(DiscordPreview, { model: value, variables: allVariables, syntax, mentions: previewMentions, botName, botAvatar, watermark }),
-            /* @__PURE__ */ jsx13("p", { className: "text-[11px] leading-snug text-muted-foreground/70", children: "Discord may show the message slightly differently on some devices." }),
-            (errors.length > 0 || warnings.length > 0) && /* @__PURE__ */ jsxs13("div", { className: "space-y-1 rounded-lg border border-border/50 bg-card p-2 text-xs", children: [
-              errors.map((e, i) => /* @__PURE__ */ jsxs13("div", { className: "text-red-400", children: [
+            /* @__PURE__ */ jsx14(DiscordPreview, { model: value, variables: allVariables, syntax, mentions: previewMentions, botName, botAvatar, watermark, watermarkPosition }),
+            /* @__PURE__ */ jsx14("p", { className: "text-[11px] leading-snug text-muted-foreground/70", children: "Discord may show the message slightly differently on some devices." }),
+            (errors.length > 0 || warnings.length > 0) && /* @__PURE__ */ jsxs14("div", { className: "space-y-1 rounded-lg border border-border/50 bg-card p-2 text-xs", children: [
+              errors.map((e, i) => /* @__PURE__ */ jsxs14("div", { className: "text-red-400", children: [
                 "\u25CF ",
                 e.path,
                 ": ",
                 e.message
               ] }, `e${i}`)),
-              warnings.map((w, i) => /* @__PURE__ */ jsxs13("div", { className: "text-amber-400", children: [
+              warnings.map((w, i) => /* @__PURE__ */ jsxs14("div", { className: "text-amber-400", children: [
                 "\u25CF ",
                 w.path,
                 ": ",
@@ -2768,7 +3135,7 @@ function DiscordMessageBuilder({ value: incoming, onChange, formats = DEFAULT_FO
         }
       )
     ] })
-  ] }) }) }) }) });
+  ] }) }) }) }) }) });
 }
 export {
   BuilderContext,
