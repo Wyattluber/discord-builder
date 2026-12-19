@@ -67,7 +67,7 @@ function resolveUrl(url: string | undefined, vars: PreviewVars): string {
     (vars.values[name] != null ? String(vars.values[name]) : m));
 }
 
-function Accessory({ a, vars }: { a: SectionAccessory; vars: PreviewVars }) {
+export function Accessory({ a, vars }: { a: SectionAccessory; vars: PreviewVars }) {
   if (a.kind === "button") return <PreviewButton b={a.button} />;
   const url = resolveUrl(a.url, vars);
   return url && /^https?:\/\//.test(url) ? (

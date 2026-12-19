@@ -22,7 +22,8 @@ function groupVariables(vars: TemplateVariable[]): [string, TemplateVariable[]][
 
 const isImage = (name: string) => /avatar|icon|image/i.test(name);
 
-export function VariablePalette({ variables, onClose }: {
+export function VariablePalette({ variables, onClose, onInsert }: {
+  onInsert?: (token: string) => void;
   variables: TemplateVariable[];
   onClose: () => void;
 }) {
@@ -35,6 +36,7 @@ export function VariablePalette({ variables, onClose }: {
     : variables;
 
   const pick = (v: TemplateVariable) => {
+    if (onInsert) { onInsert(wrapVariable(v.name, syntax)); onClose(); return; }
     navigator.clipboard?.writeText(wrapVariable(v.name, syntax)).catch(() => {});
     setCopied(v.name);
     setTimeout(() => setCopied((c) => (c === v.name ? null : c)), 1200);
@@ -44,7 +46,7 @@ export function VariablePalette({ variables, onClose }: {
     <div className="overflow-hidden rounded-lg border border-border/60 bg-card">
       <div className="flex items-center gap-2 border-b border-border/40 px-3 py-2">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Variables</span>
-        <span className="text-[11px] text-muted-foreground/70">Click to copy</span>
+        <span className="text-[11px] text-muted-foreground/70">{onInsert ? "Click to insert" : "Click to copy"}</span>
         <button type="button" onClick={onClose} aria-label="Close" className="ml-auto rounded p-1 text-muted-foreground hover:bg-muted/50 hover:text-foreground">
           <X className="h-3.5 w-3.5" />
         </button>

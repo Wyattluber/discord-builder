@@ -139,7 +139,7 @@ function SeparatorBody({ node, onChange }: { node: SeparatorNode; onChange: (n: 
   );
 }
 
-function SectionBody({ node, onChange, variables, onUpload }: { node: SectionNode; onChange: (n: SectionNode) => void; variables?: TemplateVariable[]; onUpload?: UploadImageFn }) {
+function SectionBody({ node, onChange, variables, onUpload, inline }: { inline?: boolean; node: SectionNode; onChange: (n: SectionNode) => void; variables?: TemplateVariable[]; onUpload?: UploadImageFn }) {
   const setText = (i: number, v: string) => onChange({ ...node, texts: node.texts.map((t, k) => (k === i ? v : t)) });
   return (
     <div className="space-y-3">
@@ -147,10 +147,10 @@ function SectionBody({ node, onChange, variables, onUpload }: { node: SectionNod
         {node.texts.map((t, i) => (
           <div key={i} className="flex items-start gap-1">
             <div className="min-w-0 flex-1">
-              <MarkdownField label={`Text line ${i + 1}`} value={t} onChange={(v) => setText(i, v)} variables={variables} rows={2} />
+              {inline ? <span className="text-xs">Text line {i + 1}</span> : <MarkdownField label={`Text line ${i + 1}`} value={t} onChange={(v) => setText(i, v)} variables={variables} rows={2} />}
             </div>
             {node.texts.length > 1 && (
-              <Button variant="ghost" size="icon" className="mt-5" onClick={() => onChange({ ...node, texts: node.texts.filter((_, k) => k !== i) })}>
+              <Button variant="ghost" size="icon" className={inline ? "h-6 w-6" : "mt-5"} onClick={() => onChange({ ...node, texts: node.texts.filter((_, k) => k !== i) })}>
                 <Trash2 className="h-4 w-4 text-red-400" />
               </Button>
             )}
@@ -266,7 +266,9 @@ export function BlockBody({
   variables,
   onUpload,
   onUploadFile,
+  inlineSection,
 }: {
+  inlineSection?: boolean;
   node: Exclude<RootNode, ContainerNode>;
   onChange: (n: RootNode) => void;
   variables?: TemplateVariable[];
@@ -279,7 +281,7 @@ export function BlockBody({
     case "separator":
       return <SeparatorBody node={node} onChange={onChange} />;
     case "section":
-      return <SectionBody node={node} onChange={onChange} variables={variables} onUpload={onUpload} />;
+      return <SectionBody inline={inlineSection} node={node} onChange={onChange} variables={variables} onUpload={onUpload} />;
     case "action_row":
       return <ActionRowBody node={node} onChange={onChange} variables={variables} />;
     case "media_gallery":

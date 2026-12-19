@@ -75,3 +75,90 @@
   .dbx-colors .dbx-custom { min-height: 40px; }
   .dbx-picker .dbx-hex input { font-size: 16px; }
 }
+
+/* Visual Components V2 workspace. Keep editing controls out of the message flow. */
+.dbx-studio {
+  --studio-edge: #332e48;
+  --studio-dim: #aaa4c6;
+  --studio-action: #d3baff;
+  --studio-active: var(--color-dbx-accent-600, #9333ea);
+  color: #efedf7;
+  font-size: 13px;
+}
+.dbx-studio button:not(:disabled), .dbx-position select { cursor: pointer; }
+.dbx-tools, .dbx-modes, .dbx-modes button, .dbx-caption, .dbx-icon, .dbx-handle, .dbx-path, .dbx-heading, .dbx-link, .dbx-remove, .dbx-rights > div, .dbx-sheet-toggle, .dbx-outside button, .dbx-mark, .dbx-buttons { display: flex; align-items: center; gap: 6px; }
+.dbx-tools { flex-wrap: wrap; margin-bottom: 16px; }
+.dbx-modes { gap: 2px; border: 1px solid var(--studio-edge); border-radius: 7px; background: #211e31; padding: 3px; }
+.dbx-modes button { justify-content: center; gap: 7px; flex: 1; border-radius: 5px; font-size: 12px; min-height: 27px; padding: 0 14px; font-weight: 550; color: #c2bdda; }
+.dbx-modes button svg { width: 14px; height: 14px; flex: none; }
+.dbx-modes button:hover, .dbx-icon:hover:enabled { color: white; background: #302944; }
+.dbx-modes button[aria-pressed=true] { color: white; background: var(--studio-active); }
+.dbx-icon { justify-content: center; width: 30px; height: 30px; border-radius: 7px; }
+.dbx-icon:disabled { opacity: .35; }
+.dbx-workspace { display: grid; grid-template-columns: minmax(0, 1fr) min(38%,420px); gap: 20px; align-items: start; }
+.dbx-caption { justify-content: space-between; color: #a39bc5; height: 24px; margin-bottom: 5px; text-transform: uppercase; font-weight: 600; font-size: 12px; letter-spacing: .03em; }
+.dbx-studio .dbx-chat { padding: 20px 20px 18px; border-radius: 8px; background: #313338; }
+.dbx-chat > div > img { width: 38px; height: 38px; border-radius: 0; object-fit: contain; }
+.dbx-chat > div > div:last-child > div:first-child { margin-bottom: 9px; gap: 7px; }
+.dbx-chat > div > div:last-child > div:first-child > span:first-child { font-size: 15px; font-weight: 620; }
+.dbx-root, .dbx-container { display: flex; flex-direction: column; min-width: 0; gap: 9px; color: #dbdee1; font-size: 14px; line-height: 1.375; }
+.dbx-container { position: relative; border-radius: 5px; padding: 18px; background: #2b2d31; }
+.dbx-block { position: relative; min-width: 0; border-radius: 3px; }
+.dbx-block:hover { outline: 1px dashed #ffffff44; outline-offset: 4px; }
+.dbx-block.dbx-box:has(.dbx-block:hover) { outline: none; }
+.dbx-block[data-selected=true] { outline: 1px solid #ba9af6; outline-offset: 4px; }
+.dbx-root [data-over=true] { box-shadow: 0 -3px #ab8dff; }
+.dbx-write { width: 100%; padding: 0; background: none; color: inherit; outline: 0; font: inherit; letter-spacing: inherit; cursor: text; }
+.dbx-grip { position: absolute; width: 20px; top: 0; right: 100%; opacity: 0; display: grid; place-items: center; height: 20px; color: #c3bdd5; }
+.dbx-studio .dbx-grip:enabled { cursor: grab; }
+.dbx-block:hover > .dbx-grip, .dbx-block[data-selected=true] > .dbx-grip, .dbx-grip:focus-visible { opacity: 1; }
+.dbx-box:has(.dbx-block:hover) > .dbx-grip { opacity: 0; }
+.dbx-handle { position: absolute; top: -11px; right: 9px; gap: 6px; padding: 0 9px; min-height: 22px; font-size: 11px; font-weight: 550; background: #393a44; color: #d0cdda; border-radius: 7px; }
+.dbx-handle:hover, .dbx-box[data-selected=true] .dbx-handle { background: #514174; color: white; }
+.dbx-box + .dbx-box, .dbx-block + .dbx-outside { margin-top: 11px; }
+.dbx-outside { position: relative; padding: 8px 14px; border: 1px dashed #ffffff25; border-radius: 8px; }
+.dbx-outside button { width: 100%; min-height: 32px; text-align: left; color: #b4b5c3; font-size: 12px; }
+.dbx-outside:hover, .dbx-outside[data-over=true] { border-color: #b493f0; }
+.dbx-outside:hover button { color: white; }
+.dbx-buttons { flex-wrap: wrap; gap: 8px; }
+.dbx-buttons button > span { min-height: 32px; padding: 0 15px; border-radius: 7px; font-size: 13px; font-weight: 580; }
+.dbx-buttons button[aria-pressed=true] { outline: 2px solid #d6b7ff; outline-offset: 2px; border-radius: 7px; }
+.dbx-plus { border: 1px dashed #ffffff40; border-radius: 7px; width: 36px; height: 32px; display: grid; place-items: center; }
+.dbx-mark { border-top: 1px solid #ffffff17; padding-top: 12px; color: #aaaeba; font-size: 12px; }
+.dbx-add { margin: 15px 0 6px; }
+.dbx-add > div { gap: 7px; }
+.dbx-add button, .dbx-add-in button { background: #14121f; min-height: 29px; padding: 0 12px; border: 1px solid #302b47; font-size: 12px; font-weight: 480; color: #c2bdda; border-radius: 99px; }
+.dbx-add-in { padding-top: 12px; border-top: 1px solid #ffffff17; margin-top: 4px; }
+.dbx-add-in button { padding: 0 9px; min-height: 26px; border-color: #ffffff1f; background: #202027; color: #e1dbf2; border-radius: 5px; }
+.dbx-add button:hover, .dbx-add-in button:hover { background: #39314c; border-color: #9c75ce; }
+.dbx-side { position: sticky; top: 0; min-width: 0; overflow: auto; max-height: max(320px,calc(92dvh - 225px)); scrollbar-width: thin; scrollbar-color: #393353 transparent; }
+.dbx-inspector { display: flex; flex-direction: column; gap: 13px; padding: 16px 18px; background: #1e1b2b; border: 1px solid #332f46; border-radius: 9px; }
+.dbx-side > div + .dbx-inspector:not(:nth-child(2)) { margin-top: 10px; }
+.dbx-path { color: #b5aed1; font-size: 12px; gap: 4px; }
+.dbx-path button, .dbx-link { color: var(--studio-action); font-weight: 520; }
+.dbx-heading { border-bottom: 1px solid var(--studio-edge); gap: 1px; padding-bottom: 10px; }
+.dbx-heading strong { font-size: 17px; margin-right: auto; overflow-wrap: anywhere; min-width: 0; }
+.dbx-heading button { background: #282337; flex-shrink: 0; }
+.dbx-link, .dbx-remove { align-self: flex-start; font-size: 12px; padding: 7px; min-height: 32px; border-radius: 6px; }
+.dbx-link:hover, .dbx-remove:hover { background: #ffffff09; }
+.dbx-remove { color: #ffb6ba; }
+.dbx-position { display: grid; gap: 6px; }
+.dbx-position span { position: relative; }
+.dbx-position svg { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); pointer-events: none; }
+.dbx-position select { width: 100%; appearance: none; background: #262238; border: 1px solid #393353; border-radius: 7px; padding: 9px 32px 9px 11px; }
+.dbx-rights { color: #aaa2cb; font-size: 12px; background: #181523; border: 1px solid #332c4b; padding: 12px; border-radius: 10px; }
+.dbx-rights > div { margin-bottom: 7px; color: #d8b4fe; font-size: 13px; font-weight: 540; }
+@media (max-width: 1023px) {
+  .dbx-workspace { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .dbx-side { position: static; max-height: none; overflow: visible; }
+  .dbx-studio .dbx-chat { padding: 14px 10px; }
+  .dbx-chat > div { gap: 6px; }
+  .dbx-chat > div > img { width: 26px; height: 26px; }
+  .dbx-container { padding: 16px 9px 12px; }
+  .dbx-inspector { padding: 12px; }
+  .dbx-modes button { min-height: 34px; padding: 0 8px; gap: 4px; }
+  .dbx-tools { gap: 4px; margin-bottom: 10px; }
+  .dbx-add button, .dbx-add-in button, .dbx-icon, .dbx-link, .dbx-remove { min-height: 38px; }
+  .dbx-write { font-size: 16px; }
+  .dbx-sheet-toggle { position: sticky; bottom: 0; width: 100%; justify-content: center; padding: 10px; border-radius: 8px; background: #312843; color: #efe7ff; z-index: 1; }
+}

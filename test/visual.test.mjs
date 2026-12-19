@@ -41,7 +41,12 @@ for (const compact of [false, true]) {
     assert.equal(document.querySelector('input[type=color]'), null);
     editor = 'visual';
     await act(async () => render());
-    assert.ok(document.body.textContent.includes('Welcome Wyatt'));
+    assert.ok(document.body.textContent.includes('## Welcome %name%'));
+    assert.equal(document.querySelectorAll('[role=textbox]').length, 1);
+    assert.ok(!button('Done'));
+    assert.ok(!button('Bold'));
+    assert.ok(document.querySelector('.dbx-outside'));
+    await act(async () => document.querySelector('[aria-label="Edit Text display"]').focus());
     await click(document.querySelector('[aria-label="Edit Text display"]'));
     const field = document.querySelector('[role=textbox]');
     assert.equal(document.activeElement, field);
@@ -51,14 +56,20 @@ for (const compact of [false, true]) {
       field.dispatchEvent(new window.Event('input', { bubbles: true }));
     });
     assert.equal(value.components[0].children[0].content, text);
-    await click('Done');
-    await click('Preview');
+    if (compact) await click(document.querySelector('.dbx-sheet-toggle'));
+    await click('Variables');
+    await click(document.querySelector('button[title] .font-mono') ?? document.querySelector('.dbx-side .font-mono'));
+    assert.equal(value.components[0].children[0].content.length, text.length + 6);
+    await click('Undo');
+    assert.equal(value.components[0].children[0].content, text);
+    await click('Test');
     await click('Mobile');
     assert.ok(document.body.textContent.includes('Wyatt'));
     assert.ok(!document.body.textContent.includes('##'));
     assert.ok(!button('Undo'));
     await click('Edit');
     await click('Action row');
+    if (compact) await click(document.querySelector('[aria-label="Back to message"]'));
     await click('Add button');
     assert.equal(value.components[0].children[1].buttons.length, 2);
     const position = [...document.querySelectorAll('select')].find(s => s.textContent.includes('Outside containers'));
@@ -71,6 +82,7 @@ for (const compact of [false, true]) {
     await click('Undo');
     const before = serialize(value);
     assert.ok(!JSON.stringify(before).includes('Test footer'));
+    if (compact) await click(document.querySelector('[aria-label="Back to message"]'));
     await click('Container 1');
     await click('Custom color');
     assert.equal(document.querySelector('input[type=color]'), null);
@@ -116,3 +128,40 @@ for (const compact of [false, true]) {
     assert.equal(document.querySelector('[role=textbox]').textContent, text);
   });
 }
+
+test('template additions stay above the footer and moving them outside preserves the text', async t => {
+  window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+  const container = makeContainer();
+  container.children[0].content = '## Title';
+  container.children.push(
+    { type: 'separator', id: 'separator', divider: true, spacing: 'small' },
+    { type: 'text', id: 'footer', content: '-# %branding%' },
+  );
+  let value = { components: [container] };
+  const root = createRoot(document.getElementById('app'));
+  t.after(() => act(async () => root.unmount()));
+  const render = () => root.render(createElement(DiscordMessageBuilder, {
+    value, editor: 'visual', onChange: next => { value = next; render(); },
+    templateView: { server: false, switchTo() {}, footerToken: '%branding%' },
+  }));
+  await act(async () => render());
+  assert.ok(button('Template') && button('Server') && button('Test'));
+  await click('Text display');
+  const children = value.components[0].children;
+  assert.deepEqual(children.map(n => n.type), ['text', 'text', 'separator', 'text']);
+  assert.equal(children.at(-1).id, 'footer');
+  const handles = document.querySelectorAll('.dbx-container .dbx-grip');
+  const target = document.querySelector('.dbx-outside');
+  const drag = (el, type) => act(async () => {
+    const event = new window.Event(type, { bubbles: true, cancelable: true });
+    event.dataTransfer = { setData() {}, setDragImage() {} };
+    el.dispatchEvent(event);
+  });
+  await drag(handles[0], 'dragstart');
+  await drag(target, 'dragover');
+  await drag(target, 'drop');
+  assert.equal(value.components[1].content, '## Title');
+  assert.equal(value.components[0].children.at(-1).id, 'footer');
+  await click('Undo');
+  assert.equal(value.components[0].children[0].content, '## Title');
+});

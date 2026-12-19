@@ -1,7 +1,31 @@
 import * as react from 'react';
 import react__default, { ReactNode, ButtonHTMLAttributes, InputHTMLAttributes, TextareaHTMLAttributes, ComponentType } from 'react';
-import { ButtonActionData, TemplateVariable, MessageModel, PlaceholderSyntax, MessageFormat } from './core.js';
+import { PlaceholderSyntax, TemplateVariable, ButtonActionData, MessageModel, MessageFormat } from './core.js';
 export { ButtonAction, ButtonActionType, ButtonNode, CLICKER_VARIABLES, ContainerChild, ContainerNode, DISCORD_VARIABLES, EmbedAuthor, EmbedField, EmbedFooter, EmbedNode, IS_COMPONENTS_V2, LIMITS, PERCENT_PLACEHOLDERS, RootNode, SerializedMessage, ValidationIssue, applyVariableSamples, countEmbedChars, deserialize, emptyEmbedMessage, emptyMessage, isEmptyEmbed, makeBlock, makeContainer, makeEmbed, makeEmbedField, mergeVariables, messageFormat, serialize, serializeJson, startingMessage, substituteVariables, validate, variablePattern, wrapVariable } from './core.js';
+
+type VarMap = Record<string, string>;
+/**
+ * What the preview needs to resolve variables: the sample values plus the
+ * syntax they are written in. Carried as one object so every renderer below
+ * passes it along unchanged.
+ */
+interface PreviewVars {
+    values: VarMap;
+    syntax: PlaceholderSyntax;
+}
+interface Mentions {
+    users?: Record<string, string>;
+    roles?: Record<string, string>;
+    channels?: Record<string, string>;
+}
+declare function variablesToMap(vars?: TemplateVariable[], syntax?: PlaceholderSyntax): VarMap;
+/** Sample values plus syntax, ready to hand to the renderers below. */
+declare function previewVars(vars?: TemplateVariable[], syntax?: PlaceholderSyntax): PreviewVars;
+declare function Markdown({ text, vars, mentions }: {
+    text: string;
+    vars: PreviewVars;
+    mentions?: Mentions;
+}): react__default.JSX.Element;
 
 /** Uploads an image and resolves to its public URL. Injected by the host app. */
 type UploadImageFn = (file: File) => Promise<string>;
@@ -155,6 +179,12 @@ declare const SyntaxContext: react.Context<PlaceholderSyntax>;
 interface DiscordMessageBuilderProps {
     /** Opt into editing Components V2 in the message itself. Embeds keep their own editor. */
     editor?: "classic" | "visual";
+    /** Optional, host-controlled scratch copy for comparing the server editing experience. */
+    templateView?: {
+        server: boolean;
+        switchTo: (server: boolean) => void;
+        footerToken?: string;
+    };
     value: MessageModel;
     onChange: (model: MessageModel) => void;
     /** What the editor offers: Components V2 blocks, classic embeds, or both
@@ -182,31 +212,7 @@ interface DiscordMessageBuilderProps {
     integrations?: BuilderIntegrations;
     className?: string;
 }
-declare function DiscordMessageBuilder({ value: incoming, onChange, editor, formats, variables, syntax, sampleOverrides, onUploadImage, onUploadFile, botName, botAvatar, watermark, watermarkPosition, integrations, className }: DiscordMessageBuilderProps): react.JSX.Element;
-
-type VarMap = Record<string, string>;
-/**
- * What the preview needs to resolve variables: the sample values plus the
- * syntax they are written in. Carried as one object so every renderer below
- * passes it along unchanged.
- */
-interface PreviewVars {
-    values: VarMap;
-    syntax: PlaceholderSyntax;
-}
-interface Mentions {
-    users?: Record<string, string>;
-    roles?: Record<string, string>;
-    channels?: Record<string, string>;
-}
-declare function variablesToMap(vars?: TemplateVariable[], syntax?: PlaceholderSyntax): VarMap;
-/** Sample values plus syntax, ready to hand to the renderers below. */
-declare function previewVars(vars?: TemplateVariable[], syntax?: PlaceholderSyntax): PreviewVars;
-declare function Markdown({ text, vars, mentions }: {
-    text: string;
-    vars: PreviewVars;
-    mentions?: Mentions;
-}): react__default.JSX.Element;
+declare function DiscordMessageBuilder({ value: incoming, onChange, editor, templateView, formats, variables, syntax, sampleOverrides, onUploadImage, onUploadFile, botName, botAvatar, watermark, watermarkPosition, integrations, className }: DiscordMessageBuilderProps): react.JSX.Element;
 
 declare function MessageComponents({ model, variables, mentions, syntax }: {
     model: MessageModel;

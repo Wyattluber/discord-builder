@@ -236,7 +236,8 @@ export const EmojiTextarea = forwardRef<EmojiTextareaHandle, {
   /** Names for the mention chips; without them a chip reads @user, @role or #channel. */
   mentions?: Mentions;
   className?: string;
-}>(function EmojiTextarea({ value, onChange, rows = 4, max, placeholder, ariaLabel, onKeyDown, onBlur, onCaret, mentions, className = "" }, ref) {
+  inline?: boolean;
+}>(function EmojiTextarea({ inline, value, onChange, rows = 4, max, placeholder, ariaLabel, onKeyDown, onBlur, onCaret, mentions, className = "" }, ref) {
   const root = useRef<HTMLDivElement>(null);
   const names = useRef(mentions);
   names.current = mentions;
@@ -363,7 +364,7 @@ export const EmojiTextarea = forwardRef<EmojiTextareaHandle, {
     if (e.key === "Enter" && !composing.current) { e.preventDefault(); replaceSelection("\n"); }
   }
 
-  const minHeight = `calc(${rows} * 1.25rem + 1rem + 2px)`;
+  const minHeight = inline ? "1.375em" : `calc(${rows} * 1.25rem + 1rem + 2px)`;
 
   return (
     <div style={{ position: "relative" }}>
@@ -375,7 +376,7 @@ export const EmojiTextarea = forwardRef<EmojiTextareaHandle, {
         contentEditable
         suppressContentEditableWarning
         spellCheck
-        className={`w-full overflow-hidden rounded-lg border border-border bg-muted px-3 py-2 text-sm text-foreground outline-none focus:border-dbx-accent-500 ${className}`}
+        className={inline ? "dbx-write" : `w-full overflow-hidden rounded-lg border border-border bg-muted px-3 py-2 text-sm text-foreground outline-none focus:border-dbx-accent-500 ${className}`}
         // Inline, not utility classes: without pre-wrap the browser collapses
         // spaces and line breaks while editing, which would change the value
         style={{ minHeight, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
@@ -407,7 +408,7 @@ export const EmojiTextarea = forwardRef<EmojiTextareaHandle, {
       {value === "" && placeholder && (
         <span
           className="select-none text-sm text-muted-foreground/60"
-          style={{ position: "absolute", left: "0.75rem", top: "0.5rem", pointerEvents: "none", whiteSpace: "pre-wrap" }}
+          style={{ position: "absolute", left: inline ? 0 : "0.75rem", top: inline ? 0 : "0.5rem", pointerEvents: "none", whiteSpace: "pre-wrap" }}
         >
           {placeholder}
         </span>

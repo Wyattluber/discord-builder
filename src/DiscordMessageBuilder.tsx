@@ -84,6 +84,8 @@ function summarize(node: RootNode): string {
 export interface DiscordMessageBuilderProps {
   /** Opt into editing Components V2 in the message itself. Embeds keep their own editor. */
   editor?: "classic" | "visual";
+  /** Optional, host-controlled scratch copy for comparing the server editing experience. */
+  templateView?: { server: boolean; switchTo: (server: boolean) => void; footerToken?: string };
   value: MessageModel;
   onChange: (model: MessageModel) => void;
   /** What the editor offers: Components V2 blocks, classic embeds, or both
@@ -114,7 +116,7 @@ export interface DiscordMessageBuilderProps {
 
 const DEFAULT_FORMATS: MessageFormat[] = ["components"];
 
-export function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", formats = DEFAULT_FORMATS, variables, syntax = PERCENT_PLACEHOLDERS, sampleOverrides, onUploadImage, onUploadFile, botName, botAvatar, watermark, watermarkPosition, integrations, className = "" }: DiscordMessageBuilderProps) {
+export function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", templateView, formats = DEFAULT_FORMATS, variables, syntax = PERCENT_PLACEHOLDERS, sampleOverrides, onUploadImage, onUploadFile, botName, botAvatar, watermark, watermarkPosition, integrations, className = "" }: DiscordMessageBuilderProps) {
   const offered = formats.length > 0 ? formats : DEFAULT_FORMATS;
   // A blank starter in a format the host does not offer (a fallback built
   // with startingMessage on an embeds-only page) opens as an empty message in
@@ -199,15 +201,25 @@ export function DiscordMessageBuilder({ value: incoming, onChange, editor = "cla
     );
   }
 
+  // A platform template may end in a dedicated footer and divider. Leave
+  // those together when adding a block. The template author can still move them.
+  function append<T extends RootNode>(list: T[], block: T): T[] {
+    const token = visual && templateView?.footerToken;
+    const last = list.at(-1);
+    if (!token || last?.type !== "text" || last.content.trim().replace(/^-#\s+/, "") !== token) return [...list, block];
+    const index = list.length - (list.at(-2)?.type === "separator" ? 2 : 1);
+    return [...list.slice(0, index), block, ...list.slice(index)];
+  }
+
   function addRoot(kind: BlockKind) {
     const block = makeBlock(kind);
-    set([...value.components, block]);
+    set(append(value.components, block));
     return block;
   }
 
   function addChild(containerId: string, kind: BlockKind) {
     const child = makeChildBlock(kind as Exclude<BlockKind, "container">);
-    set(value.components.map((n) => (n.id === containerId && n.type === "container" ? { ...n, children: [...n.children, child] } : n)));
+    set(value.components.map((n) => (n.id === containerId && n.type === "container" ? { ...n, children: append(n.children, child) } : n)));
     return child;
   }
 
@@ -334,9 +346,9 @@ export function DiscordMessageBuilder({ value: incoming, onChange, editor = "cla
           history={history} compact={compact} issues={issues} usage={usage}
           onUpload={onUploadImage} onUploadFile={onUploadFile}
           updateNode={updateNode} deleteNode={deleteNode} addRoot={addRoot} addChild={addChild}
-          dragFor={dragPropsFor} moveFor={movePropsFor}
+          moveFor={movePropsFor}
           formatSwitch={switchable.length > 1 && <SegmentToggle options={switchable} value={format} onChange={switchFormat} />}
-          palette={paletteOpen && <VariablePalette variables={allVariables} onClose={() => setPaletteOpen(false)} />}
+          templateView={templateView} paletteOpen={paletteOpen} closePalette={() => setPaletteOpen(false)}
           openPalette={() => setPaletteOpen(true)}
         />
       ) : <>

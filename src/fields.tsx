@@ -305,6 +305,8 @@ export function MarkdownField({
   onChange,
   variables,
   rows = 4,
+  inline = false,
+  inputRef,
   max = 4000,
   placeholder,
 }: {
@@ -313,10 +315,13 @@ export function MarkdownField({
   onChange: (v: string) => void;
   variables?: TemplateVariable[];
   rows?: number;
+  inline?: boolean;
+  inputRef?: React.RefObject<EmojiTextareaHandle>;
   max?: number;
   placeholder?: string;
 }) {
-  const ref = useRef<EmojiTextareaHandle>(null);
+  const local = useRef<EmojiTextareaHandle>(null);
+  const ref = inputRef ?? local;
   const { roles, searchUsers } = useBuilderIntegrations();
   const channels = useNameableChannels();
   const names = useMentionNamesContext();
@@ -436,7 +441,7 @@ export function MarkdownField({
     <div className="min-w-0 space-y-1">
       {/* Narrow cards would push the toolbar past the card edge, so label and
           toolbar wrap onto their own rows instead of scrolling sideways. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+      {!inline && <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <FieldLabel>
           {label} <span className="ml-1 font-normal normal-case text-muted-foreground/60">· {value.length}/{max}</span>
         </FieldLabel>
@@ -469,9 +474,10 @@ export function MarkdownField({
           <ToolbarButton title="Heading" onClick={() => prefixLine("## ")}><Heading className="h-3.5 w-3.5" /></ToolbarButton>
           <ToolbarButton title="Bullet list" onClick={() => prefixLine("- ")}><List className="h-3.5 w-3.5" /></ToolbarButton>
         </div>
-      </div>
+      </div>}
       <div className="relative">
         <EmojiTextarea
+          inline={inline}
           ref={ref}
           rows={rows}
           max={max}
