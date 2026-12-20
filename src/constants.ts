@@ -5,6 +5,7 @@ import type {
   ActionRowNode,
   ButtonNode,
   ButtonStyleName,
+  CollapsibleItem,
   ContainerChild,
   ContainerNode,
   EmbedField,
@@ -29,6 +30,8 @@ export const LIMITS = {
   actionRowButtons: 5,
   sectionTexts: 3,
   galleryItems: 10,
+  collapsibleItems: 10,
+  collapsibleLabelChars: 100,
   textDisplayChars: 4000,
   buttonLabelChars: 80,
   // Classic messages: the text, the embeds and the rows under them
@@ -124,9 +127,11 @@ export function makeContainer(): ContainerNode {
   };
 }
 
-/** Block kinds that may be added at the top level. */
-export const ROOT_BLOCK_KINDS = [
-  "container",
+export function makeCollapsibleItem(): CollapsibleItem {
+  return { id: uid("item"), label: "More details", description: "", expanded: false, children: [makeText()] };
+}
+
+export const ITEM_BLOCK_KINDS = [
   "text",
   "section",
   "separator",
@@ -135,15 +140,8 @@ export const ROOT_BLOCK_KINDS = [
   "action_row",
 ] as const;
 
-/** Block kinds allowed inside a container (everything except nested containers). */
-export const CHILD_BLOCK_KINDS = [
-  "text",
-  "section",
-  "separator",
-  "media_gallery",
-  "file",
-  "action_row",
-] as const;
+export const CHILD_BLOCK_KINDS = [...ITEM_BLOCK_KINDS, "collapsible"] as const;
+export const ROOT_BLOCK_KINDS = ["container", ...CHILD_BLOCK_KINDS] as const;
 
 export type BlockKind = (typeof ROOT_BLOCK_KINDS)[number] | "slot";
 
@@ -155,6 +153,7 @@ export const BLOCK_LABELS: Record<BlockKind, string> = {
   media_gallery: "Media gallery",
   file: "File",
   action_row: "Action row",
+  collapsible: "Collapsible",
   slot: "Dynamic block",
 };
 
@@ -166,6 +165,7 @@ export const BLOCK_DESCRIPTIONS: Record<BlockKind, string> = {
   media_gallery: "One or more images in a gallery.",
   file: "Attaches a file to the message.",
   action_row: "A row of up to 5 buttons.",
+  collapsible: "Group content that members can expand or collapse.",
   slot: "Live actions or content provided by this project.",
 };
 
@@ -183,6 +183,8 @@ export function makeBlock(kind: BlockKind): RootNode {
       return makeMediaGallery();
     case "file":
       return makeFile();
+    case "collapsible":
+      return { type: "collapsible", id: uid("fold"), items: [makeCollapsibleItem()] };
     case "slot":
       return { type: "slot", id: uid("slot"), source: "", layout: "auto", visible: 3 };
     case "action_row":

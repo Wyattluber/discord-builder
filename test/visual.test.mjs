@@ -276,3 +276,53 @@ for (const compact of [false, true]) {
     assert.ok(!JSON.stringify(serialize(value)).includes('dbx.slot'));
   });
 }
+
+for (const compact of [false,true]) {
+  test('Collapsible can be added inside and outside, previewed and reopened in Classic (' + (compact ? 'compact' : 'desktop') + ')', async t => {
+    window.matchMedia = () => ({ matches:compact, addEventListener(){}, removeEventListener(){} });
+    let editor = 'visual';
+    const root = createRoot(document.getElementById('app'));
+    t.after(() => act(async () => root.unmount()));
+    let value = {components:[makeContainer()]};
+    const render = () => root.render(createElement(DiscordMessageBuilder,{value, editor,
+      onChange: next => {value = next; render();}}));
+    const back = async () => { if(compact) await click(document.querySelector('[aria-label="Back to message"]')); };
+    const pill = scope => [...document.querySelectorAll(scope + ' button')].find(b => b.textContent.trim() === 'Collapsible');
+    await act(async () => render());
+    await click(pill('.dbx-container .dbx-add-in'));
+    assert.equal(value.components[0].children.at(-1).type,'collapsible');
+    assert.ok(!pill('.dbx-fold-settings .dbx-add-in'));
+    const label = document.querySelector('.dbx-fold-settings input');
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(label,'Need help?');
+      label.dispatchEvent(new window.Event('input',{bubbles:true}));
+    });
+    const text = document.querySelector(compact ? '.dbx-fold-settings [role=textbox]' : '[aria-label="Edit item text"]');
+    await act(async () => {
+      text.textContent = 'Here is the answer';
+      text.dispatchEvent(new window.Event('input',{bubbles:true}));
+    });
+    await click('Add item');
+    assert.equal(value.components[0].children.at(-1).items.length,2);
+    await click('Remove Item 2');
+    await back();
+    await click(pill('.dbx-add'));
+    assert.equal(value.components.at(-1).type,'collapsible');
+    await click('Undo');
+    await back();
+    await click('Test');
+    const details = document.querySelector('.dbx-fold details');
+    assert.equal(details.open,false);
+    assert.equal(details.querySelector('summary').textContent,'Need help?');
+    await click(details.querySelector('summary'));
+    assert.equal(details.open,true);
+    assert.match(details.textContent,/Here is the answer/);
+    assert.equal(serialize(value).components[0].components.at(-1).items[0].expanded,false);
+    editor='classic';
+    await act(async () => render());
+    assert.ok(document.querySelector('.dbx-fold-settings'));
+    assert.equal([...document.querySelectorAll('button')].filter(b => b.textContent.trim() === 'Collapsible').length >= 2,true);
+    assert.equal(document.querySelector('.dbx-fold-settings input').value,'Need help?');
+    assert.equal(serialize(value).components[0].components.at(-1).items[0].components[0].content,'Here is the answer');
+  });
+}

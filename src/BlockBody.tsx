@@ -2,17 +2,22 @@
 // (accent / spoiler) live in ContainerProps; its children are rendered by the
 // orchestrator so they can nest visually.
 
-import { Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { AddComponentBar } from "./AddComponent";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { Button } from "./ui";
 import { DiscordActionEditor } from "./ButtonActions";
 import { ColorField } from "./ColorField";
-import { BUTTON_STYLE_OPTIONS, LIMITS, makeButton, uid } from "./constants";
+import { BLOCK_LABELS, BUTTON_STYLE_OPTIONS, ITEM_BLOCK_KINDS, LIMITS, makeBlock, makeButton, makeCollapsibleItem, uid } from "./constants";
 import { useBuilderIntegrations } from "./context";
 import { FieldLabel, FileField, ImageField, MarkdownField, SegmentToggle, SwitchRow, TextField, type UploadFileFn, type UploadImageFn } from "./fields";
 import type {
   ActionRowNode,
   ButtonNode,
   ButtonStyleName,
+  CollapsibleChild,
+  CollapsibleItem,
+  CollapsibleNode,
   ContainerNode,
   FileNode,
   MediaGalleryNode,
@@ -276,6 +281,8 @@ export function BlockBody({
   onUploadFile?: UploadFileFn;
 }) {
   switch (node.type) {
+    case "collapsible":
+      return <CollapsibleBody node={node} onChange={onChange} variables={variables} onUpload={onUpload} onUploadFile={onUploadFile}/>;
     case "text":
       return <TextBody node={node} onChange={onChange} variables={variables} />;
     case "separator":
@@ -289,4 +296,67 @@ export function BlockBody({
     case "file":
       return <FileBody node={node} onChange={onChange} onUploadFile={onUploadFile} />;
   }
+}
+
+function shifted<T>(list: T[], index: number, step: number) {
+  const copy = [...list];
+  const [entry] = copy.splice(index, 1);
+  copy.splice(index + step, 0, entry);
+  return copy;
+}
+
+function ItemTools({ label, index, count, move, remove }: {
+  label: string; index: number; count: number; move: (step: number) => void; remove: () => void;
+}) {
+  return <div className="dbx-item-tools">
+    <strong>{label}</strong>
+    <button type="button" title={"Move " + label + " up"} disabled={!index} onClick={() => move(-1)}><ArrowUp size={14}/></button>
+    <button type="button" title={"Move " + label + " down"} disabled={index === count - 1} onClick={() => move(1)}><ArrowDown size={14}/></button>
+    <button type="button" title={"Remove " + label} disabled={count === 1} onClick={remove}><Trash2 size={14}/></button>
+  </div>;
+}
+
+export function CollapsibleBody({node, onChange, variables, onUpload, onUploadFile, active, onSelect, inline}: {
+  node: CollapsibleNode; onChange: (node: CollapsibleNode) => void;
+  variables?: TemplateVariable[]; onUpload?: UploadImageFn; onUploadFile?: UploadFileFn;
+  active?: string; onSelect?: (id: string) => void; inline?: boolean;
+}) {
+  const [current, setCurrent] = useState("");
+  const select = onSelect ?? setCurrent;
+  const items = node.items;
+  const item = items.find(it => it.id === (active ?? current)) ?? items[0];
+  const index = items.indexOf(item);
+  const replace = (next: CollapsibleItem[]) => onChange({ ...node, items: next });
+  const patch = (update: Partial<CollapsibleItem>) => replace(items.map(it => it === item ? { ...it, ...update } : it));
+  function add() {
+    const next = makeCollapsibleItem();
+    replace([...items, next]);
+    select(next.id);
+  }
+  return <div className="dbx-fold-settings space-y-3">
+    <div className="dbx-item-tabs">
+      {items.map((it, i) => <button key={it.id} type="button" title={it.label} aria-pressed={it === item}
+        onClick={() => select(it.id)}>{i+1}</button>)}
+      {items.length < LIMITS.collapsibleItems && <button type="button" onClick={add}><Plus size={14}/> Add item</button>}
+    </div>
+    {item && <div key={item.id} className="space-y-3">
+      <ItemTools label={"Item " + (index + 1)} index={index} count={items.length}
+        move={step => { replace(shifted(items, index, step)); select(item.id); }}
+        remove={() => { const rest = items.filter(it => it !== item); replace(rest); select(rest[Math.min(index, rest.length - 1)].id); }}/>
+      <TextField label="Label" placeholder="More details" value={item.label} max={LIMITS.collapsibleLabelChars} onChange={label => patch({label})}/>
+      <TextField label="Description" placeholder="Optional" value={item.description} max={LIMITS.collapsibleLabelChars} onChange={description => patch({description})}/>
+      <SwitchRow label="Expanded by default" checked={item.expanded} onChange={expanded => patch({expanded})}/>
+      {item.children.map((child, i) => <div key={child.id} className="space-y-2 border-t border-border pt-2">
+        <ItemTools label={BLOCK_LABELS[child.type]} index={i} count={item.children.length}
+          move={step => patch({children:shifted(item.children, i, step)})}
+          remove={() => patch({children:item.children.filter(c => c !== child)})}/>
+        {inline && child.type === "text"
+          ? <p className="text-xs text-muted-foreground">Write directly in the expanded item.</p>
+          : <BlockBody node={child} variables={variables} onUpload={onUpload} onUploadFile={onUploadFile}
+            onChange={next => patch({children:item.children.map(c => c === child ? next as CollapsibleChild : c)})}/>}
+      </div>)}
+      <div className="dbx-add-in"><AddComponentBar kinds={ITEM_BLOCK_KINDS} onAdd={kind =>
+        patch({children:[...item.children, makeBlock(kind) as CollapsibleChild]})}/></div>
+    </div>}
+  </div>;
 }

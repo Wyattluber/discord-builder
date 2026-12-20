@@ -1,7 +1,7 @@
 import {
   applyTemplatePins,
   resolveSlots
-} from "./chunk-UGUXH2JN.js";
+} from "./chunk-DISB4DMS.js";
 
 // src/runtime.ts
 var PERCENT_PLACEHOLDERS = { open: "%", close: "%" };
@@ -97,9 +97,19 @@ function stripEmptyText(value) {
     return;
   }
   if (!value || typeof value !== "object") return;
+  if (value.type === 24 && Array.isArray(value.items)) {
+    value.items.forEach(stripEmptyText);
+    value.items = value.items.filter((item) => item?.components?.length && String(item.label ?? "").trim());
+    for (const item of value.items) {
+      item.label = String(item.label).slice(0, 100);
+      if (String(item.description ?? "").trim()) item.description = String(item.description).slice(0, 100);
+      else delete item.description;
+    }
+  }
   if (Array.isArray(value.components)) {
     value.components.forEach(stripEmptyText);
     value.components = value.components.filter((child) => {
+      if (child?.type === 24) return child.items?.length > 0;
       if (child?.type === 10) return String(child.content ?? "").trim().length > 0;
       if ((child?.type === 17 || child?.type === 9) && Array.isArray(child.components)) {
         return child.components.length > 0;
@@ -140,7 +150,7 @@ function cleanEmbeds(embeds, syntax = PERCENT_PLACEHOLDERS) {
   });
 }
 function hasSlots(nodes) {
-  return nodes.some((n) => n?.type === "dbx.slot" || n?.dbx_pin || Array.isArray(n?.components) && hasSlots(n.components));
+  return nodes.some((n) => n?.type === "dbx.slot" || n?.dbx_pin || n?.type === 24 && Array.isArray(n.items) && hasSlots(n.items) || Array.isArray(n?.components) && hasSlots(n.components));
 }
 function restBody(components, files, allowedMentions, edit = false) {
   if (hasSlots(components)) throw new Error("Unresolved dynamic block");

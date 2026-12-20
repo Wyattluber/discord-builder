@@ -158,7 +158,7 @@ function sourceBlocks(source, raw, inside = false) {
   return result;
 }
 function countRendered(list) {
-  return list.reduce((sum, c) => sum + 1 + (Array.isArray(c.components) ? countRendered(c.components) : 0) + (c.accessory ? countRendered([c.accessory]) : 0) + (c.type === 25 ? (c.groups ?? []).reduce((n, g) => n + (g.components?.length ?? 0), 0) : 0), 0);
+  return list.reduce((sum, c) => sum + 1 + (Array.isArray(c.components) ? countRendered(c.components) : 0) + (c.type === 24 ? (c.items ?? []).reduce((n, item) => n + countRendered(item.components ?? []), 0) : 0) + (c.accessory ? countRendered([c.accessory]) : 0) + (c.type === 25 ? (c.groups ?? []).reduce((n, g) => n + (g.components?.length ?? 0), 0) : 0), 0);
 }
 function resolveSlots(list, sources, checkLimit = true) {
   const available = new Map(sources.map((s) => [s.key, s]));
@@ -279,9 +279,19 @@ function stripEmptyText(value) {
     return;
   }
   if (!value || typeof value !== "object") return;
+  if (value.type === 24 && Array.isArray(value.items)) {
+    value.items.forEach(stripEmptyText);
+    value.items = value.items.filter((item) => item?.components?.length && String(item.label ?? "").trim());
+    for (const item of value.items) {
+      item.label = String(item.label).slice(0, 100);
+      if (String(item.description ?? "").trim()) item.description = String(item.description).slice(0, 100);
+      else delete item.description;
+    }
+  }
   if (Array.isArray(value.components)) {
     value.components.forEach(stripEmptyText);
     value.components = value.components.filter((child) => {
+      if (child?.type === 24) return child.items?.length > 0;
       if (child?.type === 10) return String(child.content ?? "").trim().length > 0;
       if ((child?.type === 17 || child?.type === 9) && Array.isArray(child.components)) {
         return child.components.length > 0;
@@ -322,7 +332,7 @@ function cleanEmbeds(embeds, syntax = PERCENT_PLACEHOLDERS) {
   });
 }
 function hasSlots(nodes) {
-  return nodes.some((n) => n?.type === "dbx.slot" || n?.dbx_pin || Array.isArray(n?.components) && hasSlots(n.components));
+  return nodes.some((n) => n?.type === "dbx.slot" || n?.dbx_pin || n?.type === 24 && Array.isArray(n.items) && hasSlots(n.items) || Array.isArray(n?.components) && hasSlots(n.components));
 }
 function restBody(components, files, allowedMentions, edit = false) {
   if (hasSlots(components)) throw new Error("Unresolved dynamic block");

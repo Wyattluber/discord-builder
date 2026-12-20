@@ -243,3 +243,12 @@ trusted template independently on the server and pass it to the runtime.
 Pass null if there is no template. If the host needs to insert a footer before
 actions, use `deferSlots: true` and then call `resolveSlots(components, sources)`
 once. Never send stored templates containing editor metadata directly to Discord.
+
+## Collapsible message blocks
+
+Both Components V2 editors support Discord's [Collapsible](https://docs.discord.com/developers/components/reference#collapsible)
+at the root and inside a container. Each entry has a plain label, an optional
+description, an initial expanded state and a list of ordinary message blocks.
+Use `makeBlock("collapsible")` for a new group and `makeCollapsibleItem()` for
+a new entry. The preview can expand entries locally without changing the saved
+defaults. The runtime drops entries left empty by variable substitution.

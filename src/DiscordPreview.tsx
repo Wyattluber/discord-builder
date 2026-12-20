@@ -7,14 +7,16 @@ import { createContext, useContext } from "react";
 import { deserialize } from "./deserialize";
 import { SourceView, Sources, remaining } from "./Slots";
 import type { DynamicSource } from "./dynamic";
-import { ExternalLink } from "lucide-react";
+import { ChevronRight, ExternalLink } from "lucide-react";
 import { Markdown, renderInline, previewVars, type Mentions, type PreviewVars } from "./markdown";
-import { PERCENT_PLACEHOLDERS, variablePattern, type PlaceholderSyntax } from "./syntax";
+import { PERCENT_PLACEHOLDERS, substituteVariables, variablePattern, type PlaceholderSyntax } from "./syntax";
 import { messageFormat } from "./constants";
 import { isEmptyEmbed } from "./serialize";
 import type {
   ActionRowNode,
   ButtonNode,
+  CollapsibleNode,
+  CollapsibleItem,
   ContainerChild,
   EmbedField,
   EmbedNode,
@@ -148,10 +150,36 @@ function Gallery({ items, vars }: { items: MediaItem[]; vars: PreviewVars }) {
   );
 }
 
+export function FoldView({ node, vars, active, pick, text }: {
+  node: CollapsibleNode; vars: PreviewVars; active?: string;
+  pick?: (item: CollapsibleItem) => void;
+  text?: (item: CollapsibleItem, child: Extract<ContainerChild, {type:"text"}>) => React.ReactNode;
+}) {
+  const plain = (s: string) => substituteVariables(s, vars.values, vars.syntax);
+  return <div className="dbx-fold">
+    {node.items.map(item => <details key={item.id} open={active === item.id || item.expanded}>
+      <summary onClick={pick ? e => { if (active !== item.id) e.preventDefault(); pick(item); } : undefined}>
+        <ChevronRight size={16}/>
+        <span><strong>{plain(item.label) || "More details"}</strong>
+          {item.description && <small>{plain(item.description)}</small>}</span>
+      </summary>
+      <div className="space-y-2" onClick={pick ? e => {
+        if ((e.target as Element).closest("a")) e.preventDefault();
+        if (active !== item.id) pick(item);
+      } : undefined}>
+        {item.children.map(child => <div key={child.id}>
+          {text && child.type === "text" ? text(item, child) : <Child node={child} vars={vars}/>}
+        </div>)}
+      </div>
+    </details>)}
+  </div>;
+}
+
 export function Child({ node, vars }: { node: ContainerChild; vars: PreviewVars }) {
   const mentions = useContext(MentionsCtx);
   const sources = useContext(Sources);
   switch (node.type) {
+    case "collapsible": return <FoldView node={node} vars={vars}/>;
     case "slot": {
       const blocks = sources.find(s => s.key === node.source)?.content;
       if (!blocks) return <SourceView node={node}/>;

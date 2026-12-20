@@ -70,6 +70,8 @@ function summarize(node: RootNode): string {
   switch (node.type) {
     case "container":
       return `${node.children.length} block${node.children.length !== 1 ? "s" : ""}`;
+    case "collapsible":
+      return node.items.map(item => item.label).join(" · ").slice(0, 60);
     case "slot":
       return node.source;
     case "text":

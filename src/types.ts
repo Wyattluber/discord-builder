@@ -8,7 +8,7 @@
 //
 // API component type numbers (for reference):
 //   1 ActionRow · 2 Button · 9 Section · 10 TextDisplay · 11 Thumbnail
-//   12 MediaGallery · 13 File · 14 Separator · 17 Container
+//   12 MediaGallery · 13 File · 14 Separator · 17 Container · 24 Collapsible
 
 export type Id = string;
 
@@ -141,9 +141,24 @@ export interface ContainerNode {
   children: ContainerChild[];
 }
 
-/** Anything that may live inside a container (containers cannot nest). */
-export type ContainerChild =
-  | import("./dynamic").SlotNode
+export interface CollapsibleNode {
+  type: "collapsible";
+  id: Id;
+  items: CollapsibleItem[];
+}
+
+export interface CollapsibleItem {
+  id: Id;
+  label: string;
+  description: string;
+  expanded: boolean;
+  children: CollapsibleChild[];
+}
+
+export type ContainerChild = import("./dynamic").SlotNode | CollapsibleNode | CollapsibleChild;
+
+/** Discord permits only ordinary message blocks inside an item. */
+export type CollapsibleChild =
   | TextNode
   | SectionNode
   | SeparatorNode

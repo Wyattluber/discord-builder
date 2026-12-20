@@ -97,7 +97,7 @@ function sourceBlocks(source, raw, inside = false) {
   return result;
 }
 function countRendered(list) {
-  return list.reduce((sum, c) => sum + 1 + (Array.isArray(c.components) ? countRendered(c.components) : 0) + (c.accessory ? countRendered([c.accessory]) : 0) + (c.type === 25 ? (c.groups ?? []).reduce((n, g) => n + (g.components?.length ?? 0), 0) : 0), 0);
+  return list.reduce((sum, c) => sum + 1 + (Array.isArray(c.components) ? countRendered(c.components) : 0) + (c.type === 24 ? (c.items ?? []).reduce((n, item) => n + countRendered(item.components ?? []), 0) : 0) + (c.accessory ? countRendered([c.accessory]) : 0) + (c.type === 25 ? (c.groups ?? []).reduce((n, g) => n + (g.components?.length ?? 0), 0) : 0), 0);
 }
 function resolveSlots(list, sources, checkLimit = true) {
   const available = new Map(sources.map((s) => [s.key, s]));

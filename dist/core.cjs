@@ -29,6 +29,7 @@ __export(core_exports, {
   CLICKER_VARIABLES: () => CLICKER_VARIABLES,
   DISCORD_VARIABLES: () => DISCORD_VARIABLES,
   IS_COMPONENTS_V2: () => IS_COMPONENTS_V2,
+  ITEM_BLOCK_KINDS: () => ITEM_BLOCK_KINDS,
   LIMITS: () => LIMITS,
   PERCENT_PLACEHOLDERS: () => PERCENT_PLACEHOLDERS,
   ROOT_BLOCK_KINDS: () => ROOT_BLOCK_KINDS,
@@ -47,6 +48,7 @@ __export(core_exports, {
   makeBlock: () => makeBlock,
   makeButton: () => makeButton,
   makeChildBlock: () => makeChildBlock,
+  makeCollapsibleItem: () => makeCollapsibleItem,
   makeContainer: () => makeContainer,
   makeEmbed: () => makeEmbed,
   makeEmbedField: () => makeEmbedField,
@@ -171,7 +173,7 @@ function sourceBlocks(source, raw, inside = false) {
   return result;
 }
 function countRendered(list) {
-  return list.reduce((sum, c) => sum + 1 + (Array.isArray(c.components) ? countRendered(c.components) : 0) + (c.accessory ? countRendered([c.accessory]) : 0) + (c.type === 25 ? (c.groups ?? []).reduce((n, g) => n + (g.components?.length ?? 0), 0) : 0), 0);
+  return list.reduce((sum, c) => sum + 1 + (Array.isArray(c.components) ? countRendered(c.components) : 0) + (c.type === 24 ? (c.items ?? []).reduce((n, item) => n + countRendered(item.components ?? []), 0) : 0) + (c.accessory ? countRendered([c.accessory]) : 0) + (c.type === 25 ? (c.groups ?? []).reduce((n, g) => n + (g.components?.length ?? 0), 0) : 0), 0);
 }
 function resolveSlots(list, sources, checkLimit = true) {
   const available = new Map(sources.map((s) => [s.key, s]));
@@ -238,6 +240,8 @@ var LIMITS = {
   actionRowButtons: 5,
   sectionTexts: 3,
   galleryItems: 10,
+  collapsibleItems: 10,
+  collapsibleLabelChars: 100,
   textDisplayChars: 4e3,
   buttonLabelChars: 80,
   // Classic messages: the text, the embeds and the rows under them
@@ -319,8 +323,10 @@ function makeContainer() {
     children: [makeText("")]
   };
 }
-var ROOT_BLOCK_KINDS = [
-  "container",
+function makeCollapsibleItem() {
+  return { id: uid("item"), label: "More details", description: "", expanded: false, children: [makeText()] };
+}
+var ITEM_BLOCK_KINDS = [
   "text",
   "section",
   "separator",
@@ -328,14 +334,8 @@ var ROOT_BLOCK_KINDS = [
   "file",
   "action_row"
 ];
-var CHILD_BLOCK_KINDS = [
-  "text",
-  "section",
-  "separator",
-  "media_gallery",
-  "file",
-  "action_row"
-];
+var CHILD_BLOCK_KINDS = [...ITEM_BLOCK_KINDS, "collapsible"];
+var ROOT_BLOCK_KINDS = ["container", ...CHILD_BLOCK_KINDS];
 var BLOCK_LABELS = {
   container: "Container",
   text: "Text display",
@@ -344,6 +344,7 @@ var BLOCK_LABELS = {
   media_gallery: "Media gallery",
   file: "File",
   action_row: "Action row",
+  collapsible: "Collapsible",
   slot: "Dynamic block"
 };
 var BLOCK_DESCRIPTIONS = {
@@ -354,6 +355,7 @@ var BLOCK_DESCRIPTIONS = {
   media_gallery: "One or more images in a gallery.",
   file: "Attaches a file to the message.",
   action_row: "A row of up to 5 buttons.",
+  collapsible: "Group content that members can expand or collapse.",
   slot: "Live actions or content provided by this project."
 };
 function makeBlock(kind) {
@@ -370,6 +372,8 @@ function makeBlock(kind) {
       return makeMediaGallery();
     case "file":
       return makeFile();
+    case "collapsible":
+      return { type: "collapsible", id: uid("fold"), items: [makeCollapsibleItem()] };
     case "slot":
       return { type: "slot", id: uid("slot"), source: "", layout: "auto", visible: 3 };
     case "action_row":
@@ -444,6 +448,13 @@ function accessoryToApi(a) {
 }
 function childToApi(node) {
   switch (node.type) {
+    case "collapsible":
+      return { type: 24, items: node.items.map((item) => ({
+        label: item.label,
+        ...item.description.trim() && { description: item.description },
+        expanded: item.expanded,
+        components: item.children.map(childToApi)
+      })) };
     case "slot":
       return { type: "dbx.slot", ...placement(node), ...node.pin && { dbx_pin: node.pin } };
     case "text":
@@ -537,10 +548,10 @@ function countComponents(nodes) {
   let n = 0;
   for (const node of nodes) {
     n += 1;
-    if (node.type === "container") n += node.children.length;
-    if (node.type === "section") n += node.texts.length;
+    if (node.type === "container") n += countComponents(node.children);
+    if (node.type === "collapsible") for (const item of node.items) n += countComponents(item.children);
+    if (node.type === "section") n += node.texts.length + 1;
     if (node.type === "action_row") n += node.buttons.length;
-    if (node.type === "media_gallery") n += node.items.length;
   }
   return n;
 }
@@ -621,6 +632,23 @@ function validateButton(b, path, issues) {
 }
 function validateChild(node, path, issues) {
   switch (node.type) {
+    case "collapsible": {
+      const start = issues.length;
+      if (!node.items.length || node.items.length > LIMITS.collapsibleItems)
+        issues.push({ level: "error", path, message: "Collapsible needs 1 to 10 items." });
+      node.items.forEach((item, i) => {
+        const part = path + " \u203A Collapsible item " + (i + 1);
+        if (!item.label.trim() || item.label.length > LIMITS.collapsibleLabelChars)
+          issues.push({ level: "error", path: part, message: "Label needs 1 to 100 characters." });
+        if (item.description.length > LIMITS.collapsibleLabelChars)
+          issues.push({ level: "error", path: part, message: "Description is longer than 100 characters." });
+        if (!item.children.some((c) => c.type !== "text" || c.content.trim()))
+          issues.push({ level: "error", path: part, message: "Add content to this item." });
+        item.children.forEach((child, j) => validateChild(child, part + " \u203A " + (j + 1), issues));
+      });
+      for (let i = start; i < issues.length; i++) issues[i].block = "collapsible";
+      break;
+    }
     case "text":
       if (!node.content.trim()) issues.push({ level: "warning", path, message: "Text is empty." });
       if (node.content.length > LIMITS.textDisplayChars)
@@ -630,7 +658,7 @@ function validateChild(node, path, issues) {
       if (node.texts.length < 1 || node.texts.length > LIMITS.sectionTexts)
         issues.push({ level: "error", path, message: `Section needs 1 to ${LIMITS.sectionTexts} text lines.` });
       if (node.accessory.kind === "thumbnail") {
-        if (!node.accessory.url || !/^https?:\/\/.+/.test(node.accessory.url))
+        if (!node.accessory.url || !/^(https?:\/\/.+|%\w+%)$/.test(node.accessory.url))
           issues.push({ level: "error", path, message: "Section thumbnail needs a valid image URL." });
       } else {
         validateButton(node.accessory.button, `${path} \u203A accessory`, issues);
@@ -645,7 +673,7 @@ function validateChild(node, path, issues) {
       if (node.items.length < 1 || node.items.length > LIMITS.galleryItems)
         issues.push({ level: "error", path, message: `Media gallery needs 1 to ${LIMITS.galleryItems} images.` });
       node.items.forEach((it, i) => {
-        if (!it.url || !/^https?:\/\/.+/.test(it.url))
+        if (!it.url || !/^(https?:\/\/.+|%\w+%)$/.test(it.url))
           issues.push({ level: "error", path: `${path} \u203A image ${i + 1}`, message: "Image needs a valid URL." });
       });
       break;
@@ -719,6 +747,18 @@ function accessoryFromApi(a) {
 function childFromApi(c) {
   const pin = c?.dbx_pin === "top" || c?.dbx_pin === "bottom" ? { pin: c.dbx_pin } : {};
   switch (c?.type) {
+    case 24:
+      return {
+        type: "collapsible",
+        id: uid("fold"),
+        items: (Array.isArray(c.items) ? c.items : []).map((item) => ({
+          id: uid("item"),
+          label: str(item.label),
+          description: str(item.description),
+          expanded: item.expanded === true,
+          children: (Array.isArray(item.components) ? item.components : []).filter((child) => [1, 9, 10, 12, 13, 14].includes(child?.type)).map(childFromApi)
+        }))
+      };
     case "dbx.slot":
       return { type: "slot", id: uid("slot"), ...pin, ...placement(c) };
     case 10:
@@ -877,6 +917,7 @@ function applyVariableSamples(list, samples) {
   CLICKER_VARIABLES,
   DISCORD_VARIABLES,
   IS_COMPONENTS_V2,
+  ITEM_BLOCK_KINDS,
   LIMITS,
   PERCENT_PLACEHOLDERS,
   ROOT_BLOCK_KINDS,
@@ -895,6 +936,7 @@ function applyVariableSamples(list, samples) {
   makeBlock,
   makeButton,
   makeChildBlock,
+  makeCollapsibleItem,
   makeContainer,
   makeEmbed,
   makeEmbedField,

@@ -110,8 +110,21 @@ interface ContainerNode {
     spoiler?: boolean;
     children: ContainerChild[];
 }
-/** Anything that may live inside a container (containers cannot nest). */
-type ContainerChild = SlotNode | TextNode | SectionNode | SeparatorNode | MediaGalleryNode | FileNode | ActionRowNode;
+interface CollapsibleNode {
+    type: "collapsible";
+    id: Id;
+    items: CollapsibleItem[];
+}
+interface CollapsibleItem {
+    id: Id;
+    label: string;
+    description: string;
+    expanded: boolean;
+    children: CollapsibleChild[];
+}
+type ContainerChild = SlotNode | CollapsibleNode | CollapsibleChild;
+/** Discord permits only ordinary message blocks inside an item. */
+type CollapsibleChild = TextNode | SectionNode | SeparatorNode | MediaGalleryNode | FileNode | ActionRowNode;
 /** Any top-level block. */
 type RootNode = ContainerNode | ContainerChild;
 type AnyNode = RootNode;
@@ -176,6 +189,8 @@ declare const LIMITS: {
     readonly actionRowButtons: 5;
     readonly sectionTexts: 3;
     readonly galleryItems: 10;
+    readonly collapsibleItems: 10;
+    readonly collapsibleLabelChars: 100;
     readonly textDisplayChars: 4000;
     readonly buttonLabelChars: 80;
     readonly contentChars: 2000;
@@ -208,10 +223,10 @@ declare function makeActionRow(): ActionRowNode;
 declare function makeMediaGallery(): MediaGalleryNode;
 declare function makeFile(): FileNode;
 declare function makeContainer(): ContainerNode;
-/** Block kinds that may be added at the top level. */
-declare const ROOT_BLOCK_KINDS: readonly ["container", "text", "section", "separator", "media_gallery", "file", "action_row"];
-/** Block kinds allowed inside a container (everything except nested containers). */
-declare const CHILD_BLOCK_KINDS: readonly ["text", "section", "separator", "media_gallery", "file", "action_row"];
+declare function makeCollapsibleItem(): CollapsibleItem;
+declare const ITEM_BLOCK_KINDS: readonly ["text", "section", "separator", "media_gallery", "file", "action_row"];
+declare const CHILD_BLOCK_KINDS: readonly ["text", "section", "separator", "media_gallery", "file", "action_row", "collapsible"];
+declare const ROOT_BLOCK_KINDS: readonly ["container", "text", "section", "separator", "media_gallery", "file", "action_row", "collapsible"];
 type BlockKind = (typeof ROOT_BLOCK_KINDS)[number] | "slot";
 declare const BLOCK_LABELS: Record<BlockKind, string>;
 declare const BLOCK_DESCRIPTIONS: Record<BlockKind, string>;
@@ -247,6 +262,7 @@ interface ValidationIssue {
     level: "error" | "warning";
     path: string;
     message: string;
+    block?: RootNode["type"];
 }
 declare function serialize(model: MessageModel): SerializedMessage;
 /** Pretty JSON of just the components array (handy for copy / storage). */
@@ -309,4 +325,4 @@ declare function mergeVariables(...lists: (TemplateVariable[] | undefined)[]): T
 /** Replaces preset samples with the live values a host knows, keyed by name. */
 declare function applyVariableSamples(list: TemplateVariable[], samples: Record<string, string> | undefined): TemplateVariable[];
 
-export { ACCENT_PRESETS, type ActionRowNode, type AnyNode, BLOCK_DESCRIPTIONS, BLOCK_LABELS, BUTTON_STYLE_OPTIONS, BUTTON_STYLE_VALUES, type BlockKind, type ButtonAccessory, type ButtonAction, type ButtonActionData, type ButtonActionType, type ButtonNode, type ButtonStyleName, CHILD_BLOCK_KINDS, CLICKER_VARIABLES, type ContainerChild, type ContainerNode, DISCORD_VARIABLES, type EmbedAuthor, type EmbedField, type EmbedFooter, type EmbedNode, type FileNode, IS_COMPONENTS_V2, type Id, LIMITS, type MediaGalleryNode, type MediaItem, type MessageFormat, type MessageModel, PERCENT_PLACEHOLDERS, type PlaceholderSyntax, ROOT_BLOCK_KINDS, type RootNode, type SectionAccessory, type SectionNode, type SeparatorNode, type SeparatorSpacing, type SerializedMessage, SlotNode, type TemplateVariable, type TextNode, type ThumbnailAccessory, type ValidationIssue, applyVariableSamples, closingVariablePattern, countComponents, countEmbedChars, deserialize, emptyEmbedMessage, emptyMessage, hexOf, isEmptyEmbed, makeActionRow, makeBlock, makeButton, makeChildBlock, makeContainer, makeEmbed, makeEmbedField, makeFile, makeMediaGallery, makeSection, makeSeparator, makeText, mergeVariables, messageFormat, partialVariablePattern, serialize, serializeJson, startingMessage, substituteVariables, uid, validate, variablePattern, wrapVariable };
+export { ACCENT_PRESETS, type ActionRowNode, type AnyNode, BLOCK_DESCRIPTIONS, BLOCK_LABELS, BUTTON_STYLE_OPTIONS, BUTTON_STYLE_VALUES, type BlockKind, type ButtonAccessory, type ButtonAction, type ButtonActionData, type ButtonActionType, type ButtonNode, type ButtonStyleName, CHILD_BLOCK_KINDS, CLICKER_VARIABLES, type CollapsibleChild, type CollapsibleItem, type CollapsibleNode, type ContainerChild, type ContainerNode, DISCORD_VARIABLES, type EmbedAuthor, type EmbedField, type EmbedFooter, type EmbedNode, type FileNode, IS_COMPONENTS_V2, ITEM_BLOCK_KINDS, type Id, LIMITS, type MediaGalleryNode, type MediaItem, type MessageFormat, type MessageModel, PERCENT_PLACEHOLDERS, type PlaceholderSyntax, ROOT_BLOCK_KINDS, type RootNode, type SectionAccessory, type SectionNode, type SeparatorNode, type SeparatorSpacing, type SerializedMessage, SlotNode, type TemplateVariable, type TextNode, type ThumbnailAccessory, type ValidationIssue, applyVariableSamples, closingVariablePattern, countComponents, countEmbedChars, deserialize, emptyEmbedMessage, emptyMessage, hexOf, isEmptyEmbed, makeActionRow, makeBlock, makeButton, makeChildBlock, makeCollapsibleItem, makeContainer, makeEmbed, makeEmbedField, makeFile, makeMediaGallery, makeSection, makeSeparator, makeText, mergeVariables, messageFormat, partialVariablePattern, serialize, serializeJson, startingMessage, substituteVariables, uid, validate, variablePattern, wrapVariable };

@@ -124,6 +124,7 @@ export function sourceBlocks(source: DynamicSource, raw: Placement, inside = fal
 export function countRendered(list: Component[]): number {
   return list.reduce((sum, c) => sum + 1
     + (Array.isArray(c.components) ? countRendered(c.components) : 0)
+    + (c.type === 24 ? (c.items ?? []).reduce((n: number, item: Component) => n + countRendered(item.components ?? []), 0) : 0)
     + (c.accessory ? countRendered([c.accessory]) : 0)
     + (c.type === 25 ? (c.groups ?? []).reduce((n: number, g: Component) => n + (g.components?.length ?? 0), 0) : 0), 0);
 }

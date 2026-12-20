@@ -4,10 +4,10 @@ import { orderPins, pinOf, type Pin } from "./pins";
 import type { SlotNode } from "./dynamic";
 import { remaining, SlotSettings, SourceView } from "./Slots";
 import { AddComponentBar, AddComponentCards } from "./AddComponent";
-import { BlockBody, ButtonEditor, ContainerProps } from "./BlockBody";
+import { BlockBody, ButtonEditor, CollapsibleBody, ContainerProps } from "./BlockBody";
 import type { MoveProps } from "./BlockCard";
 import { BLOCK_LABELS, CHILD_BLOCK_KINDS, ROOT_BLOCK_KINDS, LIMITS, hexOf, makeButton, type BlockKind } from "./constants";
-import { Accessory, Child, DiscordPreview, PreviewButton } from "./DiscordPreview";
+import { Accessory, Child, DiscordPreview, FoldView, PreviewButton } from "./DiscordPreview";
 import type { EmojiTextareaHandle } from "./EmojiTextarea";
 import { VariablePalette } from "./VariablePalette";
 import { MarkdownField, type UploadImageFn, type UploadFileFn } from "./fields";
@@ -71,7 +71,7 @@ type Props = {
 };
 
 const icon = "dbx-icon";
-type Selection = { id?: string; button?: string; line?: number };
+type Selection = { item?: string; id?: string; button?: string; line?: number };
 const labels = { ...BLOCK_LABELS, text: "Text" };
 const isContainer = (n: RootNode): n is ContainerNode => n.type === "container";
 
@@ -183,6 +183,9 @@ export function VisualEditor({ preview, compact, automatic, history, issues, usa
     if (n.type === "container") return <ContainerProps node={n} onChange={(next, gesture) =>
       history.commit({ ...model, components: roots.map(root => root.id === n.id ? next : root) }, gesture)
     } />;
+    if (n.type === "collapsible") return <CollapsibleBody node={n} variables={variables} onUpload={onUpload}
+      onUploadFile={onUploadFile} active={selection.item} inline={!compact}
+      onSelect={item => select({ id:n.id, item })} onChange={next => updateNode(n.id, next)}/>;
     if (n.type === "slot") return <SlotSettings node={n} allowed={sources.filter(s => s.key === n.source || (!source?.required && free.includes(s)))}
       change={next => updateNode(n.id, next)}/>;
     if (n.type === "text") return <p className="text-muted-foreground">Write directly in the message.</p>;
@@ -210,6 +213,15 @@ export function VisualEditor({ preview, compact, automatic, history, issues, usa
   }
 
   function content(n: ContainerChild, vars: PreviewVars) {
+    if (n.type === "collapsible") return <FoldView node={n} vars={vars}
+      active={selected === n ? selection.item ?? n.items[0]?.id : undefined}
+      pick={item => pick(n, {item:item.id})}
+      text={compact ? undefined : (item, child) =>
+        <div onFocus={() => pick(n, {item:item.id})}>
+          <MarkdownField inline label="Edit item text" value={child.content} variables={variables} placeholder="Write a message…"
+            onChange={content => updateNode(n.id, { ...n, items:n.items.map(it => it === item
+              ? { ...it, children:it.children.map(c => c === child ? { ...child, content } : c) } : it) })}/>
+        </div>}/>;
     if (n.type === "text") return write(n);
     if (n.type === "section") return <div className="flex items-start gap-3">
       <div className="min-w-0 flex-1 space-y-2">{n.texts.map((_, i) => write(n, i))}</div>
@@ -394,7 +406,12 @@ export function VisualEditor({ preview, compact, automatic, history, issues, usa
         <SlidersHorizontal size={15}/> {title} · Settings
       </button>}
     </div> : <div className={device === "mobile" ? "mx-auto max-w-[390px]" : "mx-auto max-w-3xl"}>
-      <div {...({ inert: "" } as Record<string, string>)}><DiscordPreview {...preview}/></div>
+      <div className="dbx-test" onClickCapture={e => {
+        if (!(e.target as Element).closest(".dbx-fold summary, .dbx-source summary")) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}><DiscordPreview {...preview}/></div>
       <p className="mt-2 text-xs text-muted-foreground">Discord may show the message slightly differently on some devices.</p>
     </div>}
     {issues.map((issue, i) => <p key={i} className={issue.level === "error" ? "text-xs text-red-400" : "text-xs text-amber-400"}>

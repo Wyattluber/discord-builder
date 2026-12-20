@@ -33,6 +33,7 @@ export interface ValidationIssue {
   level: "error" | "warning";
   path: string;
   message: string;
+  block?: RootNode["type"];
 }
 
 // ── emoji ────────────────────────────────────────────────────────
@@ -71,6 +72,13 @@ function accessoryToApi(a: SectionAccessory) {
 // ── leaf blocks ──────────────────────────────────────────────────
 function childToApi(node: ContainerChild): Record<string, unknown> {
   switch (node.type) {
+    case "collapsible":
+      return { type: 24, items: node.items.map(item => ({
+        label: item.label,
+        ...(item.description.trim() && { description: item.description }),
+        expanded: item.expanded,
+        components: item.children.map(childToApi),
+      })) };
     case "slot":
       return { type: "dbx.slot", ...placement(node), ...(node.pin && { dbx_pin: node.pin }) };
     case "text":
@@ -176,10 +184,10 @@ export function countComponents(nodes: RootNode[]): number {
   let n = 0;
   for (const node of nodes) {
     n += 1;
-    if (node.type === "container") n += node.children.length;
-    if (node.type === "section") n += node.texts.length;
+    if (node.type === "container") n += countComponents(node.children);
+    if (node.type === "collapsible") for (const item of node.items) n += countComponents(item.children);
+    if (node.type === "section") n += node.texts.length + 1;
     if (node.type === "action_row") n += node.buttons.length;
-    if (node.type === "media_gallery") n += node.items.length;
   }
   return n;
 }
@@ -273,6 +281,23 @@ function validateButton(b: ButtonNode, path: string, issues: ValidationIssue[]) 
 
 function validateChild(node: ContainerChild, path: string, issues: ValidationIssue[]) {
   switch (node.type) {
+    case "collapsible": {
+      const start = issues.length;
+      if (!node.items.length || node.items.length > LIMITS.collapsibleItems)
+        issues.push({ level: "error", path, message: "Collapsible needs 1 to 10 items." });
+      node.items.forEach((item, i) => {
+        const part = path + " › Collapsible item " + (i + 1);
+        if (!item.label.trim() || item.label.length > LIMITS.collapsibleLabelChars)
+          issues.push({ level: "error", path: part, message: "Label needs 1 to 100 characters." });
+        if (item.description.length > LIMITS.collapsibleLabelChars)
+          issues.push({ level: "error", path: part, message: "Description is longer than 100 characters." });
+        if (!item.children.some(c => c.type !== "text" || c.content.trim()))
+          issues.push({ level: "error", path: part, message: "Add content to this item." });
+        item.children.forEach((child, j) => validateChild(child, part + " › " + (j + 1), issues));
+      });
+      for (let i = start; i < issues.length; i++) issues[i].block = "collapsible";
+      break;
+    }
     case "text":
       if (!node.content.trim()) issues.push({ level: "warning", path, message: "Text is empty." });
       if (node.content.length > LIMITS.textDisplayChars)
@@ -282,7 +307,7 @@ function validateChild(node: ContainerChild, path: string, issues: ValidationIss
       if (node.texts.length < 1 || node.texts.length > LIMITS.sectionTexts)
         issues.push({ level: "error", path, message: `Section needs 1 to ${LIMITS.sectionTexts} text lines.` });
       if (node.accessory.kind === "thumbnail") {
-        if (!node.accessory.url || !/^https?:\/\/.+/.test(node.accessory.url))
+        if (!node.accessory.url || !/^(https?:\/\/.+|%\w+%)$/.test(node.accessory.url))
           issues.push({ level: "error", path, message: "Section thumbnail needs a valid image URL." });
       } else {
         validateButton(node.accessory.button, `${path} › accessory`, issues);
@@ -297,7 +322,7 @@ function validateChild(node: ContainerChild, path: string, issues: ValidationIss
       if (node.items.length < 1 || node.items.length > LIMITS.galleryItems)
         issues.push({ level: "error", path, message: `Media gallery needs 1 to ${LIMITS.galleryItems} images.` });
       node.items.forEach((it, i) => {
-        if (!it.url || !/^https?:\/\/.+/.test(it.url))
+        if (!it.url || !/^(https?:\/\/.+|%\w+%)$/.test(it.url))
           issues.push({ level: "error", path: `${path} › image ${i + 1}`, message: "Image needs a valid URL." });
       });
       break;

@@ -3,7 +3,7 @@ export { A as Action, a as Appearance, L as Layout, P as Placement, S as SlotNod
 import * as react from 'react';
 import react__default, { ReactNode, ButtonHTMLAttributes, InputHTMLAttributes, TextareaHTMLAttributes, ComponentType } from 'react';
 import { PlaceholderSyntax, TemplateVariable, ButtonActionData, MessageModel, MessageFormat } from './core.js';
-export { ButtonAction, ButtonActionType, ButtonNode, CLICKER_VARIABLES, ContainerChild, ContainerNode, DISCORD_VARIABLES, EmbedAuthor, EmbedField, EmbedFooter, EmbedNode, IS_COMPONENTS_V2, LIMITS, PERCENT_PLACEHOLDERS, RootNode, SerializedMessage, ValidationIssue, applyVariableSamples, countEmbedChars, deserialize, emptyEmbedMessage, emptyMessage, isEmptyEmbed, makeBlock, makeContainer, makeEmbed, makeEmbedField, mergeVariables, messageFormat, serialize, serializeJson, startingMessage, substituteVariables, validate, variablePattern, wrapVariable } from './core.js';
+export { ButtonAction, ButtonActionType, ButtonNode, CLICKER_VARIABLES, CollapsibleChild, CollapsibleItem, CollapsibleNode, ContainerChild, ContainerNode, DISCORD_VARIABLES, EmbedAuthor, EmbedField, EmbedFooter, EmbedNode, IS_COMPONENTS_V2, LIMITS, PERCENT_PLACEHOLDERS, RootNode, SerializedMessage, ValidationIssue, applyVariableSamples, countEmbedChars, deserialize, emptyEmbedMessage, emptyMessage, isEmptyEmbed, makeBlock, makeCollapsibleItem, makeContainer, makeEmbed, makeEmbedField, mergeVariables, messageFormat, serialize, serializeJson, startingMessage, substituteVariables, validate, variablePattern, wrapVariable } from './core.js';
 
 type VarMap = Record<string, string>;
 /**

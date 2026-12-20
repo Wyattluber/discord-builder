@@ -8,6 +8,7 @@ import {
   CLICKER_VARIABLES,
   DISCORD_VARIABLES,
   IS_COMPONENTS_V2,
+  ITEM_BLOCK_KINDS,
   LIMITS,
   PERCENT_PLACEHOLDERS,
   ROOT_BLOCK_KINDS,
@@ -24,6 +25,7 @@ import {
   makeBlock,
   makeButton,
   makeChildBlock,
+  makeCollapsibleItem,
   makeContainer,
   makeEmbed,
   makeEmbedField,
@@ -43,14 +45,14 @@ import {
   validate,
   variablePattern,
   wrapVariable
-} from "./chunk-DCKEOKEI.js";
+} from "./chunk-F6T7LUZH.js";
 import {
   applyTemplatePins,
   countRendered,
   placement,
   resolveSlots,
   sourceBlocks
-} from "./chunk-UGUXH2JN.js";
+} from "./chunk-DISB4DMS.js";
 export {
   ACCENT_PRESETS,
   BLOCK_DESCRIPTIONS,
@@ -61,6 +63,7 @@ export {
   CLICKER_VARIABLES,
   DISCORD_VARIABLES,
   IS_COMPONENTS_V2,
+  ITEM_BLOCK_KINDS,
   LIMITS,
   PERCENT_PLACEHOLDERS,
   ROOT_BLOCK_KINDS,
@@ -79,6 +82,7 @@ export {
   makeBlock,
   makeButton,
   makeChildBlock,
+  makeCollapsibleItem,
   makeContainer,
   makeEmbed,
   makeEmbedField,

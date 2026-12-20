@@ -6,6 +6,7 @@ import {
   BUTTON_STYLE_VALUES,
   type ButtonNode,
   type ButtonStyleName,
+  type CollapsibleChild,
   type ContainerChild,
   type EmbedNode,
   type MessageModel,
@@ -52,6 +53,16 @@ function accessoryFromApi(a: Raw): SectionAccessory {
 function childFromApi(c: Raw): ContainerChild | null {
   const pin = c?.dbx_pin === "top" || c?.dbx_pin === "bottom" ? { pin: c.dbx_pin } : {};
   switch (c?.type) {
+    case 24:
+      return {
+        type: "collapsible", id: uid("fold"),
+        items: (Array.isArray(c.items) ? c.items : []).map((item: Raw) => ({
+          id: uid("item"), label: str(item.label), description: str(item.description), expanded: item.expanded === true,
+          children: (Array.isArray(item.components) ? item.components : [])
+            .filter((child: Raw) => [1, 9, 10, 12, 13, 14].includes(child?.type))
+            .map(childFromApi) as CollapsibleChild[],
+        })),
+      };
     case "dbx.slot":
       return { type: "slot", id: uid("slot"), ...pin, ...placement(c) };
     case 10:
