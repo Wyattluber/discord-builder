@@ -124,8 +124,8 @@ export function ContainerProps({ node, onChange }: { node: ContainerNode; onChan
 }
 
 // ── per-type bodies ──────────────────────────────────────────────
-function TextBody({ node, onChange, variables }: { node: TextNode; onChange: (n: TextNode) => void; variables?: TemplateVariable[] }) {
-  return <MarkdownField value={node.content} onChange={(content) => onChange({ ...node, content })} variables={variables} rows={5} placeholder="## Heading&#10;Body text with **bold**…" />;
+function TextBody({ node, onChange, variables, folded }: { folded?: boolean; node: TextNode; onChange: (n: TextNode) => void; variables?: TemplateVariable[] }) {
+  return <MarkdownField value={node.content} onChange={(content) => onChange({ ...node, content })} variables={variables} rows={5} placeholder={folded ? "Content shown when expanded…" : "## Heading\nBody text with **bold**…"} />;
 }
 
 function SeparatorBody({ node, onChange }: { node: SeparatorNode; onChange: (n: SeparatorNode) => void }) {
@@ -272,7 +272,9 @@ export function BlockBody({
   onUpload,
   onUploadFile,
   inlineSection,
+  folded,
 }: {
+  folded?: boolean;
   inlineSection?: boolean;
   node: Exclude<RootNode, ContainerNode>;
   onChange: (n: RootNode) => void;
@@ -284,7 +286,7 @@ export function BlockBody({
     case "collapsible":
       return <CollapsibleBody node={node} onChange={onChange} variables={variables} onUpload={onUpload} onUploadFile={onUploadFile}/>;
     case "text":
-      return <TextBody node={node} onChange={onChange} variables={variables} />;
+      return <TextBody node={node} onChange={onChange} variables={variables} folded={folded} />;
     case "separator":
       return <SeparatorBody node={node} onChange={onChange} />;
     case "section":
@@ -322,6 +324,7 @@ export function CollapsibleBody({node, onChange, variables, onUpload, onUploadFi
   active?: string; onSelect?: (id: string) => void; inline?: boolean;
 }) {
   const [current, setCurrent] = useState("");
+  const [descriptionFor, setDescriptionFor] = useState("");
   const select = onSelect ?? setCurrent;
   const items = node.items;
   const item = items.find(it => it.id === (active ?? current)) ?? items[0];
@@ -343,16 +346,33 @@ export function CollapsibleBody({node, onChange, variables, onUpload, onUploadFi
       <ItemTools label={"Item " + (index + 1)} index={index} count={items.length}
         move={step => { replace(shifted(items, index, step)); select(item.id); }}
         remove={() => { const rest = items.filter(it => it !== item); replace(rest); select(rest[Math.min(index, rest.length - 1)].id); }}/>
-      <TextField label="Label" placeholder="More details" value={item.label} max={LIMITS.collapsibleLabelChars} onChange={label => patch({label})}/>
-      <TextField label="Description" placeholder="Optional" value={item.description} max={LIMITS.collapsibleLabelChars} onChange={description => patch({description})}/>
+      <TextField label="Title" placeholder="More details" value={item.label} max={LIMITS.collapsibleLabelChars} onChange={label => patch({label})}/>
+      {item.description || descriptionFor === item.id ? (
+        <div className="space-y-1">
+          <TextField label="Description" placeholder="Short summary" value={item.description} max={LIMITS.collapsibleLabelChars}
+            onChange={description => { setDescriptionFor(item.id); patch({description}); }}/>
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <span className="text-xs text-muted-foreground">Visible even when collapsed.</span>
+            <button type="button" className="dbx-link" onClick={() => {
+              setDescriptionFor("");
+              if (item.description) patch({description:""});
+            }}>Remove description</button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="dbx-link" onClick={() => setDescriptionFor(item.id)}>
+          <Plus size={14}/> Add description
+        </button>
+      )}
       <SwitchRow label="Expanded by default" checked={item.expanded} onChange={expanded => patch({expanded})}/>
+      <FieldLabel>Only visible when expanded</FieldLabel>
       {item.children.map((child, i) => <div key={child.id} className="space-y-2 border-t border-border pt-2">
         <ItemTools label={BLOCK_LABELS[child.type]} index={i} count={item.children.length}
           move={step => patch({children:shifted(item.children, i, step)})}
           remove={() => patch({children:item.children.filter(c => c !== child)})}/>
         {inline && child.type === "text"
-          ? <p className="text-xs text-muted-foreground">Write directly in the expanded item.</p>
-          : <BlockBody node={child} variables={variables} onUpload={onUpload} onUploadFile={onUploadFile}
+          ? <p className="text-xs text-muted-foreground">Edit this text in the message.</p>
+          : <BlockBody folded node={child} variables={variables} onUpload={onUpload} onUploadFile={onUploadFile}
             onChange={next => patch({children:item.children.map(c => c === child ? next as CollapsibleChild : c)})}/>}
       </div>)}
       <div className="dbx-add-in"><AddComponentBar kinds={ITEM_BLOCK_KINDS} onAdd={kind =>

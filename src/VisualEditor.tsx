@@ -239,7 +239,7 @@ export function VisualEditor({ preview, compact, automatic, history, issues, usa
       pick={item => pick(n, {item:item.id})}
       text={compact ? undefined : (item, child) =>
         <div onFocus={() => pick(n, {item:item.id})}>
-          <MarkdownField inline label="Edit item text" value={child.content} variables={variables} placeholder="Write a message…"
+          <MarkdownField inline label="Edit item text" value={child.content} variables={variables} placeholder="Content shown when expanded…"
             onChange={content => updateNode(n.id, { ...n, items:n.items.map(it => it === item
               ? { ...it, children:it.children.map(c => c === child ? { ...child, content } : c) } : it) })}/>
         </div>}/>;

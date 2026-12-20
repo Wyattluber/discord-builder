@@ -1898,8 +1898,8 @@ function ContainerProps({ node, onChange }) {
     /* @__PURE__ */ jsx9(SwitchRow, { label: "Spoiler (blur until clicked)", checked: !!node.spoiler, onChange: (v2) => onChange({ ...node, spoiler: v2 }) })
   ] });
 }
-function TextBody({ node, onChange, variables }) {
-  return /* @__PURE__ */ jsx9(MarkdownField, { value: node.content, onChange: (content) => onChange({ ...node, content }), variables, rows: 5, placeholder: "## Heading\nBody text with **bold**\u2026" });
+function TextBody({ node, onChange, variables, folded }) {
+  return /* @__PURE__ */ jsx9(MarkdownField, { value: node.content, onChange: (content) => onChange({ ...node, content }), variables, rows: 5, placeholder: folded ? "Content shown when expanded\u2026" : "## Heading\nBody text with **bold**\u2026" });
 }
 function SeparatorBody({ node, onChange }) {
   return /* @__PURE__ */ jsxs9("div", { className: "flex flex-wrap items-center gap-x-6 gap-y-1", children: [
@@ -2005,13 +2005,14 @@ function BlockBody({
   variables,
   onUpload,
   onUploadFile,
-  inlineSection
+  inlineSection,
+  folded
 }) {
   switch (node.type) {
     case "collapsible":
       return /* @__PURE__ */ jsx9(CollapsibleBody, { node, onChange, variables, onUpload, onUploadFile });
     case "text":
-      return /* @__PURE__ */ jsx9(TextBody, { node, onChange, variables });
+      return /* @__PURE__ */ jsx9(TextBody, { node, onChange, variables, folded });
     case "separator":
       return /* @__PURE__ */ jsx9(SeparatorBody, { node, onChange });
     case "section":
@@ -2040,6 +2041,7 @@ function ItemTools({ label, index, count, move, remove }) {
 }
 function CollapsibleBody({ node, onChange, variables, onUpload, onUploadFile, active, onSelect, inline }) {
   const [current, setCurrent] = useState6("");
+  const [descriptionFor, setDescriptionFor] = useState6("");
   const select = onSelect ?? setCurrent;
   const items = node.items;
   const item = items.find((it) => it.id === (active ?? current)) ?? items[0];
@@ -2087,9 +2089,34 @@ function CollapsibleBody({ node, onChange, variables, onUpload, onUploadFile, ac
           }
         }
       ),
-      /* @__PURE__ */ jsx9(TextField, { label: "Label", placeholder: "More details", value: item.label, max: LIMITS.collapsibleLabelChars, onChange: (label) => patch({ label }) }),
-      /* @__PURE__ */ jsx9(TextField, { label: "Description", placeholder: "Optional", value: item.description, max: LIMITS.collapsibleLabelChars, onChange: (description) => patch({ description }) }),
+      /* @__PURE__ */ jsx9(TextField, { label: "Title", placeholder: "More details", value: item.label, max: LIMITS.collapsibleLabelChars, onChange: (label) => patch({ label }) }),
+      item.description || descriptionFor === item.id ? /* @__PURE__ */ jsxs9("div", { className: "space-y-1", children: [
+        /* @__PURE__ */ jsx9(
+          TextField,
+          {
+            label: "Description",
+            placeholder: "Short summary",
+            value: item.description,
+            max: LIMITS.collapsibleLabelChars,
+            onChange: (description) => {
+              setDescriptionFor(item.id);
+              patch({ description });
+            }
+          }
+        ),
+        /* @__PURE__ */ jsxs9("div", { className: "flex flex-wrap items-center justify-between gap-1", children: [
+          /* @__PURE__ */ jsx9("span", { className: "text-xs text-muted-foreground", children: "Visible even when collapsed." }),
+          /* @__PURE__ */ jsx9("button", { type: "button", className: "dbx-link", onClick: () => {
+            setDescriptionFor("");
+            if (item.description) patch({ description: "" });
+          }, children: "Remove description" })
+        ] })
+      ] }) : /* @__PURE__ */ jsxs9("button", { type: "button", className: "dbx-link", onClick: () => setDescriptionFor(item.id), children: [
+        /* @__PURE__ */ jsx9(Plus2, { size: 14 }),
+        " Add description"
+      ] }),
       /* @__PURE__ */ jsx9(SwitchRow, { label: "Expanded by default", checked: item.expanded, onChange: (expanded) => patch({ expanded }) }),
+      /* @__PURE__ */ jsx9(FieldLabel, { children: "Only visible when expanded" }),
       item.children.map((child, i2) => /* @__PURE__ */ jsxs9("div", { className: "space-y-2 border-t border-border pt-2", children: [
         /* @__PURE__ */ jsx9(
           ItemTools,
@@ -2101,9 +2128,10 @@ function CollapsibleBody({ node, onChange, variables, onUpload, onUploadFile, ac
             remove: () => patch({ children: item.children.filter((c2) => c2 !== child) })
           }
         ),
-        inline && child.type === "text" ? /* @__PURE__ */ jsx9("p", { className: "text-xs text-muted-foreground", children: "Write directly in the expanded item." }) : /* @__PURE__ */ jsx9(
+        inline && child.type === "text" ? /* @__PURE__ */ jsx9("p", { className: "text-xs text-muted-foreground", children: "Edit this text in the message." }) : /* @__PURE__ */ jsx9(
           BlockBody,
           {
+            folded: true,
             node: child,
             variables,
             onUpload,
@@ -3034,7 +3062,7 @@ function VisualEditor({
             label: "Edit item text",
             value: child.content,
             variables,
-            placeholder: "Write a message\u2026",
+            placeholder: "Content shown when expanded\u2026",
             onChange: (content2) => updateNode(n2.id, { ...n2, items: n2.items.map((it) => it === item ? { ...it, children: it.children.map((c2) => c2 === child ? { ...child, content: content2 } : c2) } : it) })
           }
         ) })

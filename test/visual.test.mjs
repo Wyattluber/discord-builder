@@ -292,7 +292,16 @@ for (const compact of [false,true]) {
     await click(pill('.dbx-container .dbx-add-in'));
     assert.equal(value.components[0].children.at(-1).type,'collapsible');
     assert.ok(!pill('.dbx-fold-settings .dbx-add-in'));
-    const label = document.querySelector('.dbx-fold-settings input');
+    assert.equal(document.querySelectorAll('.dbx-fold-settings input').length,1);
+    await click('Add description');
+    await click('Remove description');
+    assert.equal(document.querySelectorAll('.dbx-fold-settings input').length,1);
+    await click('Add description');
+    const [label, description] = document.querySelectorAll('.dbx-fold-settings input');
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(description,'Quick guide');
+      description.dispatchEvent(new window.Event('input',{bubbles:true}));
+    });
     await act(async () => {
       Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(label,'Need help?');
       label.dispatchEvent(new window.Event('input',{bubbles:true}));
@@ -313,7 +322,7 @@ for (const compact of [false,true]) {
     await click('Test');
     const details = document.querySelector('.dbx-fold details');
     assert.equal(details.open,false);
-    assert.equal(details.querySelector('summary').textContent,'Need help?');
+    assert.equal(details.querySelector('summary').textContent,'Need help?Quick guide');
     await click(details.querySelector('summary'));
     assert.equal(details.open,true);
     assert.match(details.textContent,/Here is the answer/);
@@ -323,6 +332,7 @@ for (const compact of [false,true]) {
     assert.ok(document.querySelector('.dbx-fold-settings'));
     assert.equal([...document.querySelectorAll('button')].filter(b => b.textContent.trim() === 'Collapsible').length >= 2,true);
     assert.equal(document.querySelector('.dbx-fold-settings input').value,'Need help?');
+    assert.equal(document.querySelectorAll('.dbx-fold-settings input')[1].value,'Quick guide');
     assert.equal(serialize(value).components[0].components.at(-1).items[0].components[0].content,'Here is the answer');
   });
 }
