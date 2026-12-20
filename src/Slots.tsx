@@ -28,14 +28,13 @@ export function SlotSettings({ node, change, allowed }: { node: SlotNode; change
   if (source?.overflow) layouts.push({value: "overflow", label: "Buttons + ⋯"});
   if (source?.select) layouts.push({value: "select", label: "Dropdown"});
   return <div className="dbx-slot-controls space-y-3">
-    <label>Source
+    {(!source || allowed.length > 1) && <label>Source
       <select value={node.source} onChange={e => change({type: "slot", id: node.id, source: e.target.value, layout: "auto", visible: 3})}>
         {!source && <option value={node.source} disabled>Unavailable here</option>}
         {allowed.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
       </select>
-    </label>
+    </label>}
     {source && <>
-      {source.required && <p className="text-xs text-muted-foreground">Removing the block restores its default position below the message.</p>}
       {source.actions && (source.overflow || source.select) && <>
         <SegmentToggle options={layouts} value={node.layout ?? "auto"} onChange={layout => change({ ...node, layout })}/>
         {node.layout === "overflow" && <>

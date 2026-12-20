@@ -105,7 +105,11 @@
 .dbx-container { position: relative; border-radius: 5px; padding: 18px; background: #2b2d31; }
 .dbx-block { position: relative; min-width: 0; border-radius: 3px; }
 .dbx-block:hover { outline: 1px dashed #ffffff44; outline-offset: 4px; }
-.dbx-block.dbx-box:has(.dbx-block:hover) { outline: none; }
+.dbx-box, .dbx-container { cursor: pointer; }
+/* Make the highlighted edge part of the container's hit area. */
+.dbx-box::before { content: ""; position: absolute; inset: -5px; }
+.dbx-container > .dbx-block, .dbx-locked { cursor: auto; }
+.dbx-block.dbx-box:not([data-selected=true]):has(.dbx-block:hover, .dbx-locked:hover) { outline: none; }
 .dbx-block[data-selected=true] { outline: 1px solid #ba9af6; outline-offset: 4px; }
 .dbx-root [data-over=true] { box-shadow: 0 -3px #ab8dff; }
 .dbx-write { width: 100%; padding: 0; background: none; color: inherit; outline: 0; font: inherit; letter-spacing: inherit; cursor: text; }
@@ -113,7 +117,7 @@
 .dbx-studio .dbx-grip:enabled { cursor: grab; }
 .dbx-block:hover > .dbx-grip, .dbx-block[data-selected=true] > .dbx-grip, .dbx-grip:focus-visible { opacity: 1; }
 .dbx-box:has(.dbx-block:hover) > .dbx-grip { opacity: 0; }
-.dbx-handle { position: absolute; top: -11px; right: 9px; gap: 6px; padding: 0 9px; min-height: 22px; font-size: 11px; font-weight: 550; background: #393a44; color: #d0cdda; border-radius: 7px; }
+.dbx-handle { position: absolute; z-index: 1; top: -11px; right: 9px; gap: 6px; padding: 0 9px; min-height: 22px; font-size: 11px; font-weight: 550; background: #393a44; color: #d0cdda; border-radius: 7px; }
 .dbx-handle:hover, .dbx-box[data-selected=true] .dbx-handle { background: #514174; color: white; }
 .dbx-box + .dbx-box, .dbx-block + .dbx-outside { margin-top: 11px; }
 .dbx-outside { position: relative; padding: 8px 14px; border: 1px dashed #ffffff25; border-radius: 8px; }

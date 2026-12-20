@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Box, ChevronDown, ChevronRight, Layers, Play, Server, ShieldCheck, SlidersHorizontal, GripVertical, LockKeyhole, Percent, Plus, Redo2, Trash2, Undo2, X } from "lucide-react";
 import { orderPins, pinOf, type Pin } from "./pins";
+import type { SlotNode } from "./dynamic";
 import { remaining, SlotSettings, SourceView } from "./Slots";
 import { AddComponentBar, AddComponentCards } from "./AddComponent";
 import { BlockBody, ButtonEditor, ContainerProps } from "./BlockBody";
@@ -16,7 +17,7 @@ import type { ContainerChild, ContainerNode, MessageModel, RootNode } from "./ty
 
 // History belongs to this editing session. A pasted or externally replaced
 // message starts fresh, so undo cannot accidentally restore another draft.
-export function useVisualHistory(value: MessageModel, change: (m: MessageModel) => void, active: boolean, admin = false) {
+export function useVisualHistory(value: MessageModel, change: (m: MessageModel) => void, active: boolean, admin = false, automatic: SlotNode[] = []) {
   const state = useRef({ current: value, past: [] as MessageModel[], future: [] as MessageModel[] });
   const lastGesture = useRef<symbol>();
   const h = state.current;
@@ -36,6 +37,11 @@ export function useVisualHistory(value: MessageModel, change: (m: MessageModel) 
     commit(next: MessageModel, gesture?: symbol) {
       if (state.current !== h || h.current !== value) return;
       h.future = [];
+      // Keep untouched trailing defaults out of stored messages and undo.
+      // Moving a block or changing its settings makes its placement explicit.
+      if (automatic.length && automatic.every((n, i) => next.components.at(i - automatic.length) === n)) {
+        next = { ...next, components: next.components.slice(0, -automatic.length) };
+      }
       apply(orderPins(next, admin ? undefined : value), h.past, gesture);
     },
     undo: valid && h.past.length ? () => apply(h.past.pop()!, h.future) : undefined,
@@ -53,7 +59,8 @@ type Props = {
   onUploadFile?: UploadFileFn;
   updateNode(id: string, next: RootNode): void;
   deleteNode(id: string): void;
-  addRoot(kind: BlockKind, source?: string): RootNode;
+  automatic: SlotNode[];
+  addRoot(kind: BlockKind): RootNode;
   addChild(id: string, kind: BlockKind): ContainerChild;
   moveFor(zone: string, id: string): MoveProps;
   formatSwitch: ReactNode;
@@ -68,15 +75,15 @@ type Selection = { id?: string; button?: string; line?: number };
 const labels = { ...BLOCK_LABELS, text: "Text" };
 const isContainer = (n: RootNode): n is ContainerNode => n.type === "container";
 
-export function VisualEditor({ preview, compact, history, issues, usage, onUpload, onUploadFile,
+export function VisualEditor({ preview, compact, automatic, history, issues, usage, onUpload, onUploadFile,
   updateNode, deleteNode, addRoot, addChild, moveFor, formatSwitch, templateView, paletteOpen, closePalette, openPalette }: Props) {
   const { model, variables, watermark } = preview;
-  const roots = model.components;
+  const roots = automatic.length ? [...model.components, ...automatic] : model.components;
   const sources = preview.sources ?? [];
-  const free = remaining(model, sources);
+  const free = remaining({ components: roots }, sources);
   const extra: BlockKind[] = free.length ? ["slot"] : [];
   const containers = roots.filter(isContainer);
-  const markedContainer = preview.watermarkPosition === "last-container" ? containers.at(-1) : roots.at(-1);
+  const markedContainer = preview.watermarkPosition === "last-container" ? containers.at(-1) : model.components.at(-1);
   const [testing, test] = useState(false);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [selection, select] = useState<Selection>({});
@@ -90,6 +97,8 @@ export function VisualEditor({ preview, compact, history, issues, usage, onUploa
   const selected = (parent?.children ?? roots).find(n => n.id === selection.id);
   const zone = parent?.id ?? "root";
   const move = selected && moveFor(zone, selected.id);
+  const source = selected?.type === "slot" ? sources.find(s => s.key === selected.source) : undefined;
+  const implicit = selected?.type === "slot" && automatic.includes(selected);
   const side = compact && (details || paletteOpen);
   const name = (c: ContainerNode) => "Container " + (containers.indexOf(c) + 1);
   const line = selection.line ?? 0;
@@ -174,7 +183,7 @@ export function VisualEditor({ preview, compact, history, issues, usage, onUploa
     if (n.type === "container") return <ContainerProps node={n} onChange={(next, gesture) =>
       history.commit({ ...model, components: roots.map(root => root.id === n.id ? next : root) }, gesture)
     } />;
-    if (n.type === "slot") return <SlotSettings node={n} allowed={sources.filter(s => s.key === n.source || free.includes(s))}
+    if (n.type === "slot") return <SlotSettings node={n} allowed={sources.filter(s => s.key === n.source || (!source?.required && free.includes(s)))}
       change={next => updateNode(n.id, next)}/>;
     if (n.type === "text") return <p className="text-muted-foreground">Write directly in the message.</p>;
     if (n.type !== "action_row") return body(n);
@@ -221,7 +230,8 @@ export function VisualEditor({ preview, compact, history, issues, usage, onUploa
           pick(n, { button: b.id });
         }}><Plus size={16}/></button>}
     </div>;
-    return <div role="button" tabIndex={0} aria-label={"Edit " + labels[n.type]}
+    const label = n.type === "slot" ? sources.find(s => s.key === n.source)?.label : undefined;
+    return <div role="button" tabIndex={0} aria-label={"Edit " + (label ?? labels[n.type])}
       className="cursor-pointer break-words py-1 text-sm text-[#dbdee1]"
       onClick={() => pick(n)}
       onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(n); } }}>
@@ -238,23 +248,32 @@ export function VisualEditor({ preview, compact, history, issues, usage, onUploa
       const box = isContainer(n);
       const admin = templateView && !templateView.server;
       if (pinOf(n) && !admin && (n.type === "slot" || n.type === "text")) {
-        return <div key={n.id} className="flex items-center gap-2 py-1 text-sm text-[#dbdee1]">
+        return <div key={n.id} className="dbx-locked flex items-center gap-2 py-1 text-sm text-[#dbdee1]">
           <div className="min-w-0 flex-1"><Child node={n} vars={vars}/></div>
           <LockKeyhole size={13} aria-label="Locked"/>
         </div>;
       }
-      return <div key={n.id} {...dropAt(owner, n.id)}
+      const drag = {
+        draggable: true,
+        onDragStart(e: React.DragEvent<HTMLElement>) {
+          e.stopPropagation();
+          dragging.current = n;
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", n.id);
+          e.dataTransfer.setDragImage(e.currentTarget.closest(".dbx-block")!, 12, 12);
+        },
+        onDragEnd() { dragging.current = null; setOver(""); },
+      };
+      return <div key={n.id} {...dropAt(owner, n.id)} {...(!compact && n.type === "slot" ? drag : {})}
         className={"dbx-block" + (box ? " dbx-box" : "")}
+        onClick={box ? e => {
+          const hit = e.target as Element;
+          if (hit.closest(".dbx-block") === e.currentTarget && !hit.closest("button, a, .dbx-locked")) pick(n);
+        } : undefined}
         data-selected={n === selected && n.type !== "action_row"} data-over={over === n.id}>
         {pinOf(n) && <LockKeyhole size={13} aria-label="Locked" className="float-right"/>}
-        {!compact && <button type="button" title={"Move " + labels[n.type]} draggable
-          className="dbx-grip" onClick={() => pick(n)}
-          onDragStart={e => {
-            dragging.current = n;
-            e.dataTransfer.effectAllowed = "move";
-            e.dataTransfer.setData("text/plain", n.id);
-            e.dataTransfer.setDragImage(e.currentTarget.parentElement!, 12, 12);
-          }} onDragEnd={() => { dragging.current = null; setOver(""); }}><GripVertical size={14}/></button>}
+        {!compact && <button type="button" title={"Move " + labels[n.type]} {...drag}
+          className="dbx-grip" onClick={() => pick(n)}><GripVertical size={14}/></button>}
         {box ? (
           <div className="dbx-container" {...dropAt(n.id)} data-over={over === "end-" + n.id}
             style={{ borderLeft: n.accentColor != null ? "4px solid " + hexOf(n.accentColor) : undefined }}>
@@ -269,15 +288,9 @@ export function VisualEditor({ preview, compact, history, issues, usage, onUploa
       </div>;
     }
     return <div className="dbx-root">
-      {roots.map(n => block(n))}
+      {model.components.map(n => block(n))}
       {markedContainer?.type !== "container" && mark}
-      {free.filter(s => s.required).map(s =>
-        <div key={s.key} className="rounded border border-dashed border-white/15 p-2">
-          <SourceView node={{type:"slot",id:s.key,source:s.key}} source={s} editing/>
-          <button type="button" className="dbx-link" onClick={() => pick(addRoot("slot", s.key), {}, true)}>
-            <Plus size={14}/> Place {s.label}
-          </button>
-        </div>)}
+      {automatic.map(n => block(n))}
       <div className="dbx-outside" {...dropAt("root")} data-over={over === "end-root"}>
         <span className="dbx-handle"><Layers size={13}/> Outside</span>
         <button type="button" onClick={() => pick(addRoot("text"), {}, true)}>
@@ -299,7 +312,7 @@ export function VisualEditor({ preview, compact, history, issues, usage, onUploa
 
   const title = selected?.type === "action_row"
     ? (selected.buttons.find(b => b.id === selection.button) ?? selected.buttons[0])?.label || "Button"
-    : selected && labels[selected.type];
+    : source?.label ?? (selected && labels[selected.type]);
   return <div className="dbx-studio">
     <div className="dbx-tools">
       {formatSwitch}
@@ -371,8 +384,10 @@ export function VisualEditor({ preview, compact, history, issues, usage, onUploa
               ? "The platform always controls the branding line."
               : selected.pin ? "Servers keep this block at the chosen edge." : "Server managers can edit this block."}
           </div>}
-          <button type="button" className="dbx-remove"
-            onClick={() => { deleteNode(selected.id); select({}); setDetails(false); closePalette(); }}><Trash2 size={14}/> Remove {labels[selected.type]}</button>
+          {!implicit && <button type="button" className={source?.required ? "dbx-link" : "dbx-remove"}
+            onClick={() => { deleteNode(selected.id); select({}); setDetails(false); closePalette(); }}>
+            {source?.required ? <><Undo2 size={14}/> Reset placement and style</> : <><Trash2 size={14}/> Remove {labels[selected.type]}</>}
+          </button>}
         </div> : <div className="dbx-inspector text-muted-foreground">Select a block to edit it. Write directly in the message.</div>}
       </div>
       {compact && selected && !side && <button type="button" className="dbx-sheet-toggle" onClick={() => setDetails(true)}>

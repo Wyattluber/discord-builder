@@ -11,7 +11,7 @@
 import { useMemo, useRef, useState } from "react";
 import { orderPins, pinOf } from "./pins";
 import { remaining, SlotSettings, slotsOf } from "./Slots";
-import { countRendered, resolveSlots, type DynamicSource } from "./dynamic";
+import { countRendered, resolveSlots, type DynamicSource, type SlotNode } from "./dynamic";
 import { serialize } from "./serialize";
 import { LockKeyhole, Percent } from "lucide-react";
 import { BlockBody, ContainerProps } from "./BlockBody";
@@ -129,18 +129,25 @@ export function DiscordMessageBuilder({ value: incoming, onChange, editor = "cla
   // with startingMessage on an embeds-only page) opens as an empty message in
   // the first format it does; anything with content opens as it is. Keyed on
   // the joined list, so an inline `formats` array does not mint new ids.
-  const value = useMemo(
+  const stored = useMemo(
     () => (offered.includes(messageFormat(incoming)) || !isBlankMessage(incoming) ? incoming : blankMessage(offered[0])),
     [incoming, offered.join()],
   );
-  const format = messageFormat(value);
+  const format = messageFormat(stored);
+  const visual = editor === "visual" && format === "components";
+  // Give automatic actions the same editing surface as explicit placements.
+  // Stable IDs keep selection intact even when the host refreshes the list.
+  const automatic: SlotNode[] = visual ? remaining(stored, sources).filter(s => s.required).map(s => ({
+    type: "slot", id: "automatic:" + s.key, source: s.key, layout: "auto", visible: 3,
+  })) : [];
+  const value = automatic.length ? { ...stored, components: [...stored.components, ...automatic] } : stored;
   // The other format's message while this editor is open, so switching back
   // and forth loses nothing; only the active one reaches onChange.
   const stash = useRef<Partial<Record<MessageFormat, MessageModel>>>({});
   const switchable = FORMAT_OPTIONS.filter((o) => offered.includes(o.value) || o.value === format || stash.current[o.value]);
   const switchFormat = (next: MessageFormat) => {
     if (next === format) return;
-    stash.current[format] = value;
+    stash.current[format] = stored;
     onChange(stash.current[next] ?? blankMessage(next));
   };
 
@@ -178,9 +185,8 @@ export function DiscordMessageBuilder({ value: incoming, onChange, editor = "cla
     resolveUsers: integrations?.resolveUsers,
   });
 
-  const visual = editor === "visual" && format === "components";
   const admin = !!templateView && !templateView.server;
-  const history = useVisualHistory(value, onChange, visual, admin);
+  const history = useVisualHistory(stored, onChange, visual, admin, automatic);
   const set = (components: RootNode[]) => visual ? history.commit({ ...value, components }) : onChange(orderPins({ components }, admin ? undefined : value));
   const toggle = (id: string) =>
     setCollapsed((prev) => {
@@ -219,10 +225,10 @@ export function DiscordMessageBuilder({ value: incoming, onChange, editor = "cla
     return [...list.slice(0, index), block, ...list.slice(index)];
   }
 
-  function addRoot(kind: BlockKind, source?: string) {
+  function addRoot(kind: BlockKind) {
     const block = makeBlock(kind);
-    if (block.type === "slot") block.source = source ?? remaining(value, sources)[0]?.key ?? "";
-    set(append(value.components, block));
+    if (block.type === "slot") block.source = remaining(value, sources)[0]?.key ?? "";
+    set(append(stored.components, block));
     return block;
   }
 
@@ -340,12 +346,12 @@ export function DiscordMessageBuilder({ value: incoming, onChange, editor = "cla
     );
   }
 
-  const issues = validate(value);
+  const issues = validate(stored);
   const slots = slotsOf(value);
   const total = format === "components" && (sources.length || slots.length)
     ? countRendered(resolveSlots(serialize(value).components as Record<string, unknown>[], sources, false))
     : countComponents(value.components);
-  if (total > LIMITS.totalComponents && countComponents(value.components) <= LIMITS.totalComponents)
+  if (total > LIMITS.totalComponents && countComponents(stored.components) <= LIMITS.totalComponents)
     issues.push({level:"error",path:"Message",message:"Too many components. Use a dropdown or remove blocks."});
   if (slots.some((n, i) => slots.findIndex(other => other.source === n.source) !== i || !sources.some(s => s.key === n.source)))
     issues.push({level:"warning",path:"Message",message:"Missing or duplicate dynamic blocks will be skipped."});
@@ -368,8 +374,8 @@ export function DiscordMessageBuilder({ value: incoming, onChange, editor = "cla
     <div className={className}>
       {visual ? (
         <VisualEditor
-          preview={{ model: value, sources, variables: allVariables, syntax, mentions: previewMentions, botName, botAvatar, watermark, watermarkPosition }}
-          history={history} compact={compact} issues={issues} usage={usage}
+          preview={{ model: stored, sources, variables: allVariables, syntax, mentions: previewMentions, botName, botAvatar, watermark, watermarkPosition }}
+          automatic={automatic} history={history} compact={compact} issues={issues} usage={usage}
           onUpload={onUploadImage} onUploadFile={onUploadFile}
           updateNode={updateNode} deleteNode={deleteNode} addRoot={addRoot} addChild={addChild}
           moveFor={movePropsFor}

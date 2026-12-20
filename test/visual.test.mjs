@@ -179,7 +179,15 @@ test('admin places a dynamic group, fixes it to the bottom and keeps it there on
     templateView:{allowPins:true, server, switchTo:v => {server=v;render();}},
   }));
   await act(async () => render());
-  await click('Dynamic block');
+  assert.ok(!button('Place Categories'));
+  await click(document.querySelector('.dbx-source-name'));
+  assert.equal(value.components.length,1);
+  assert.ok(button('Undo').disabled);
+  const position = document.querySelector('.dbx-position select');
+  await act(async () => {
+    position.value = value.components[0].id;
+    position.dispatchEvent(new window.Event('change', {bubbles:true}));
+  });
   await click('Buttons + ⋯');
   await click('2');
   const pin = document.querySelector('[aria-label="Server permissions"]');
@@ -197,3 +205,74 @@ test('admin places a dynamic group, fixes it to the bottom and keeps it there on
   assert.equal(document.querySelectorAll('.dbx-source').length,1);
   assert.equal(document.querySelectorAll('.dbx-options > div').length,4);
 });
+
+for (const compact of [false, true]) {
+  test('select and move automatic categories directly on a server (' + (compact ? 'compact' : 'desktop') + ')', async t => {
+    window.matchMedia = () => ({ matches:compact, addEventListener(){}, removeEventListener(){} });
+    const root = createRoot(document.getElementById('app'));
+    t.after(() => act(async () => root.unmount()));
+    let value = { components: [makeContainer()] };
+    const original = value;
+    const render = () => root.render(createElement(DiscordMessageBuilder, {
+      editor:'visual', value, onChange: next => { value = next; render(); },
+      sources: [{ key:'tickets.topics', label:'Ticket categories', required:true, overflow:true,
+        actions:[{label:'Support', style:1, custom_id:'support'}],
+        select:{custom_id:'pick',placeholder:'Pick a ticket'} }],
+    }));
+    const back = async () => { if (compact) await click(document.querySelector('[aria-label="Back to message"]')); };
+    const heading = () => document.querySelector('.dbx-heading strong')?.textContent;
+    await act(async () => render());
+    assert.ok(!button('Place Ticket categories'));
+    assert.equal(document.querySelectorAll('.dbx-source').length,1);
+    await click(document.querySelector('.dbx-container'));
+    assert.equal(heading(),'Container');
+    assert.match(document.querySelector('.dbx-inspector').textContent,/Accent color/);
+    await back();
+    await click(document.querySelector('[aria-label="Edit Text display"]'));
+    assert.equal(heading(),'Text');
+    await click(document.querySelector('.dbx-source-row span'));
+    assert.equal(heading(),'Ticket categories');
+    assert.equal(value,original);
+    assert.ok(!document.querySelector('.dbx-rights'));
+    await click('Move up');
+    assert.equal(value.components[0].source,'tickets.topics');
+    await click('Undo');
+    assert.equal(value,original);
+    await click('Dropdown');
+    assert.equal(value.components[1].layout,'select');
+    await click('Undo');
+    assert.equal(value,original);
+    if (compact) {
+      const field = document.querySelector('.dbx-position select');
+      await act(async () => {
+        field.value = value.components[0].id;
+        field.dispatchEvent(new window.Event('change',{bubbles:true}));
+      });
+      await back();
+    } else {
+      const drag = (target, type) => act(async () => {
+        const event = new window.Event(type,{bubbles:true,cancelable:true});
+        event.dataTransfer = {setData(){}, setDragImage(){}};
+        target.dispatchEvent(event);
+      });
+      const block = document.querySelector('.dbx-source').closest('.dbx-block');
+      assert.equal(block.draggable,true);
+      await drag(block,'dragstart');
+      const target = document.querySelector('.dbx-container');
+      await drag(target,'dragover');
+      await drag(target,'drop');
+    }
+    assert.equal(value.components[0].children.at(-1).source,'tickets.topics');
+    assert.equal(document.querySelectorAll('.dbx-source').length,1);
+    await click(document.querySelector('.dbx-box'));
+    assert.equal(heading(),'Container');
+    await back();
+    await click(document.querySelector('.dbx-container .dbx-source-name'));
+    assert.equal(heading(),'Ticket categories');
+    await click('Reset placement and style');
+    assert.equal(document.querySelectorAll('.dbx-source').length,1);
+    assert.ok(!document.querySelector('.dbx-container .dbx-source'));
+    await click('Text display');
+    assert.ok(!JSON.stringify(serialize(value)).includes('dbx.slot'));
+  });
+}

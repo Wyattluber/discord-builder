@@ -1215,7 +1215,7 @@ function SlotSettings({ node, change, allowed }) {
   if (source?.overflow) layouts.push({ value: "overflow", label: "Buttons + \u22EF" });
   if (source?.select) layouts.push({ value: "select", label: "Dropdown" });
   return /* @__PURE__ */ jsxs5("div", { className: "dbx-slot-controls space-y-3", children: [
-    /* @__PURE__ */ jsxs5("label", { children: [
+    (!source || allowed.length > 1) && /* @__PURE__ */ jsxs5("label", { children: [
       "Source",
       /* @__PURE__ */ jsxs5("select", { value: node.source, onChange: (e2) => change({ type: "slot", id: node.id, source: e2.target.value, layout: "auto", visible: 3 }), children: [
         !source && /* @__PURE__ */ jsx5("option", { value: node.source, disabled: true, children: "Unavailable here" }),
@@ -1223,7 +1223,6 @@ function SlotSettings({ node, change, allowed }) {
       ] })
     ] }),
     source && /* @__PURE__ */ jsxs5(Fragment3, { children: [
-      source.required && /* @__PURE__ */ jsx5("p", { className: "text-xs text-muted-foreground", children: "Removing the block restores its default position below the message." }),
       source.actions && (source.overflow || source.select) && /* @__PURE__ */ jsxs5(Fragment3, { children: [
         /* @__PURE__ */ jsx5(SegmentToggle, { options: layouts, value: node.layout ?? "auto", onChange: (layout) => change({ ...node, layout }) }),
         node.layout === "overflow" && /* @__PURE__ */ jsxs5(Fragment3, { children: [
@@ -2655,7 +2654,7 @@ function DiscordPreview({
 
 // src/VisualEditor.tsx
 import { Fragment as Fragment7, jsx as jsx14, jsxs as jsxs14 } from "react/jsx-runtime";
-function useVisualHistory(value, change, active, admin = false) {
+function useVisualHistory(value, change, active, admin = false, automatic = []) {
   const state = useRef7({ current: value, past: [], future: [] });
   const lastGesture = useRef7();
   const h2 = state.current;
@@ -2674,6 +2673,9 @@ function useVisualHistory(value, change, active, admin = false) {
     commit(next, gesture) {
       if (state.current !== h2 || h2.current !== value) return;
       h2.future = [];
+      if (automatic.length && automatic.every((n2, i2) => next.components.at(i2 - automatic.length) === n2)) {
+        next = { ...next, components: next.components.slice(0, -automatic.length) };
+      }
       apply(orderPins(next, admin ? void 0 : value), h2.past, gesture);
     },
     undo: valid && h2.past.length ? () => apply(h2.past.pop(), h2.future) : void 0,
@@ -2686,6 +2688,7 @@ var isContainer = (n2) => n2.type === "container";
 function VisualEditor({
   preview,
   compact,
+  automatic,
   history,
   issues,
   usage,
@@ -2703,12 +2706,12 @@ function VisualEditor({
   openPalette
 }) {
   const { model, variables, watermark } = preview;
-  const roots = model.components;
+  const roots = automatic.length ? [...model.components, ...automatic] : model.components;
   const sources = preview.sources ?? [];
-  const free = remaining(model, sources);
+  const free = remaining({ components: roots }, sources);
   const extra = free.length ? ["slot"] : [];
   const containers = roots.filter(isContainer);
-  const markedContainer = preview.watermarkPosition === "last-container" ? containers.at(-1) : roots.at(-1);
+  const markedContainer = preview.watermarkPosition === "last-container" ? containers.at(-1) : model.components.at(-1);
   const [testing, test] = useState7(false);
   const [device, setDevice] = useState7("desktop");
   const [selection, select] = useState7({});
@@ -2722,6 +2725,8 @@ function VisualEditor({
   const selected = (parent?.children ?? roots).find((n2) => n2.id === selection.id);
   const zone = parent?.id ?? "root";
   const move = selected && moveFor(zone, selected.id);
+  const source = selected?.type === "slot" ? sources.find((s2) => s2.key === selected.source) : void 0;
+  const implicit = selected?.type === "slot" && automatic.includes(selected);
   const side = compact && (details || paletteOpen);
   const name = (c2) => "Container " + (containers.indexOf(c2) + 1);
   const line = selection.line ?? 0;
@@ -2809,7 +2814,7 @@ function VisualEditor({
       SlotSettings,
       {
         node: n2,
-        allowed: sources.filter((s2) => s2.key === n2.source || free.includes(s2)),
+        allowed: sources.filter((s2) => s2.key === n2.source || !source?.required && free.includes(s2)),
         change: (next) => updateNode(n2.id, next)
       }
     );
@@ -2894,12 +2899,13 @@ function VisualEditor({
         }
       )
     ] });
+    const label = n2.type === "slot" ? sources.find((s2) => s2.key === n2.source)?.label : void 0;
     return /* @__PURE__ */ jsx14(
       "div",
       {
         role: "button",
         tabIndex: 0,
-        "aria-label": "Edit " + labels[n2.type],
+        "aria-label": "Edit " + (label ?? labels[n2.type]),
         className: "cursor-pointer break-words py-1 text-sm text-[#dbdee1]",
         onClick: () => pick(n2),
         onKeyDown: (e2) => {
@@ -2921,16 +2927,35 @@ function VisualEditor({
       const box = isContainer(n2);
       const admin = templateView && !templateView.server;
       if (pinOf(n2) && !admin && (n2.type === "slot" || n2.type === "text")) {
-        return /* @__PURE__ */ jsxs14("div", { className: "flex items-center gap-2 py-1 text-sm text-[#dbdee1]", children: [
+        return /* @__PURE__ */ jsxs14("div", { className: "dbx-locked flex items-center gap-2 py-1 text-sm text-[#dbdee1]", children: [
           /* @__PURE__ */ jsx14("div", { className: "min-w-0 flex-1", children: /* @__PURE__ */ jsx14(Child, { node: n2, vars }) }),
           /* @__PURE__ */ jsx14(LockKeyhole2, { size: 13, "aria-label": "Locked" })
         ] }, n2.id);
       }
+      const drag = {
+        draggable: true,
+        onDragStart(e2) {
+          e2.stopPropagation();
+          dragging.current = n2;
+          e2.dataTransfer.effectAllowed = "move";
+          e2.dataTransfer.setData("text/plain", n2.id);
+          e2.dataTransfer.setDragImage(e2.currentTarget.closest(".dbx-block"), 12, 12);
+        },
+        onDragEnd() {
+          dragging.current = null;
+          setOver("");
+        }
+      };
       return /* @__PURE__ */ jsxs14(
         "div",
         {
           ...dropAt(owner, n2.id),
+          ...!compact && n2.type === "slot" ? drag : {},
           className: "dbx-block" + (box ? " dbx-box" : ""),
+          onClick: box ? (e2) => {
+            const hit = e2.target;
+            if (hit.closest(".dbx-block") === e2.currentTarget && !hit.closest("button, a, .dbx-locked")) pick(n2);
+          } : void 0,
           "data-selected": n2 === selected && n2.type !== "action_row",
           "data-over": over === n2.id,
           children: [
@@ -2940,19 +2965,9 @@ function VisualEditor({
               {
                 type: "button",
                 title: "Move " + labels[n2.type],
-                draggable: true,
+                ...drag,
                 className: "dbx-grip",
                 onClick: () => pick(n2),
-                onDragStart: (e2) => {
-                  dragging.current = n2;
-                  e2.dataTransfer.effectAllowed = "move";
-                  e2.dataTransfer.setData("text/plain", n2.id);
-                  e2.dataTransfer.setDragImage(e2.currentTarget.parentElement, 12, 12);
-                },
-                onDragEnd: () => {
-                  dragging.current = null;
-                  setOver("");
-                },
                 children: /* @__PURE__ */ jsx14(GripVertical2, { size: 14 })
               }
             ),
@@ -2980,16 +2995,9 @@ function VisualEditor({
       );
     }
     return /* @__PURE__ */ jsxs14("div", { className: "dbx-root", children: [
-      roots.map((n2) => block(n2)),
+      model.components.map((n2) => block(n2)),
       markedContainer?.type !== "container" && mark,
-      free.filter((s2) => s2.required).map((s2) => /* @__PURE__ */ jsxs14("div", { className: "rounded border border-dashed border-white/15 p-2", children: [
-        /* @__PURE__ */ jsx14(SourceView, { node: { type: "slot", id: s2.key, source: s2.key }, source: s2, editing: true }),
-        /* @__PURE__ */ jsxs14("button", { type: "button", className: "dbx-link", onClick: () => pick(addRoot("slot", s2.key), {}, true), children: [
-          /* @__PURE__ */ jsx14(Plus3, { size: 14 }),
-          " Place ",
-          s2.label
-        ] })
-      ] }, s2.key)),
+      automatic.map((n2) => block(n2)),
       /* @__PURE__ */ jsxs14("div", { className: "dbx-outside", ...dropAt("root"), "data-over": over === "end-root", children: [
         /* @__PURE__ */ jsxs14("span", { className: "dbx-handle", children: [
           /* @__PURE__ */ jsx14(Layers3, { size: 13 }),
@@ -3011,7 +3019,7 @@ function VisualEditor({
     setDetails(false);
     test(false);
   }
-  const title = selected?.type === "action_row" ? (selected.buttons.find((b2) => b2.id === selection.button) ?? selected.buttons[0])?.label || "Button" : selected && labels[selected.type];
+  const title = selected?.type === "action_row" ? (selected.buttons.find((b2) => b2.id === selection.button) ?? selected.buttons[0])?.label || "Button" : source?.label ?? (selected && labels[selected.type]);
   return /* @__PURE__ */ jsxs14("div", { className: "dbx-studio", children: [
     /* @__PURE__ */ jsxs14("div", { className: "dbx-tools", children: [
       formatSwitch,
@@ -3132,22 +3140,25 @@ function VisualEditor({
             ),
             templateView.footerToken && raw?.includes(templateView.footerToken) ? "The platform always controls the branding line." : selected.pin ? "Servers keep this block at the chosen edge." : "Server managers can edit this block."
           ] }),
-          /* @__PURE__ */ jsxs14(
+          !implicit && /* @__PURE__ */ jsx14(
             "button",
             {
               type: "button",
-              className: "dbx-remove",
+              className: source?.required ? "dbx-link" : "dbx-remove",
               onClick: () => {
                 deleteNode(selected.id);
                 select({});
                 setDetails(false);
                 closePalette();
               },
-              children: [
+              children: source?.required ? /* @__PURE__ */ jsxs14(Fragment7, { children: [
+                /* @__PURE__ */ jsx14(Undo2, { size: 14 }),
+                " Reset placement and style"
+              ] }) : /* @__PURE__ */ jsxs14(Fragment7, { children: [
                 /* @__PURE__ */ jsx14(Trash24, { size: 14 }),
                 " Remove ",
                 labels[selected.type]
-              ]
+              ] })
             }
           )
         ] }, selected.id) : /* @__PURE__ */ jsx14("div", { className: "dbx-inspector text-muted-foreground", children: "Select a block to edit it. Write directly in the message." })
@@ -3506,16 +3517,25 @@ function summarize(node) {
 var DEFAULT_FORMATS = ["components"];
 function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", sources = [], templateView, formats = DEFAULT_FORMATS, variables, syntax = PERCENT_PLACEHOLDERS, sampleOverrides, onUploadImage, onUploadFile, botName, botAvatar, watermark, watermarkPosition, integrations, className = "" }) {
   const offered = formats.length > 0 ? formats : DEFAULT_FORMATS;
-  const value = useMemo3(
+  const stored = useMemo3(
     () => offered.includes(messageFormat(incoming)) || !isBlankMessage(incoming) ? incoming : blankMessage(offered[0]),
     [incoming, offered.join()]
   );
-  const format = messageFormat(value);
+  const format = messageFormat(stored);
+  const visual = editor === "visual" && format === "components";
+  const automatic = visual ? remaining(stored, sources).filter((s2) => s2.required).map((s2) => ({
+    type: "slot",
+    id: "automatic:" + s2.key,
+    source: s2.key,
+    layout: "auto",
+    visible: 3
+  })) : [];
+  const value = automatic.length ? { ...stored, components: [...stored.components, ...automatic] } : stored;
   const stash = useRef8({});
   const switchable = FORMAT_OPTIONS.filter((o2) => offered.includes(o2.value) || o2.value === format || stash.current[o2.value]);
   const switchFormat = (next) => {
     if (next === format) return;
-    stash.current[format] = value;
+    stash.current[format] = stored;
     onChange(stash.current[next] ?? blankMessage(next));
   };
   const [collapsed, setCollapsed] = useState11(/* @__PURE__ */ new Set());
@@ -3539,9 +3559,8 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
     roles: integrations?.roles,
     resolveUsers: integrations?.resolveUsers
   });
-  const visual = editor === "visual" && format === "components";
   const admin = !!templateView && !templateView.server;
-  const history = useVisualHistory(value, onChange, visual, admin);
+  const history = useVisualHistory(stored, onChange, visual, admin, automatic);
   const set = (components) => visual ? history.commit({ ...value, components }) : onChange(orderPins({ components }, admin ? void 0 : value));
   const toggle = (id) => setCollapsed((prev) => {
     const next = new Set(prev);
@@ -3570,10 +3589,10 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
     const index = list.length - (list.at(-2)?.type === "separator" ? 2 : 1);
     return [...list.slice(0, index), block, ...list.slice(index)];
   }
-  function addRoot(kind, source) {
+  function addRoot(kind) {
     const block = makeBlock(kind);
-    if (block.type === "slot") block.source = source ?? remaining(value, sources)[0]?.key ?? "";
-    set(append(value.components, block));
+    if (block.type === "slot") block.source = remaining(value, sources)[0]?.key ?? "";
+    set(append(stored.components, block));
     return block;
   }
   function addChild(containerId, kind) {
@@ -3677,10 +3696,10 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
       node.id
     );
   }
-  const issues = validate(value);
+  const issues = validate(stored);
   const slots = slotsOf(value);
   const total = format === "components" && (sources.length || slots.length) ? countRendered(resolveSlots(serialize(value).components, sources, false)) : countComponents(value.components);
-  if (total > LIMITS.totalComponents && countComponents(value.components) <= LIMITS.totalComponents)
+  if (total > LIMITS.totalComponents && countComponents(stored.components) <= LIMITS.totalComponents)
     issues.push({ level: "error", path: "Message", message: "Too many components. Use a dropdown or remove blocks." });
   if (slots.some((n2, i2) => slots.findIndex((other) => other.source === n2.source) !== i2 || !sources.some((s2) => s2.key === n2.source)))
     issues.push({ level: "warning", path: "Message", message: "Missing or duplicate dynamic blocks will be skipped." });
@@ -3692,7 +3711,8 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
   return /* @__PURE__ */ jsx16(BuilderContext.Provider, { value: integrations ?? {}, children: /* @__PURE__ */ jsx16(SyntaxContext.Provider, { value: syntax, children: /* @__PURE__ */ jsx16(PaletteContext.Provider, { value: paletteApi, children: /* @__PURE__ */ jsx16(MentionNamesContext.Provider, { value: previewMentions, children: /* @__PURE__ */ jsx16("div", { className, children: visual ? /* @__PURE__ */ jsx16(
     VisualEditor,
     {
-      preview: { model: value, sources, variables: allVariables, syntax, mentions: previewMentions, botName, botAvatar, watermark, watermarkPosition },
+      preview: { model: stored, sources, variables: allVariables, syntax, mentions: previewMentions, botName, botAvatar, watermark, watermarkPosition },
+      automatic,
       history,
       compact,
       issues,
