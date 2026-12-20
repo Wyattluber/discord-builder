@@ -9,7 +9,11 @@
 // (EmbedEditor.tsx) in the same frame, with a switch when it offers both.
 
 import { useMemo, useRef, useState } from "react";
-import { Percent } from "lucide-react";
+import { orderPins, pinOf } from "./pins";
+import { remaining, SlotSettings, slotsOf } from "./Slots";
+import { countRendered, resolveSlots, type DynamicSource } from "./dynamic";
+import { serialize } from "./serialize";
+import { LockKeyhole, Percent } from "lucide-react";
 import { BlockBody, ContainerProps } from "./BlockBody";
 import { SegmentToggle, type UploadFileFn, type UploadImageFn } from "./fields";
 import { BuilderContext, PaletteContext, SyntaxContext, type BuilderIntegrations, type PaletteApi } from "./context";
@@ -66,6 +70,8 @@ function summarize(node: RootNode): string {
   switch (node.type) {
     case "container":
       return `${node.children.length} block${node.children.length !== 1 ? "s" : ""}`;
+    case "slot":
+      return node.source;
     case "text":
       return node.content.split("\n")[0]?.slice(0, 40) || "(empty)";
     case "section":
@@ -84,8 +90,9 @@ function summarize(node: RootNode): string {
 export interface DiscordMessageBuilderProps {
   /** Opt into editing Components V2 in the message itself. Embeds keep their own editor. */
   editor?: "classic" | "visual";
+  sources?: DynamicSource[];
   /** Optional, host-controlled scratch copy for comparing the server editing experience. */
-  templateView?: { server: boolean; switchTo: (server: boolean) => void; footerToken?: string };
+  templateView?: { server: boolean; switchTo: (server: boolean) => void; allowPins?: boolean; footerToken?: string };
   value: MessageModel;
   onChange: (model: MessageModel) => void;
   /** What the editor offers: Components V2 blocks, classic embeds, or both
@@ -116,7 +123,7 @@ export interface DiscordMessageBuilderProps {
 
 const DEFAULT_FORMATS: MessageFormat[] = ["components"];
 
-export function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", templateView, formats = DEFAULT_FORMATS, variables, syntax = PERCENT_PLACEHOLDERS, sampleOverrides, onUploadImage, onUploadFile, botName, botAvatar, watermark, watermarkPosition, integrations, className = "" }: DiscordMessageBuilderProps) {
+export function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", sources = [], templateView, formats = DEFAULT_FORMATS, variables, syntax = PERCENT_PLACEHOLDERS, sampleOverrides, onUploadImage, onUploadFile, botName, botAvatar, watermark, watermarkPosition, integrations, className = "" }: DiscordMessageBuilderProps) {
   const offered = formats.length > 0 ? formats : DEFAULT_FORMATS;
   // A blank starter in a format the host does not offer (a fallback built
   // with startingMessage on an embeds-only page) opens as an empty message in
@@ -172,8 +179,9 @@ export function DiscordMessageBuilder({ value: incoming, onChange, editor = "cla
   });
 
   const visual = editor === "visual" && format === "components";
-  const history = useVisualHistory(value, onChange, visual);
-  const set = (components: RootNode[]) => visual ? history.commit({ ...value, components }) : onChange({ components });
+  const admin = !!templateView && !templateView.server;
+  const history = useVisualHistory(value, onChange, visual, admin);
+  const set = (components: RootNode[]) => visual ? history.commit({ ...value, components }) : onChange(orderPins({ components }, admin ? undefined : value));
   const toggle = (id: string) =>
     setCollapsed((prev) => {
       const next = new Set(prev);
@@ -211,14 +219,16 @@ export function DiscordMessageBuilder({ value: incoming, onChange, editor = "cla
     return [...list.slice(0, index), block, ...list.slice(index)];
   }
 
-  function addRoot(kind: BlockKind) {
+  function addRoot(kind: BlockKind, source?: string) {
     const block = makeBlock(kind);
+    if (block.type === "slot") block.source = source ?? remaining(value, sources)[0]?.key ?? "";
     set(append(value.components, block));
     return block;
   }
 
   function addChild(containerId: string, kind: BlockKind) {
     const child = makeChildBlock(kind as Exclude<BlockKind, "container">);
+    if (child.type === "slot") child.source = remaining(value, sources)[0]?.key ?? "";
     set(value.components.map((n) => (n.id === containerId && n.type === "container" ? { ...n, children: append(n.children, child) } : n)));
     return child;
   }
@@ -266,6 +276,12 @@ export function DiscordMessageBuilder({ value: incoming, onChange, editor = "cla
 
   // ── render one block (recurses for containers) ─────────────────
   function renderBlock(node: RootNode, zone: string) {
+    if (!admin && pinOf(node) && (node.type === "text" || node.type === "slot")) {
+      return <div className="flex items-center gap-2 p-3 text-sm text-muted-foreground" key={node.id}>
+        <LockKeyhole size={14} aria-label="Locked"/>
+        {node.type === "text" ? node.content : sources.find(s => s.key === node.source)?.label}
+      </div>;
+    }
     const isCollapsed = collapsed.has(node.id);
     const Icon = BLOCK_ICONS[node.type];
 
@@ -317,18 +333,28 @@ export function DiscordMessageBuilder({ value: incoming, onChange, editor = "cla
         move={movePropsFor(zone, node.id)}
         compact={compact}
       >
-        <BlockBody node={node} onChange={(n) => updateNode(node.id, n)} variables={allVariables} onUpload={onUploadImage} onUploadFile={onUploadFile} />
+        {node.type === "slot" ? <SlotSettings node={node} allowed={sources.filter(s => node.source === s.key || remaining(value, sources).includes(s))}
+          change={n => updateNode(node.id, n)} /> :
+          <BlockBody node={node} onChange={(n) => updateNode(node.id, n)} variables={allVariables} onUpload={onUploadImage} onUploadFile={onUploadFile} />}
       </BlockCard>
     );
   }
 
   const issues = validate(value);
+  const slots = slotsOf(value);
+  const total = format === "components" && (sources.length || slots.length)
+    ? countRendered(resolveSlots(serialize(value).components as Record<string, unknown>[], sources, false))
+    : countComponents(value.components);
+  if (total > LIMITS.totalComponents && countComponents(value.components) <= LIMITS.totalComponents)
+    issues.push({level:"error",path:"Message",message:"Too many components. Use a dropdown or remove blocks."});
+  if (slots.some((n, i) => slots.findIndex(other => other.source === n.source) !== i || !sources.some(s => s.key === n.source)))
+    issues.push({level:"warning",path:"Message",message:"Missing or duplicate dynamic blocks will be skipped."});
   const errors = issues.filter((i) => i.level === "error");
   const warnings = issues.filter((i) => i.level === "warning");
   // What the header counts: components against 40, or embed text against 6000
   const usage = format === "embeds"
     ? { used: countEmbedChars(value.embeds ?? []), max: LIMITS.embedTotalChars, unit: "characters" }
-    : { used: countComponents(value.components), max: LIMITS.totalComponents, unit: "components" };
+    : { used: total, max: LIMITS.totalComponents, unit: "components" };
 
   // Below `lg` both panes claim the full width, so only one is shown at a time.
   const showEditor = !compact || pane === "editor";
@@ -342,7 +368,7 @@ export function DiscordMessageBuilder({ value: incoming, onChange, editor = "cla
     <div className={className}>
       {visual ? (
         <VisualEditor
-          preview={{ model: value, variables: allVariables, syntax, mentions: previewMentions, botName, botAvatar, watermark, watermarkPosition }}
+          preview={{ model: value, sources, variables: allVariables, syntax, mentions: previewMentions, botName, botAvatar, watermark, watermarkPosition }}
           history={history} compact={compact} issues={issues} usage={usage}
           onUpload={onUploadImage} onUploadFile={onUploadFile}
           updateNode={updateNode} deleteNode={deleteNode} addRoot={addRoot} addChild={addChild}
@@ -434,7 +460,7 @@ export function DiscordMessageBuilder({ value: incoming, onChange, editor = "cla
             </span>
           </span>
         </div>
-        <DiscordPreview model={value} variables={allVariables} syntax={syntax} mentions={previewMentions} botName={botName} botAvatar={botAvatar} watermark={watermark} watermarkPosition={watermarkPosition} />
+        <DiscordPreview model={value} sources={sources} variables={allVariables} syntax={syntax} mentions={previewMentions} botName={botName} botAvatar={botAvatar} watermark={watermark} watermarkPosition={watermarkPosition} />
         <p className="text-[11px] leading-snug text-muted-foreground/70">
           Discord may show the message slightly differently on some devices.
         </p>

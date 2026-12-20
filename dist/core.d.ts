@@ -1,3 +1,6 @@
+import { S as SlotNode, b as Pin } from './dynamic-C-Jg7VXG.js';
+export { A as Action, a as Appearance, D as DynamicSource, L as Layout, P as Placement, d as applyTemplatePins, c as countRendered, p as placement, r as resolveSlots, s as sourceBlocks } from './dynamic-C-Jg7VXG.js';
+
 type Id = string;
 declare const BUTTON_STYLE_VALUES: {
     readonly primary: 1;
@@ -46,6 +49,7 @@ interface ButtonNode {
     action?: ButtonActionData;
 }
 interface TextNode {
+    pin?: Pin;
     type: "text";
     id: Id;
     content: string;
@@ -107,7 +111,7 @@ interface ContainerNode {
     children: ContainerChild[];
 }
 /** Anything that may live inside a container (containers cannot nest). */
-type ContainerChild = TextNode | SectionNode | SeparatorNode | MediaGalleryNode | FileNode | ActionRowNode;
+type ContainerChild = SlotNode | TextNode | SectionNode | SeparatorNode | MediaGalleryNode | FileNode | ActionRowNode;
 /** Any top-level block. */
 type RootNode = ContainerNode | ContainerChild;
 type AnyNode = RootNode;
@@ -208,7 +212,7 @@ declare function makeContainer(): ContainerNode;
 declare const ROOT_BLOCK_KINDS: readonly ["container", "text", "section", "separator", "media_gallery", "file", "action_row"];
 /** Block kinds allowed inside a container (everything except nested containers). */
 declare const CHILD_BLOCK_KINDS: readonly ["text", "section", "separator", "media_gallery", "file", "action_row"];
-type BlockKind = (typeof ROOT_BLOCK_KINDS)[number];
+type BlockKind = (typeof ROOT_BLOCK_KINDS)[number] | "slot";
 declare const BLOCK_LABELS: Record<BlockKind, string>;
 declare const BLOCK_DESCRIPTIONS: Record<BlockKind, string>;
 declare function makeBlock(kind: BlockKind): RootNode;
@@ -305,4 +309,4 @@ declare function mergeVariables(...lists: (TemplateVariable[] | undefined)[]): T
 /** Replaces preset samples with the live values a host knows, keyed by name. */
 declare function applyVariableSamples(list: TemplateVariable[], samples: Record<string, string> | undefined): TemplateVariable[];
 
-export { ACCENT_PRESETS, type ActionRowNode, type AnyNode, BLOCK_DESCRIPTIONS, BLOCK_LABELS, BUTTON_STYLE_OPTIONS, BUTTON_STYLE_VALUES, type BlockKind, type ButtonAccessory, type ButtonAction, type ButtonActionData, type ButtonActionType, type ButtonNode, type ButtonStyleName, CHILD_BLOCK_KINDS, CLICKER_VARIABLES, type ContainerChild, type ContainerNode, DISCORD_VARIABLES, type EmbedAuthor, type EmbedField, type EmbedFooter, type EmbedNode, type FileNode, IS_COMPONENTS_V2, type Id, LIMITS, type MediaGalleryNode, type MediaItem, type MessageFormat, type MessageModel, PERCENT_PLACEHOLDERS, type PlaceholderSyntax, ROOT_BLOCK_KINDS, type RootNode, type SectionAccessory, type SectionNode, type SeparatorNode, type SeparatorSpacing, type SerializedMessage, type TemplateVariable, type TextNode, type ThumbnailAccessory, type ValidationIssue, applyVariableSamples, closingVariablePattern, countComponents, countEmbedChars, deserialize, emptyEmbedMessage, emptyMessage, hexOf, isEmptyEmbed, makeActionRow, makeBlock, makeButton, makeChildBlock, makeContainer, makeEmbed, makeEmbedField, makeFile, makeMediaGallery, makeSection, makeSeparator, makeText, mergeVariables, messageFormat, partialVariablePattern, serialize, serializeJson, startingMessage, substituteVariables, uid, validate, variablePattern, wrapVariable };
+export { ACCENT_PRESETS, type ActionRowNode, type AnyNode, BLOCK_DESCRIPTIONS, BLOCK_LABELS, BUTTON_STYLE_OPTIONS, BUTTON_STYLE_VALUES, type BlockKind, type ButtonAccessory, type ButtonAction, type ButtonActionData, type ButtonActionType, type ButtonNode, type ButtonStyleName, CHILD_BLOCK_KINDS, CLICKER_VARIABLES, type ContainerChild, type ContainerNode, DISCORD_VARIABLES, type EmbedAuthor, type EmbedField, type EmbedFooter, type EmbedNode, type FileNode, IS_COMPONENTS_V2, type Id, LIMITS, type MediaGalleryNode, type MediaItem, type MessageFormat, type MessageModel, PERCENT_PLACEHOLDERS, type PlaceholderSyntax, ROOT_BLOCK_KINDS, type RootNode, type SectionAccessory, type SectionNode, type SeparatorNode, type SeparatorSpacing, type SerializedMessage, SlotNode, type TemplateVariable, type TextNode, type ThumbnailAccessory, type ValidationIssue, applyVariableSamples, closingVariablePattern, countComponents, countEmbedChars, deserialize, emptyEmbedMessage, emptyMessage, hexOf, isEmptyEmbed, makeActionRow, makeBlock, makeButton, makeChildBlock, makeContainer, makeEmbed, makeEmbedField, makeFile, makeMediaGallery, makeSection, makeSeparator, makeText, mergeVariables, messageFormat, partialVariablePattern, serialize, serializeJson, startingMessage, substituteVariables, uid, validate, variablePattern, wrapVariable };

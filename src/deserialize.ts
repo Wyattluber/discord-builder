@@ -13,6 +13,8 @@ import {
   type SectionAccessory,
 } from "./types";
 
+import { placement } from "./dynamic";
+
 type Raw = Record<string, any>;
 
 const STYLE_BY_VALUE: Record<number, ButtonStyleName> = Object.fromEntries(
@@ -48,9 +50,12 @@ function accessoryFromApi(a: Raw): SectionAccessory {
 }
 
 function childFromApi(c: Raw): ContainerChild | null {
+  const pin = c?.dbx_pin === "top" || c?.dbx_pin === "bottom" ? { pin: c.dbx_pin } : {};
   switch (c?.type) {
+    case "dbx.slot":
+      return { type: "slot", id: uid("slot"), ...pin, ...placement(c) };
     case 10:
-      return { type: "text", id: uid("txt"), content: c.content ?? "" };
+      return { type: "text", id: uid("txt"), ...pin, content: c.content ?? "" };
     case 14:
       return { type: "separator", id: uid("sep"), divider: c.divider !== false, spacing: c.spacing === 2 ? "large" : "small" };
     case 9:

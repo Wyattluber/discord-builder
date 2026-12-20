@@ -1,3 +1,5 @@
+import { D as DynamicSource } from './dynamic-C-Jg7VXG.js';
+export { A as Action, a as Appearance, L as Layout, P as Placement, S as SlotNode, c as countRendered, p as placement, r as resolveSlots, s as sourceBlocks } from './dynamic-C-Jg7VXG.js';
 import * as react from 'react';
 import react__default, { ReactNode, ButtonHTMLAttributes, InputHTMLAttributes, TextareaHTMLAttributes, ComponentType } from 'react';
 import { PlaceholderSyntax, TemplateVariable, ButtonActionData, MessageModel, MessageFormat } from './core.js';
@@ -179,10 +181,12 @@ declare const SyntaxContext: react.Context<PlaceholderSyntax>;
 interface DiscordMessageBuilderProps {
     /** Opt into editing Components V2 in the message itself. Embeds keep their own editor. */
     editor?: "classic" | "visual";
+    sources?: DynamicSource[];
     /** Optional, host-controlled scratch copy for comparing the server editing experience. */
     templateView?: {
         server: boolean;
         switchTo: (server: boolean) => void;
+        allowPins?: boolean;
         footerToken?: string;
     };
     value: MessageModel;
@@ -212,7 +216,7 @@ interface DiscordMessageBuilderProps {
     integrations?: BuilderIntegrations;
     className?: string;
 }
-declare function DiscordMessageBuilder({ value: incoming, onChange, editor, templateView, formats, variables, syntax, sampleOverrides, onUploadImage, onUploadFile, botName, botAvatar, watermark, watermarkPosition, integrations, className }: DiscordMessageBuilderProps): react.JSX.Element;
+declare function DiscordMessageBuilder({ value: incoming, onChange, editor, sources, templateView, formats, variables, syntax, sampleOverrides, onUploadImage, onUploadFile, botName, botAvatar, watermark, watermarkPosition, integrations, className }: DiscordMessageBuilderProps): react.JSX.Element;
 
 declare function MessageComponents({ model, variables, mentions, syntax }: {
     model: MessageModel;
@@ -220,7 +224,7 @@ declare function MessageComponents({ model, variables, mentions, syntax }: {
     mentions?: Mentions;
     syntax?: PlaceholderSyntax;
 }): react.JSX.Element;
-declare function DiscordPreview({ model, variables, mentions, botName, botAvatar, watermark, watermarkPosition, renderBody, syntax, className, }: {
+declare function DiscordPreview({ model, variables, mentions, botName, botAvatar, watermark, watermarkPosition, sources, renderBody, syntax, className, }: {
     model: MessageModel;
     variables?: TemplateVariable[];
     mentions?: Mentions;
@@ -232,6 +236,7 @@ declare function DiscordPreview({ model, variables, mentions, botName, botAvatar
      *  a message, sends it, and finds an extra line they did not put there. */
     watermark?: string | null;
     watermarkPosition?: "end" | "last-container";
+    sources?: DynamicSource[];
     renderBody?: (vars: PreviewVars) => React.ReactNode;
     className?: string;
 }): react.JSX.Element;
@@ -245,4 +250,4 @@ declare function useMentionNames({ model, channels, roles, resolveUsers }: {
     resolveUsers?: (ids: string[]) => Promise<UserLite[]>;
 }): Mentions;
 
-export { type ActionEditorProps, BuilderContext, type BuilderIntegrations, Button, ButtonActionData, type ChannelLite, DiscordActionEditor, DiscordMessageBuilder, type DiscordMessageBuilderProps, DiscordPreview, EmojiGrid, type EmojiLite, Input, Markdown, type MediaAsset, type MediaLibrary, type Mentions, MessageComponents, MessageFormat, MessageModel, Modal, type ModalProps, PlaceholderSyntax, Popover, type PreviewVars, type RoleLite, type SavedButtonAction, Skeleton, Switch, SyntaxContext, TemplateVariable, Textarea, type UploadFileFn, type UploadImageFn, type UserLite, mentionedUserIds, previewVars, useMentionNames, variablesToMap };
+export { type ActionEditorProps, BuilderContext, type BuilderIntegrations, Button, ButtonActionData, type ChannelLite, DiscordActionEditor, DiscordMessageBuilder, type DiscordMessageBuilderProps, DiscordPreview, DynamicSource, EmojiGrid, type EmojiLite, Input, Markdown, type MediaAsset, type MediaLibrary, type Mentions, MessageComponents, MessageFormat, MessageModel, Modal, type ModalProps, PlaceholderSyntax, Popover, type PreviewVars, type RoleLite, type SavedButtonAction, Skeleton, Switch, SyntaxContext, TemplateVariable, Textarea, type UploadFileFn, type UploadImageFn, type UserLite, mentionedUserIds, previewVars, useMentionNames, variablesToMap };

@@ -5,6 +5,7 @@
 // tokens in theme.css, the optional integrations in context.ts, the variables
 // and the placeholder syntax as props.
 
+export * from "./dynamic";
 export { DiscordMessageBuilder } from "./DiscordMessageBuilder";
 export type { DiscordMessageBuilderProps } from "./DiscordMessageBuilder";
 export { DiscordPreview, MessageComponents } from "./DiscordPreview";

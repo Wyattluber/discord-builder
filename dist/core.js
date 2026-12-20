@@ -43,7 +43,14 @@ import {
   validate,
   variablePattern,
   wrapVariable
-} from "./chunk-CMSDHKDR.js";
+} from "./chunk-DCKEOKEI.js";
+import {
+  applyTemplatePins,
+  countRendered,
+  placement,
+  resolveSlots,
+  sourceBlocks
+} from "./chunk-UGUXH2JN.js";
 export {
   ACCENT_PRESETS,
   BLOCK_DESCRIPTIONS,
@@ -57,10 +64,12 @@ export {
   LIMITS,
   PERCENT_PLACEHOLDERS,
   ROOT_BLOCK_KINDS,
+  applyTemplatePins,
   applyVariableSamples,
   closingVariablePattern,
   countComponents,
   countEmbedChars,
+  countRendered,
   deserialize,
   emptyEmbedMessage,
   emptyMessage,
@@ -81,8 +90,11 @@ export {
   mergeVariables,
   messageFormat,
   partialVariablePattern,
+  placement,
+  resolveSlots,
   serialize,
   serializeJson,
+  sourceBlocks,
   startingMessage,
   substituteVariables,
   uid,

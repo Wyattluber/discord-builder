@@ -37,14 +37,26 @@ import {
   validate,
   variablePattern,
   wrapVariable
-} from "./chunk-CMSDHKDR.js";
+} from "./chunk-DCKEOKEI.js";
+import {
+  countRendered,
+  orderPins,
+  pinOf,
+  placement,
+  resolveSlots,
+  sourceBlocks
+} from "./chunk-UGUXH2JN.js";
 
 // src/DiscordMessageBuilder.tsx
-import { useMemo as useMemo3, useRef as useRef8, useState as useState10 } from "react";
-import { Percent as Percent3 } from "lucide-react";
+import { useMemo as useMemo3, useRef as useRef8, useState as useState11 } from "react";
 
-// src/BlockBody.tsx
-import { Plus, Trash2 as Trash22 } from "lucide-react";
+// src/Slots.tsx
+import { createContext as createContext3, useContext as useContext3, useState as useState4 } from "react";
+import { ChevronDown, Ellipsis, Layers, LockKeyhole } from "lucide-react";
+
+// src/fields.tsx
+import { useEffect as useEffect5, useMemo as useMemo2, useRef as useRef4, useState as useState3 } from "react";
+import { AtSign, Bold, Hash, Heading, Image as ImageIcon, Italic, List, Loader2 as Loader22, Paperclip, Percent, Smile, Strikethrough, Upload } from "lucide-react";
 
 // src/ui.tsx
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useRef } from "react";
@@ -183,23 +195,6 @@ function Modal({ open, onOpenChange, title, className = "", children }) {
     document.body
   );
 }
-
-// src/ButtonActions.tsx
-import { Pencil } from "lucide-react";
-
-// src/context.ts
-import { createContext, useContext } from "react";
-var BuilderContext = createContext({});
-var useBuilderIntegrations = () => useContext(BuilderContext);
-var SyntaxContext = createContext(PERCENT_PLACEHOLDERS);
-var useSyntax = () => useContext(SyntaxContext);
-var PaletteContext = createContext({ open: () => {
-} });
-var usePalette = () => useContext(PaletteContext);
-
-// src/fields.tsx
-import { useEffect as useEffect5, useMemo as useMemo2, useRef as useRef4, useState as useState3 } from "react";
-import { AtSign, Bold, Hash, Heading, Image as ImageIcon, Italic, List, Loader2 as Loader22, Paperclip, Percent, Smile, Strikethrough, Upload } from "lucide-react";
 
 // src/EmojiTextarea.tsx
 import { forwardRef as forwardRef2, useEffect as useEffect2, useImperativeHandle, useLayoutEffect as useLayoutEffect2, useRef as useRef2 } from "react";
@@ -558,6 +553,16 @@ var EmojiTextarea = forwardRef2(function EmojiTextarea2({ inline, value, onChang
     )
   ] });
 });
+
+// src/context.ts
+import { createContext, useContext } from "react";
+var BuilderContext = createContext({});
+var useBuilderIntegrations = () => useContext(BuilderContext);
+var SyntaxContext = createContext(PERCENT_PLACEHOLDERS);
+var useSyntax = () => useContext(SyntaxContext);
+var PaletteContext = createContext({ open: () => {
+} });
+var usePalette = () => useContext(PaletteContext);
 
 // src/MediaPicker.tsx
 import { useEffect as useEffect3, useState } from "react";
@@ -1187,8 +1192,125 @@ function FileField({
   ] });
 }
 
-// src/ButtonActions.tsx
+// src/Slots.tsx
 import { Fragment as Fragment3, jsx as jsx5, jsxs as jsxs5 } from "react/jsx-runtime";
+var Sources = createContext3([]);
+function slotsOf(model) {
+  return model.components.flatMap((n2) => n2.type === "container" ? n2.children : [n2]).filter((n2) => n2.type === "slot");
+}
+function remaining(model, sources) {
+  const used = new Set(slotsOf(model).map((n2) => n2.source));
+  return sources.filter((s2) => !used.has(s2.key));
+}
+function SlotSettings({ node, change, allowed }) {
+  const source = allowed.find((s2) => s2.key === node.source);
+  const [active, setActive] = useState4("");
+  const item = source?.actions?.find((a2) => a2.key === active) ?? source?.actions?.[0];
+  const key = item?.key;
+  const appearance = key ? node.overrides?.[key] : void 0;
+  const set = (patch) => {
+    if (key) change({ ...node, overrides: { ...node.overrides, [key]: { ...appearance, ...patch } } });
+  };
+  const layouts = [{ value: "auto", label: "Auto" }, { value: "buttons", label: "Buttons" }];
+  if (source?.overflow) layouts.push({ value: "overflow", label: "Buttons + \u22EF" });
+  if (source?.select) layouts.push({ value: "select", label: "Dropdown" });
+  return /* @__PURE__ */ jsxs5("div", { className: "dbx-slot-controls space-y-3", children: [
+    /* @__PURE__ */ jsxs5("label", { children: [
+      "Source",
+      /* @__PURE__ */ jsxs5("select", { value: node.source, onChange: (e2) => change({ type: "slot", id: node.id, source: e2.target.value, layout: "auto", visible: 3 }), children: [
+        !source && /* @__PURE__ */ jsx5("option", { value: node.source, disabled: true, children: "Unavailable here" }),
+        allowed.map((s2) => /* @__PURE__ */ jsx5("option", { value: s2.key, children: s2.label }, s2.key))
+      ] })
+    ] }),
+    source && /* @__PURE__ */ jsxs5(Fragment3, { children: [
+      source.required && /* @__PURE__ */ jsx5("p", { className: "text-xs text-muted-foreground", children: "Removing the block restores its default position below the message." }),
+      source.actions && (source.overflow || source.select) && /* @__PURE__ */ jsxs5(Fragment3, { children: [
+        /* @__PURE__ */ jsx5(SegmentToggle, { options: layouts, value: node.layout ?? "auto", onChange: (layout) => change({ ...node, layout }) }),
+        node.layout === "overflow" && /* @__PURE__ */ jsxs5(Fragment3, { children: [
+          /* @__PURE__ */ jsxs5("label", { children: [
+            "Visible buttons",
+            /* @__PURE__ */ jsx5(
+              SegmentToggle,
+              {
+                options: [0, 1, 2, 3, 4].map((n2) => ({ value: String(n2), label: String(n2) })),
+                value: String(node.visible ?? 3),
+                onChange: (v2) => change({ ...node, visible: Number(v2) })
+              }
+            )
+          ] }),
+          /* @__PURE__ */ jsxs5("p", { className: "text-xs text-muted-foreground", children: [
+            "Up to eight more actions fit in \u22EF. ",
+            source.select ? "Larger lists use a dropdown." : "Longer lists use more rows."
+          ] })
+        ] })
+      ] }),
+      source.customize && key && item && /* @__PURE__ */ jsxs5(Fragment3, { children: [
+        /* @__PURE__ */ jsxs5("label", { children: [
+          "Button",
+          /* @__PURE__ */ jsx5("select", { value: key, onChange: (e2) => setActive(e2.target.value), children: source.actions?.map((a2) => /* @__PURE__ */ jsx5("option", { value: a2.key, children: a2.label }, a2.key)) })
+        ] }),
+        /* @__PURE__ */ jsx5(TextField, { label: "Label", value: appearance?.label ?? "", placeholder: item.label, max: 80, onChange: (label) => set({ label }) }),
+        /* @__PURE__ */ jsx5(TextField, { label: "Emoji", value: appearance?.emoji ?? "", placeholder: item.emoji?.name ?? "Default", max: 100, onChange: (emoji) => set({ emoji }) }),
+        /* @__PURE__ */ jsx5(
+          SegmentToggle,
+          {
+            options: ["Default", "Blue", "Grey", "Green", "Red"].map((label, i2) => ({ value: String(i2), label })),
+            value: String(appearance?.style ?? 0),
+            onChange: (v2) => set({ style: Number(v2) || void 0 })
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxs5("p", { className: "flex items-center gap-1 text-xs text-muted-foreground", children: [
+        /* @__PURE__ */ jsx5(LockKeyhole, { size: 12 }),
+        " Actions are managed by the project."
+      ] })
+    ] })
+  ] });
+}
+var colors = ["", "#5865f2", "#4e5058", "#248046", "#da373c"];
+function SourceView({ node, source, editing }) {
+  const sources = useContext3(Sources);
+  const current = source ?? sources.find((s2) => s2.key === node.source);
+  if (!current) return editing ? /* @__PURE__ */ jsxs5("span", { className: "text-amber-300", children: [
+    "Unavailable here \xB7 ",
+    node.source
+  ] }) : null;
+  const blocks = sourceBlocks(current, node, true);
+  return /* @__PURE__ */ jsxs5("div", { className: "dbx-source", children: [
+    editing && /* @__PURE__ */ jsxs5("div", { className: "dbx-source-name", children: [
+      /* @__PURE__ */ jsx5(Layers, { size: 12 }),
+      " ",
+      current.label
+    ] }),
+    !blocks.length && editing && /* @__PURE__ */ jsx5("span", { className: "text-xs text-muted-foreground", children: "No entries available" }),
+    blocks.map((row, i2) => row.type === 10 ? /* @__PURE__ */ jsx5("div", { className: "whitespace-pre-wrap", children: row.content }, i2) : /* @__PURE__ */ jsx5("div", { className: "dbx-source-row", children: row.components?.map((b2, j) => b2.type === 3 || b2.type === 25 ? /* @__PURE__ */ jsxs5("details", { className: b2.type === 3 ? "dbx-dropdown" : void 0, children: [
+      /* @__PURE__ */ jsx5("summary", { "aria-label": b2.placeholder || "More actions", className: b2.type === 3 ? "dbx-source-select" : void 0, children: b2.type === 3 ? /* @__PURE__ */ jsxs5(Fragment3, { children: [
+        b2.placeholder,
+        /* @__PURE__ */ jsx5(ChevronDown, { size: 16 })
+      ] }) : /* @__PURE__ */ jsx5(Ellipsis, { size: 16 }) }),
+      /* @__PURE__ */ jsx5("div", { className: "dbx-options", children: (b2.options ?? b2.groups[0].components).map((a2, k) => /* @__PURE__ */ jsxs5("div", { children: [
+        a2.emoji?.name,
+        " ",
+        a2.label,
+        a2.description && /* @__PURE__ */ jsx5("small", { children: a2.description })
+      ] }, k)) })
+    ] }, j) : /* @__PURE__ */ jsxs5("span", { style: { backgroundColor: colors[b2.style], opacity: b2.disabled ? 0.5 : 1 }, children: [
+      b2.emoji?.id && /^\d+$/.test(b2.emoji.id) ? /* @__PURE__ */ jsx5("img", { alt: "", width: 16, src: "https://cdn.discordapp.com/emojis/" + b2.emoji.id + ".webp" }) : b2.emoji?.name,
+      " ",
+      b2.label
+    ] }, j)) }, i2))
+  ] });
+}
+
+// src/DiscordMessageBuilder.tsx
+import { LockKeyhole as LockKeyhole3, Percent as Percent3 } from "lucide-react";
+
+// src/BlockBody.tsx
+import { Plus, Trash2 as Trash22 } from "lucide-react";
+
+// src/ButtonActions.tsx
+import { Pencil } from "lucide-react";
+import { Fragment as Fragment4, jsx as jsx6, jsxs as jsxs6 } from "react/jsx-runtime";
 var BUTTON_ACTION_OPTIONS = [
   { value: "none", label: "Nothing" },
   { value: "reply", label: "Private reply" },
@@ -1200,10 +1322,10 @@ function DiscordActionEditor({ action: raw, onChange, variables }) {
   const syntax = useSyntax();
   const action = raw ?? { type: "none" };
   const setAction = (patch) => onChange({ ...action, ...patch });
-  return /* @__PURE__ */ jsxs5("div", { className: "space-y-2 rounded-md border border-border/60 bg-background/40 p-2", children: [
-    /* @__PURE__ */ jsxs5("div", { className: "space-y-1", children: [
-      /* @__PURE__ */ jsx5(FieldLabel, { children: "On click" }),
-      /* @__PURE__ */ jsx5(
+  return /* @__PURE__ */ jsxs6("div", { className: "space-y-2 rounded-md border border-border/60 bg-background/40 p-2", children: [
+    /* @__PURE__ */ jsxs6("div", { className: "space-y-1", children: [
+      /* @__PURE__ */ jsx6(FieldLabel, { children: "On click" }),
+      /* @__PURE__ */ jsx6(
         SegmentToggle,
         {
           options: BUTTON_ACTION_OPTIONS,
@@ -1212,18 +1334,18 @@ function DiscordActionEditor({ action: raw, onChange, variables }) {
         }
       )
     ] }),
-    action.type !== "none" && /* @__PURE__ */ jsxs5(Fragment3, { children: [
-      action.type === "send_channel" && /* @__PURE__ */ jsxs5("div", { className: "space-y-1", children: [
-        /* @__PURE__ */ jsx5(FieldLabel, { children: "Channel" }),
-        /* @__PURE__ */ jsxs5(
+    action.type !== "none" && /* @__PURE__ */ jsxs6(Fragment4, { children: [
+      action.type === "send_channel" && /* @__PURE__ */ jsxs6("div", { className: "space-y-1", children: [
+        /* @__PURE__ */ jsx6(FieldLabel, { children: "Channel" }),
+        /* @__PURE__ */ jsxs6(
           "select",
           {
             value: action.channelId ?? "",
             onChange: (e2) => setAction({ channelId: e2.target.value || void 0 }),
             className: "h-8 w-full rounded-md border border-border/60 bg-background px-2 text-xs",
             children: [
-              /* @__PURE__ */ jsx5("option", { value: "", children: "Choose a channel\u2026" }),
-              (channels ?? []).map((c2) => /* @__PURE__ */ jsxs5("option", { value: c2.id, children: [
+              /* @__PURE__ */ jsx6("option", { value: "", children: "Choose a channel\u2026" }),
+              (channels ?? []).map((c2) => /* @__PURE__ */ jsxs6("option", { value: c2.id, children: [
                 "# ",
                 c2.name
               ] }, c2.id))
@@ -1231,9 +1353,9 @@ function DiscordActionEditor({ action: raw, onChange, variables }) {
           }
         )
       ] }),
-      editRichMessage && /* @__PURE__ */ jsxs5("div", { className: "space-y-1", children: [
-        /* @__PURE__ */ jsx5(FieldLabel, { children: "Response type" }),
-        /* @__PURE__ */ jsx5(
+      editRichMessage && /* @__PURE__ */ jsxs6("div", { className: "space-y-1", children: [
+        /* @__PURE__ */ jsx6(FieldLabel, { children: "Response type" }),
+        /* @__PURE__ */ jsx6(
           SegmentToggle,
           {
             options: [{ value: "text", label: "Text" }, { value: "rich", label: "Rich message" }],
@@ -1242,23 +1364,23 @@ function DiscordActionEditor({ action: raw, onChange, variables }) {
           }
         )
       ] }),
-      action.rich && editRichMessage ? /* @__PURE__ */ jsxs5("div", { className: "flex items-center justify-between gap-2 rounded-md border border-border/60 bg-muted/20 px-2 py-1.5", children: [
-        /* @__PURE__ */ jsx5("span", { className: "text-xs text-muted-foreground", children: action.model && action.model.components.length > 0 ? `Rich message \xB7 ${action.model.components.length} block${action.model.components.length === 1 ? "" : "s"}` : "No message yet" }),
-        /* @__PURE__ */ jsxs5(
+      action.rich && editRichMessage ? /* @__PURE__ */ jsxs6("div", { className: "flex items-center justify-between gap-2 rounded-md border border-border/60 bg-muted/20 px-2 py-1.5", children: [
+        /* @__PURE__ */ jsx6("span", { className: "text-xs text-muted-foreground", children: action.model && action.model.components.length > 0 ? `Rich message \xB7 ${action.model.components.length} block${action.model.components.length === 1 ? "" : "s"}` : "No message yet" }),
+        /* @__PURE__ */ jsxs6(
           Button,
           {
             variant: "outline",
             size: "sm",
             onClick: () => editRichMessage(action.model, (model) => setAction({ model })),
             children: [
-              /* @__PURE__ */ jsx5(Pencil, { className: "mr-1 h-3 w-3" }),
+              /* @__PURE__ */ jsx6(Pencil, { className: "mr-1 h-3 w-3" }),
               " ",
               action.model ? "Edit" : "Create",
               " message"
             ]
           }
         )
-      ] }) : /* @__PURE__ */ jsx5(
+      ] }) : /* @__PURE__ */ jsx6(
         MarkdownField,
         {
           label: action.type === "send_dm" ? "DM message" : action.type === "reply" ? "Reply message" : "Message to post",
@@ -1270,7 +1392,7 @@ function DiscordActionEditor({ action: raw, onChange, variables }) {
           placeholder: `Hey ${wrapVariable("user", syntax)}, thanks for clicking!`
         }
       ),
-      action.type === "reply" && /* @__PURE__ */ jsx5(
+      action.type === "reply" && /* @__PURE__ */ jsx6(
         SwitchRow,
         {
           label: "Private reply (only the user who clicked sees it)",
@@ -1278,14 +1400,14 @@ function DiscordActionEditor({ action: raw, onChange, variables }) {
           onChange: (v2) => setAction({ ephemeral: v2 })
         }
       ),
-      /* @__PURE__ */ jsx5("p", { className: "text-[11px] text-muted-foreground", children: "Needs a custom ID. The action is saved when the message is sent." })
+      /* @__PURE__ */ jsx6("p", { className: "text-[11px] text-muted-foreground", children: "Needs a custom ID. The action is saved when the message is sent." })
     ] })
   ] });
 }
 
 // src/ColorField.tsx
-import { useRef as useRef5, useState as useState4 } from "react";
-import { Check, ChevronDown, Palette, Slash } from "lucide-react";
+import { useRef as useRef5, useState as useState5 } from "react";
+import { Check, ChevronDown as ChevronDown2, Palette, Slash } from "lucide-react";
 
 // node_modules/react-colorful/dist/index.mjs
 import e, { useRef as r, useMemo as t, useEffect as n, useState as o, useCallback as a, useLayoutEffect as l } from "react";
@@ -1510,9 +1632,9 @@ var Oe = function(r2) {
 };
 
 // src/ColorField.tsx
-import { jsx as jsx6, jsxs as jsxs6 } from "react/jsx-runtime";
+import { jsx as jsx7, jsxs as jsxs7 } from "react/jsx-runtime";
 function ColorField({ label, value, onChange }) {
-  const [open, setOpen] = useState4(false);
+  const [open, setOpen] = useState5(false);
   const gesture = useRef5();
   const trigger = useRef5(null);
   const hex2 = hexOf(value) ?? hexOf(ACCENT_PRESETS[0].value);
@@ -1524,7 +1646,7 @@ function ColorField({ label, value, onChange }) {
     const next = parseInt(full, 16);
     if (next !== value) onChange(next, group);
   }
-  return /* @__PURE__ */ jsxs6("div", { className: "dbx-colors", role: "group", "aria-label": label, onKeyDown: (e2) => {
+  return /* @__PURE__ */ jsxs7("div", { className: "dbx-colors", role: "group", "aria-label": label, onKeyDown: (e2) => {
     if (open && e2.key === "Escape") {
       e2.stopPropagation();
       e2.preventDefault();
@@ -1532,9 +1654,9 @@ function ColorField({ label, value, onChange }) {
       trigger.current?.focus();
     }
   }, children: [
-    /* @__PURE__ */ jsx6("div", { className: "dbx-color-label", children: label }),
-    /* @__PURE__ */ jsxs6("div", { className: "dbx-swatches", children: [
-      /* @__PURE__ */ jsx6(
+    /* @__PURE__ */ jsx7("div", { className: "dbx-color-label", children: label }),
+    /* @__PURE__ */ jsxs7("div", { className: "dbx-swatches", children: [
+      /* @__PURE__ */ jsx7(
         "button",
         {
           type: "button",
@@ -1546,10 +1668,10 @@ function ColorField({ label, value, onChange }) {
             setOpen(false);
             onChange(null);
           },
-          children: /* @__PURE__ */ jsx6("span", { children: /* @__PURE__ */ jsx6(Slash, { size: 14 }) })
+          children: /* @__PURE__ */ jsx7("span", { children: /* @__PURE__ */ jsx7(Slash, { size: 14 }) })
         }
       ),
-      ACCENT_PRESETS.map((p2) => /* @__PURE__ */ jsx6(
+      ACCENT_PRESETS.map((p2) => /* @__PURE__ */ jsx7(
         "button",
         {
           type: "button",
@@ -1558,11 +1680,11 @@ function ColorField({ label, value, onChange }) {
           "aria-label": p2.name,
           "aria-pressed": value === p2.value,
           onClick: () => onChange(p2.value),
-          children: /* @__PURE__ */ jsx6("span", { style: { backgroundColor: hexOf(p2.value) }, children: value === p2.value && /* @__PURE__ */ jsx6(Check, { size: 15, strokeWidth: 3 }) })
+          children: /* @__PURE__ */ jsx7("span", { style: { backgroundColor: hexOf(p2.value) }, children: value === p2.value && /* @__PURE__ */ jsx7(Check, { size: 15, strokeWidth: 3 }) })
         },
         p2.value
       )),
-      /* @__PURE__ */ jsxs6(
+      /* @__PURE__ */ jsxs7(
         "button",
         {
           type: "button",
@@ -1573,15 +1695,15 @@ function ColorField({ label, value, onChange }) {
           className: "dbx-custom",
           onClick: () => setOpen(!open),
           children: [
-            custom ? /* @__PURE__ */ jsx6("span", { style: { backgroundColor: hex2 } }) : /* @__PURE__ */ jsx6(Palette, { size: 16 }),
-            value != null && /* @__PURE__ */ jsx6("code", { children: hex2.toUpperCase() }),
-            /* @__PURE__ */ jsx6(ChevronDown, { size: 14 })
+            custom ? /* @__PURE__ */ jsx7("span", { style: { backgroundColor: hex2 } }) : /* @__PURE__ */ jsx7(Palette, { size: 16 }),
+            value != null && /* @__PURE__ */ jsx7("code", { children: hex2.toUpperCase() }),
+            /* @__PURE__ */ jsx7(ChevronDown2, { size: 14 })
           ]
         }
       )
     ] }),
-    open && /* @__PURE__ */ jsxs6("div", { className: "dbx-picker", children: [
-      /* @__PURE__ */ jsx6(
+    open && /* @__PURE__ */ jsxs7("div", { className: "dbx-picker", children: [
+      /* @__PURE__ */ jsx7(
         Z,
         {
           color: hex2,
@@ -1594,10 +1716,10 @@ function ColorField({ label, value, onChange }) {
           }
         }
       ),
-      /* @__PURE__ */ jsxs6("label", { className: "dbx-hex", children: [
-        /* @__PURE__ */ jsx6("span", { style: { backgroundColor: hex2 } }),
+      /* @__PURE__ */ jsxs7("label", { className: "dbx-hex", children: [
+        /* @__PURE__ */ jsx7("span", { style: { backgroundColor: hex2 } }),
         " HEX",
-        /* @__PURE__ */ jsx6(
+        /* @__PURE__ */ jsx7(
           Oe,
           {
             "aria-label": "Hex color",
@@ -1620,7 +1742,7 @@ function ColorField({ label, value, onChange }) {
 }
 
 // src/BlockBody.tsx
-import { jsx as jsx7, jsxs as jsxs7 } from "react/jsx-runtime";
+import { jsx as jsx8, jsxs as jsxs8 } from "react/jsx-runtime";
 function ButtonEditor({ button, onChange, variables }) {
   const set = (patch) => onChange({ ...button, ...patch });
   const { savedActions, actionEditor } = useBuilderIntegrations();
@@ -1631,10 +1753,10 @@ function ButtonEditor({ button, onChange, variables }) {
     if (s2) set({ customId: s2.customId, action: s2.action });
   };
   const matchesSaved = (savedActions ?? []).some((s2) => s2.customId === (button.customId ?? "").trim());
-  return /* @__PURE__ */ jsxs7("div", { className: "space-y-2 rounded-md border border-border/60 bg-muted/20 p-2", children: [
-    /* @__PURE__ */ jsxs7("div", { className: "space-y-1", children: [
-      /* @__PURE__ */ jsx7(FieldLabel, { children: "Style" }),
-      /* @__PURE__ */ jsx7(
+  return /* @__PURE__ */ jsxs8("div", { className: "space-y-2 rounded-md border border-border/60 bg-muted/20 p-2", children: [
+    /* @__PURE__ */ jsxs8("div", { className: "space-y-1", children: [
+      /* @__PURE__ */ jsx8(FieldLabel, { children: "Style" }),
+      /* @__PURE__ */ jsx8(
         SegmentToggle,
         {
           options: BUTTON_STYLE_OPTIONS,
@@ -1646,12 +1768,12 @@ function ButtonEditor({ button, onChange, variables }) {
         }
       )
     ] }),
-    /* @__PURE__ */ jsxs7("div", { className: "grid grid-cols-[minmax(0,1fr)_auto] gap-2", children: [
-      /* @__PURE__ */ jsx7(TextField, { label: "Label", value: button.label ?? "", onChange: (v2) => set({ label: v2 }), placeholder: "Click me", max: LIMITS.buttonLabelChars }),
-      /* @__PURE__ */ jsx7(TextField, { label: "Emoji", value: button.emoji ?? "", onChange: (v2) => set({ emoji: v2 || void 0 }), placeholder: "\u{1F389}" })
+    /* @__PURE__ */ jsxs8("div", { className: "grid grid-cols-[minmax(0,1fr)_auto] gap-2", children: [
+      /* @__PURE__ */ jsx8(TextField, { label: "Label", value: button.label ?? "", onChange: (v2) => set({ label: v2 }), placeholder: "Click me", max: LIMITS.buttonLabelChars }),
+      /* @__PURE__ */ jsx8(TextField, { label: "Emoji", value: button.emoji ?? "", onChange: (v2) => set({ emoji: v2 || void 0 }), placeholder: "\u{1F389}" })
     ] }),
-    button.style === "link" ? /* @__PURE__ */ jsx7(TextField, { label: "URL", value: button.url ?? "", onChange: (v2) => set({ url: v2 }), placeholder: "https://example.com" }) : /* @__PURE__ */ jsxs7("div", { className: "space-y-1", children: [
-      savedActions && savedActions.length > 0 && /* @__PURE__ */ jsx7("div", { className: "flex items-center gap-2", children: /* @__PURE__ */ jsxs7(
+    button.style === "link" ? /* @__PURE__ */ jsx8(TextField, { label: "URL", value: button.url ?? "", onChange: (v2) => set({ url: v2 }), placeholder: "https://example.com" }) : /* @__PURE__ */ jsxs8("div", { className: "space-y-1", children: [
+      savedActions && savedActions.length > 0 && /* @__PURE__ */ jsx8("div", { className: "flex items-center gap-2", children: /* @__PURE__ */ jsxs8(
         "select",
         {
           value: "",
@@ -1661,13 +1783,13 @@ function ButtonEditor({ button, onChange, variables }) {
           className: "h-8 flex-1 rounded-md border border-border/60 bg-background px-2 text-xs",
           title: "Use a saved button action",
           children: [
-            /* @__PURE__ */ jsx7("option", { value: "", children: "Use a saved action\u2026" }),
-            savedActions.map((s2) => /* @__PURE__ */ jsx7("option", { value: s2.customId, children: s2.label || s2.customId }, s2.customId))
+            /* @__PURE__ */ jsx8("option", { value: "", children: "Use a saved action\u2026" }),
+            savedActions.map((s2) => /* @__PURE__ */ jsx8("option", { value: s2.customId, children: s2.label || s2.customId }, s2.customId))
           ]
         }
       ) }),
-      /* @__PURE__ */ jsx7(FieldLabel, { children: "Custom ID (identifies the button for the bot)" }),
-      /* @__PURE__ */ jsx7(
+      /* @__PURE__ */ jsx8(FieldLabel, { children: "Custom ID (identifies the button for the bot)" }),
+      /* @__PURE__ */ jsx8(
         "input",
         {
           list: listId,
@@ -1677,8 +1799,8 @@ function ButtonEditor({ button, onChange, variables }) {
           className: "h-8 w-full rounded-md border border-border/60 bg-background px-2 text-xs"
         }
       ),
-      /* @__PURE__ */ jsx7("datalist", { id: listId, children: (savedActions ?? []).map((s2) => /* @__PURE__ */ jsx7("option", { value: s2.customId, children: s2.label || s2.customId }, s2.customId)) }),
-      matchesSaved && /* @__PURE__ */ jsx7(
+      /* @__PURE__ */ jsx8("datalist", { id: listId, children: (savedActions ?? []).map((s2) => /* @__PURE__ */ jsx8("option", { value: s2.customId, children: s2.label || s2.customId }, s2.customId)) }),
+      matchesSaved && /* @__PURE__ */ jsx8(
         "button",
         {
           type: "button",
@@ -1688,7 +1810,7 @@ function ButtonEditor({ button, onChange, variables }) {
         }
       )
     ] }),
-    button.style !== "link" && ActionEditor && /* @__PURE__ */ jsx7(
+    button.style !== "link" && ActionEditor && /* @__PURE__ */ jsx8(
       ActionEditor,
       {
         action: button.action,
@@ -1696,24 +1818,24 @@ function ButtonEditor({ button, onChange, variables }) {
         variables
       }
     ),
-    /* @__PURE__ */ jsx7(SwitchRow, { label: "Disabled", checked: !!button.disabled, onChange: (v2) => set({ disabled: v2 }) })
+    /* @__PURE__ */ jsx8(SwitchRow, { label: "Disabled", checked: !!button.disabled, onChange: (v2) => set({ disabled: v2 }) })
   ] });
 }
 function ContainerProps({ node, onChange }) {
-  return /* @__PURE__ */ jsxs7("div", { className: "space-y-2", children: [
-    /* @__PURE__ */ jsx7(ColorField, { label: "Accent color", value: node.accentColor, onChange: (accentColor, gesture) => onChange({ ...node, accentColor }, gesture) }),
-    /* @__PURE__ */ jsx7(SwitchRow, { label: "Spoiler (blur until clicked)", checked: !!node.spoiler, onChange: (v2) => onChange({ ...node, spoiler: v2 }) })
+  return /* @__PURE__ */ jsxs8("div", { className: "space-y-2", children: [
+    /* @__PURE__ */ jsx8(ColorField, { label: "Accent color", value: node.accentColor, onChange: (accentColor, gesture) => onChange({ ...node, accentColor }, gesture) }),
+    /* @__PURE__ */ jsx8(SwitchRow, { label: "Spoiler (blur until clicked)", checked: !!node.spoiler, onChange: (v2) => onChange({ ...node, spoiler: v2 }) })
   ] });
 }
 function TextBody({ node, onChange, variables }) {
-  return /* @__PURE__ */ jsx7(MarkdownField, { value: node.content, onChange: (content) => onChange({ ...node, content }), variables, rows: 5, placeholder: "## Heading\nBody text with **bold**\u2026" });
+  return /* @__PURE__ */ jsx8(MarkdownField, { value: node.content, onChange: (content) => onChange({ ...node, content }), variables, rows: 5, placeholder: "## Heading\nBody text with **bold**\u2026" });
 }
 function SeparatorBody({ node, onChange }) {
-  return /* @__PURE__ */ jsxs7("div", { className: "flex flex-wrap items-center gap-x-6 gap-y-1", children: [
-    /* @__PURE__ */ jsx7(SwitchRow, { label: "Divider line", checked: node.divider, onChange: (v2) => onChange({ ...node, divider: v2 }) }),
-    /* @__PURE__ */ jsxs7("div", { className: "flex items-center gap-2", children: [
-      /* @__PURE__ */ jsx7(FieldLabel, { children: "Spacing" }),
-      /* @__PURE__ */ jsx7(
+  return /* @__PURE__ */ jsxs8("div", { className: "flex flex-wrap items-center gap-x-6 gap-y-1", children: [
+    /* @__PURE__ */ jsx8(SwitchRow, { label: "Divider line", checked: node.divider, onChange: (v2) => onChange({ ...node, divider: v2 }) }),
+    /* @__PURE__ */ jsxs8("div", { className: "flex items-center gap-2", children: [
+      /* @__PURE__ */ jsx8(FieldLabel, { children: "Spacing" }),
+      /* @__PURE__ */ jsx8(
         SegmentToggle,
         {
           options: [{ value: "small", label: "Small" }, { value: "large", label: "Large" }],
@@ -1726,23 +1848,23 @@ function SeparatorBody({ node, onChange }) {
 }
 function SectionBody({ node, onChange, variables, onUpload, inline }) {
   const setText = (i2, v2) => onChange({ ...node, texts: node.texts.map((t2, k) => k === i2 ? v2 : t2) });
-  return /* @__PURE__ */ jsxs7("div", { className: "space-y-3", children: [
-    /* @__PURE__ */ jsxs7("div", { className: "space-y-2", children: [
-      node.texts.map((t2, i2) => /* @__PURE__ */ jsxs7("div", { className: "flex items-start gap-1", children: [
-        /* @__PURE__ */ jsx7("div", { className: "min-w-0 flex-1", children: inline ? /* @__PURE__ */ jsxs7("span", { className: "text-xs", children: [
+  return /* @__PURE__ */ jsxs8("div", { className: "space-y-3", children: [
+    /* @__PURE__ */ jsxs8("div", { className: "space-y-2", children: [
+      node.texts.map((t2, i2) => /* @__PURE__ */ jsxs8("div", { className: "flex items-start gap-1", children: [
+        /* @__PURE__ */ jsx8("div", { className: "min-w-0 flex-1", children: inline ? /* @__PURE__ */ jsxs8("span", { className: "text-xs", children: [
           "Text line ",
           i2 + 1
-        ] }) : /* @__PURE__ */ jsx7(MarkdownField, { label: `Text line ${i2 + 1}`, value: t2, onChange: (v2) => setText(i2, v2), variables, rows: 2 }) }),
-        node.texts.length > 1 && /* @__PURE__ */ jsx7(Button, { variant: "ghost", size: "icon", className: inline ? "h-6 w-6" : "mt-5", onClick: () => onChange({ ...node, texts: node.texts.filter((_2, k) => k !== i2) }), children: /* @__PURE__ */ jsx7(Trash22, { className: "h-4 w-4 text-red-400" }) })
+        ] }) : /* @__PURE__ */ jsx8(MarkdownField, { label: `Text line ${i2 + 1}`, value: t2, onChange: (v2) => setText(i2, v2), variables, rows: 2 }) }),
+        node.texts.length > 1 && /* @__PURE__ */ jsx8(Button, { variant: "ghost", size: "icon", className: inline ? "h-6 w-6" : "mt-5", onClick: () => onChange({ ...node, texts: node.texts.filter((_2, k) => k !== i2) }), children: /* @__PURE__ */ jsx8(Trash22, { className: "h-4 w-4 text-red-400" }) })
       ] }, i2)),
-      node.texts.length < LIMITS.sectionTexts && /* @__PURE__ */ jsxs7(Button, { variant: "outline", size: "sm", onClick: () => onChange({ ...node, texts: [...node.texts, ""] }), children: [
-        /* @__PURE__ */ jsx7(Plus, { className: "mr-1 h-3 w-3" }),
+      node.texts.length < LIMITS.sectionTexts && /* @__PURE__ */ jsxs8(Button, { variant: "outline", size: "sm", onClick: () => onChange({ ...node, texts: [...node.texts, ""] }), children: [
+        /* @__PURE__ */ jsx8(Plus, { className: "mr-1 h-3 w-3" }),
         " Add line"
       ] })
     ] }),
-    /* @__PURE__ */ jsxs7("div", { className: "space-y-1", children: [
-      /* @__PURE__ */ jsx7(FieldLabel, { children: "Accessory" }),
-      /* @__PURE__ */ jsx7(
+    /* @__PURE__ */ jsxs8("div", { className: "space-y-1", children: [
+      /* @__PURE__ */ jsx8(FieldLabel, { children: "Accessory" }),
+      /* @__PURE__ */ jsx8(
         SegmentToggle,
         {
           options: [{ value: "button", label: "Button" }, { value: "thumbnail", label: "Thumbnail" }],
@@ -1751,59 +1873,59 @@ function SectionBody({ node, onChange, variables, onUpload, inline }) {
         }
       )
     ] }),
-    node.accessory.kind === "button" ? /* @__PURE__ */ jsx7(ButtonEditor, { button: node.accessory.button, variables, onChange: (button) => onChange({ ...node, accessory: { kind: "button", button } }) }) : (() => {
+    node.accessory.kind === "button" ? /* @__PURE__ */ jsx8(ButtonEditor, { button: node.accessory.button, variables, onChange: (button) => onChange({ ...node, accessory: { kind: "button", button } }) }) : (() => {
       const thumb = node.accessory;
-      return /* @__PURE__ */ jsxs7("div", { className: "space-y-2", children: [
-        /* @__PURE__ */ jsx7(ImageField, { label: "Thumbnail image", value: thumb.url, onUpload, onChange: (url) => onChange({ ...node, accessory: { ...thumb, url } }) }),
-        /* @__PURE__ */ jsx7(TextField, { label: "Description (alt text)", value: thumb.description ?? "", onChange: (description) => onChange({ ...node, accessory: { ...thumb, description } }) })
+      return /* @__PURE__ */ jsxs8("div", { className: "space-y-2", children: [
+        /* @__PURE__ */ jsx8(ImageField, { label: "Thumbnail image", value: thumb.url, onUpload, onChange: (url) => onChange({ ...node, accessory: { ...thumb, url } }) }),
+        /* @__PURE__ */ jsx8(TextField, { label: "Description (alt text)", value: thumb.description ?? "", onChange: (description) => onChange({ ...node, accessory: { ...thumb, description } }) })
       ] });
     })()
   ] });
 }
 function ActionRowBody({ node, onChange, variables }) {
-  return /* @__PURE__ */ jsxs7("div", { className: "space-y-3", children: [
-    node.buttons.map((b2, i2) => /* @__PURE__ */ jsxs7("div", { className: "space-y-1", children: [
-      /* @__PURE__ */ jsxs7("div", { className: "flex items-center justify-between", children: [
-        /* @__PURE__ */ jsxs7(FieldLabel, { children: [
+  return /* @__PURE__ */ jsxs8("div", { className: "space-y-3", children: [
+    node.buttons.map((b2, i2) => /* @__PURE__ */ jsxs8("div", { className: "space-y-1", children: [
+      /* @__PURE__ */ jsxs8("div", { className: "flex items-center justify-between", children: [
+        /* @__PURE__ */ jsxs8(FieldLabel, { children: [
           "Button ",
           i2 + 1
         ] }),
-        node.buttons.length > 1 && /* @__PURE__ */ jsx7(Button, { variant: "ghost", size: "icon", className: "h-6 w-6", onClick: () => onChange({ ...node, buttons: node.buttons.filter((_2, k) => k !== i2) }), children: /* @__PURE__ */ jsx7(Trash22, { className: "h-3.5 w-3.5 text-red-400" }) })
+        node.buttons.length > 1 && /* @__PURE__ */ jsx8(Button, { variant: "ghost", size: "icon", className: "h-6 w-6", onClick: () => onChange({ ...node, buttons: node.buttons.filter((_2, k) => k !== i2) }), children: /* @__PURE__ */ jsx8(Trash22, { className: "h-3.5 w-3.5 text-red-400" }) })
       ] }),
-      /* @__PURE__ */ jsx7(ButtonEditor, { button: b2, variables, onChange: (nb) => onChange({ ...node, buttons: node.buttons.map((x2, k) => k === i2 ? nb : x2) }) })
+      /* @__PURE__ */ jsx8(ButtonEditor, { button: b2, variables, onChange: (nb) => onChange({ ...node, buttons: node.buttons.map((x2, k) => k === i2 ? nb : x2) }) })
     ] }, b2.id)),
-    node.buttons.length < LIMITS.actionRowButtons && /* @__PURE__ */ jsxs7(Button, { variant: "outline", size: "sm", onClick: () => onChange({ ...node, buttons: [...node.buttons, makeButton("primary")] }), children: [
-      /* @__PURE__ */ jsx7(Plus, { className: "mr-1 h-3 w-3" }),
+    node.buttons.length < LIMITS.actionRowButtons && /* @__PURE__ */ jsxs8(Button, { variant: "outline", size: "sm", onClick: () => onChange({ ...node, buttons: [...node.buttons, makeButton("primary")] }), children: [
+      /* @__PURE__ */ jsx8(Plus, { className: "mr-1 h-3 w-3" }),
       " Add button"
     ] })
   ] });
 }
 function MediaGalleryBody({ node, onChange, onUpload }) {
   const setItem = (i2, patch) => onChange({ ...node, items: node.items.map((it, k) => k === i2 ? { ...it, ...patch } : it) });
-  return /* @__PURE__ */ jsxs7("div", { className: "space-y-3", children: [
-    node.items.map((it, i2) => /* @__PURE__ */ jsxs7("div", { className: "space-y-2 rounded-md border border-border/60 bg-muted/20 p-2", children: [
-      /* @__PURE__ */ jsxs7("div", { className: "flex items-center justify-between", children: [
-        /* @__PURE__ */ jsxs7(FieldLabel, { children: [
+  return /* @__PURE__ */ jsxs8("div", { className: "space-y-3", children: [
+    node.items.map((it, i2) => /* @__PURE__ */ jsxs8("div", { className: "space-y-2 rounded-md border border-border/60 bg-muted/20 p-2", children: [
+      /* @__PURE__ */ jsxs8("div", { className: "flex items-center justify-between", children: [
+        /* @__PURE__ */ jsxs8(FieldLabel, { children: [
           "Image ",
           i2 + 1
         ] }),
-        node.items.length > 1 && /* @__PURE__ */ jsx7(Button, { variant: "ghost", size: "icon", className: "h-6 w-6", onClick: () => onChange({ ...node, items: node.items.filter((_2, k) => k !== i2) }), children: /* @__PURE__ */ jsx7(Trash22, { className: "h-3.5 w-3.5 text-red-400" }) })
+        node.items.length > 1 && /* @__PURE__ */ jsx8(Button, { variant: "ghost", size: "icon", className: "h-6 w-6", onClick: () => onChange({ ...node, items: node.items.filter((_2, k) => k !== i2) }), children: /* @__PURE__ */ jsx8(Trash22, { className: "h-3.5 w-3.5 text-red-400" }) })
       ] }),
-      /* @__PURE__ */ jsx7(ImageField, { label: "Image", value: it.url, onUpload, onChange: (url) => setItem(i2, { url }) }),
-      /* @__PURE__ */ jsx7(TextField, { label: "Description (optional)", value: it.description ?? "", onChange: (description) => setItem(i2, { description }), max: 1024 }),
-      /* @__PURE__ */ jsx7(SwitchRow, { label: "Spoiler", checked: !!it.spoiler, onChange: (spoiler) => setItem(i2, { spoiler }) })
+      /* @__PURE__ */ jsx8(ImageField, { label: "Image", value: it.url, onUpload, onChange: (url) => setItem(i2, { url }) }),
+      /* @__PURE__ */ jsx8(TextField, { label: "Description (optional)", value: it.description ?? "", onChange: (description) => setItem(i2, { description }), max: 1024 }),
+      /* @__PURE__ */ jsx8(SwitchRow, { label: "Spoiler", checked: !!it.spoiler, onChange: (spoiler) => setItem(i2, { spoiler }) })
     ] }, it.id)),
-    node.items.length < LIMITS.galleryItems && /* @__PURE__ */ jsxs7(Button, { variant: "outline", size: "sm", onClick: () => onChange({ ...node, items: [...node.items, { id: uid("img"), url: "https://" }] }), children: [
-      /* @__PURE__ */ jsx7(Plus, { className: "mr-1 h-3 w-3" }),
+    node.items.length < LIMITS.galleryItems && /* @__PURE__ */ jsxs8(Button, { variant: "outline", size: "sm", onClick: () => onChange({ ...node, items: [...node.items, { id: uid("img"), url: "https://" }] }), children: [
+      /* @__PURE__ */ jsx8(Plus, { className: "mr-1 h-3 w-3" }),
       " Add image"
     ] })
   ] });
 }
 function FileBody({ node, onChange, onUploadFile }) {
-  return /* @__PURE__ */ jsxs7("div", { className: "space-y-2", children: [
-    /* @__PURE__ */ jsx7(FileField, { label: "File", value: node.url, onUpload: onUploadFile, onChange: (url) => onChange({ ...node, url }) }),
-    /* @__PURE__ */ jsx7("p", { className: "text-[11px] text-muted-foreground", children: onUploadFile ? "Upload a file, or paste an attachment:// reference. Uploaded files are attached automatically when sent." : "Use a file attached when sending, for example attachment://image.png" }),
-    /* @__PURE__ */ jsx7(SwitchRow, { label: "Spoiler", checked: !!node.spoiler, onChange: (spoiler) => onChange({ ...node, spoiler }) })
+  return /* @__PURE__ */ jsxs8("div", { className: "space-y-2", children: [
+    /* @__PURE__ */ jsx8(FileField, { label: "File", value: node.url, onUpload: onUploadFile, onChange: (url) => onChange({ ...node, url }) }),
+    /* @__PURE__ */ jsx8("p", { className: "text-[11px] text-muted-foreground", children: onUploadFile ? "Upload a file, or paste an attachment:// reference. Uploaded files are attached automatically when sent." : "Use a file attached when sending, for example attachment://image.png" }),
+    /* @__PURE__ */ jsx8(SwitchRow, { label: "Spoiler", checked: !!node.spoiler, onChange: (spoiler) => onChange({ ...node, spoiler }) })
   ] });
 }
 function BlockBody({
@@ -1816,24 +1938,24 @@ function BlockBody({
 }) {
   switch (node.type) {
     case "text":
-      return /* @__PURE__ */ jsx7(TextBody, { node, onChange, variables });
+      return /* @__PURE__ */ jsx8(TextBody, { node, onChange, variables });
     case "separator":
-      return /* @__PURE__ */ jsx7(SeparatorBody, { node, onChange });
+      return /* @__PURE__ */ jsx8(SeparatorBody, { node, onChange });
     case "section":
-      return /* @__PURE__ */ jsx7(SectionBody, { inline: inlineSection, node, onChange, variables, onUpload });
+      return /* @__PURE__ */ jsx8(SectionBody, { inline: inlineSection, node, onChange, variables, onUpload });
     case "action_row":
-      return /* @__PURE__ */ jsx7(ActionRowBody, { node, onChange, variables });
+      return /* @__PURE__ */ jsx8(ActionRowBody, { node, onChange, variables });
     case "media_gallery":
-      return /* @__PURE__ */ jsx7(MediaGalleryBody, { node, onChange, onUpload });
+      return /* @__PURE__ */ jsx8(MediaGalleryBody, { node, onChange, onUpload });
     case "file":
-      return /* @__PURE__ */ jsx7(FileBody, { node, onChange, onUploadFile });
+      return /* @__PURE__ */ jsx8(FileBody, { node, onChange, onUploadFile });
   }
 }
 
 // src/VariablePalette.tsx
-import { useState as useState5 } from "react";
+import { useState as useState6 } from "react";
 import { Check as Check2, Image as ImageIcon2, X as X3 } from "lucide-react";
-import { jsx as jsx8, jsxs as jsxs8 } from "react/jsx-runtime";
+import { jsx as jsx9, jsxs as jsxs9 } from "react/jsx-runtime";
 function groupVariables(vars) {
   const order = [];
   const map = /* @__PURE__ */ new Map();
@@ -1850,8 +1972,8 @@ function groupVariables(vars) {
 var isImage = (name) => /avatar|icon|image/i.test(name);
 function VariablePalette({ variables, onClose, onInsert }) {
   const syntax = useSyntax();
-  const [q2, setQ] = useState5("");
-  const [copied, setCopied] = useState5(null);
+  const [q2, setQ] = useState6("");
+  const [copied, setCopied] = useState6(null);
   const query = q2.trim().toLowerCase();
   const filtered = query ? variables.filter((v2) => v2.name.toLowerCase().includes(query) || (v2.description ?? "").toLowerCase().includes(query)) : variables;
   const pick = (v2) => {
@@ -1865,13 +1987,13 @@ function VariablePalette({ variables, onClose, onInsert }) {
     setCopied(v2.name);
     setTimeout(() => setCopied((c2) => c2 === v2.name ? null : c2), 1200);
   };
-  return /* @__PURE__ */ jsxs8("div", { className: "overflow-hidden rounded-lg border border-border/60 bg-card", children: [
-    /* @__PURE__ */ jsxs8("div", { className: "flex items-center gap-2 border-b border-border/40 px-3 py-2", children: [
-      /* @__PURE__ */ jsx8("span", { className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground", children: "Variables" }),
-      /* @__PURE__ */ jsx8("span", { className: "text-[11px] text-muted-foreground/70", children: onInsert ? "Click to insert" : "Click to copy" }),
-      /* @__PURE__ */ jsx8("button", { type: "button", onClick: onClose, "aria-label": "Close", className: "ml-auto rounded p-1 text-muted-foreground hover:bg-muted/50 hover:text-foreground", children: /* @__PURE__ */ jsx8(X3, { className: "h-3.5 w-3.5" }) })
+  return /* @__PURE__ */ jsxs9("div", { className: "overflow-hidden rounded-lg border border-border/60 bg-card", children: [
+    /* @__PURE__ */ jsxs9("div", { className: "flex items-center gap-2 border-b border-border/40 px-3 py-2", children: [
+      /* @__PURE__ */ jsx9("span", { className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground", children: "Variables" }),
+      /* @__PURE__ */ jsx9("span", { className: "text-[11px] text-muted-foreground/70", children: onInsert ? "Click to insert" : "Click to copy" }),
+      /* @__PURE__ */ jsx9("button", { type: "button", onClick: onClose, "aria-label": "Close", className: "ml-auto rounded p-1 text-muted-foreground hover:bg-muted/50 hover:text-foreground", children: /* @__PURE__ */ jsx9(X3, { className: "h-3.5 w-3.5" }) })
     ] }),
-    /* @__PURE__ */ jsx8("div", { className: "px-3 pt-2", children: /* @__PURE__ */ jsx8(
+    /* @__PURE__ */ jsx9("div", { className: "px-3 pt-2", children: /* @__PURE__ */ jsx9(
       "input",
       {
         value: q2,
@@ -1880,12 +2002,12 @@ function VariablePalette({ variables, onClose, onInsert }) {
         className: "h-7 w-full rounded border border-border/60 bg-background px-2 text-xs outline-none placeholder:text-muted-foreground/60 focus:border-dbx-accent-500"
       }
     ) }),
-    /* @__PURE__ */ jsxs8("div", { className: "max-h-[22rem] overflow-y-auto overscroll-contain px-1 py-2", children: [
-      groupVariables(filtered).map(([group, items]) => /* @__PURE__ */ jsxs8("div", { className: "mb-2 last:mb-0", children: [
-        /* @__PURE__ */ jsx8("div", { className: "px-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/70", children: group }),
+    /* @__PURE__ */ jsxs9("div", { className: "max-h-[22rem] overflow-y-auto overscroll-contain px-1 py-2", children: [
+      groupVariables(filtered).map(([group, items]) => /* @__PURE__ */ jsxs9("div", { className: "mb-2 last:mb-0", children: [
+        /* @__PURE__ */ jsx9("div", { className: "px-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/70", children: group }),
         items.map((v2) => {
           const sample = String(v2.sample ?? "").replace(/\n/g, " ");
-          return /* @__PURE__ */ jsxs8(
+          return /* @__PURE__ */ jsxs9(
             "button",
             {
               type: "button",
@@ -1894,12 +2016,12 @@ function VariablePalette({ variables, onClose, onInsert }) {
               title: v2.description,
               className: "group flex w-full items-baseline gap-3 rounded px-2 py-1.5 text-left transition-colors hover:bg-dbx-accent-500/10",
               children: [
-                /* @__PURE__ */ jsxs8("span", { className: "flex shrink-0 items-center gap-1 font-mono text-[11px] text-dbx-accent-300", children: [
-                  isImage(v2.name) && /* @__PURE__ */ jsx8(ImageIcon2, { className: "h-3 w-3 text-muted-foreground" }),
+                /* @__PURE__ */ jsxs9("span", { className: "flex shrink-0 items-center gap-1 font-mono text-[11px] text-dbx-accent-300", children: [
+                  isImage(v2.name) && /* @__PURE__ */ jsx9(ImageIcon2, { className: "h-3 w-3 text-muted-foreground" }),
                   wrapVariable(v2.name, syntax)
                 ] }),
-                /* @__PURE__ */ jsx8("span", { className: "min-w-0 flex-1 truncate text-right text-[11px] text-muted-foreground group-hover:text-foreground", children: copied === v2.name ? /* @__PURE__ */ jsxs8("span", { className: "inline-flex items-center gap-1 text-emerald-300", children: [
-                  /* @__PURE__ */ jsx8(Check2, { className: "h-3 w-3" }),
+                /* @__PURE__ */ jsx9("span", { className: "min-w-0 flex-1 truncate text-right text-[11px] text-muted-foreground group-hover:text-foreground", children: copied === v2.name ? /* @__PURE__ */ jsxs9("span", { className: "inline-flex items-center gap-1 text-emerald-300", children: [
+                  /* @__PURE__ */ jsx9(Check2, { className: "h-3 w-3" }),
                   " Copied"
                 ] }) : isImage(v2.name) ? "image" : sample || "empty" })
               ]
@@ -1908,15 +2030,15 @@ function VariablePalette({ variables, onClose, onInsert }) {
           );
         })
       ] }, group)),
-      filtered.length === 0 && /* @__PURE__ */ jsx8("p", { className: "px-2 py-3 text-xs text-muted-foreground", children: "No matching variables." })
+      filtered.length === 0 && /* @__PURE__ */ jsx9("p", { className: "px-2 py-3 text-xs text-muted-foreground", children: "No matching variables." })
     ] })
   ] });
 }
 
 // src/BlockCard.tsx
 import { useRef as useRef6 } from "react";
-import { ArrowDown, ArrowUp, ChevronDown as ChevronDown2, GripVertical, Trash2 as Trash23 } from "lucide-react";
-import { Fragment as Fragment4, jsx as jsx9, jsxs as jsxs9 } from "react/jsx-runtime";
+import { ArrowDown, ArrowUp, ChevronDown as ChevronDown3, GripVertical, Trash2 as Trash23 } from "lucide-react";
+import { Fragment as Fragment5, jsx as jsx10, jsxs as jsxs10 } from "react/jsx-runtime";
 function BlockCard({
   icon: Icon2,
   title,
@@ -1935,7 +2057,7 @@ function BlockCard({
   const cardRef = useRef6(null);
   const dragEnabled = !!drag && !compact;
   const iconBtn = compact ? "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded" : "inline-flex shrink-0 items-center justify-center rounded p-1";
-  return /* @__PURE__ */ jsxs9(
+  return /* @__PURE__ */ jsxs10(
     "div",
     {
       ref: cardRef,
@@ -1943,7 +2065,7 @@ function BlockCard({
       onDrop: dragEnabled ? (e2) => drag.onDrop(e2) : void 0,
       className: `group/row relative transition-opacity ${drag?.dragging ? "opacity-40" : ""} ${collapsed ? "" : "bg-white/[0.02]"}`,
       children: [
-        /* @__PURE__ */ jsx9(
+        /* @__PURE__ */ jsx10(
           "span",
           {
             "aria-hidden": true,
@@ -1951,10 +2073,10 @@ function BlockCard({
             style: accentBorder ? { background: accentBorder } : void 0
           }
         ),
-        drag?.overPos === "before" && /* @__PURE__ */ jsx9("div", { className: "pointer-events-none absolute -top-px left-3 right-3 z-10 h-0.5 rounded bg-dbx-accent-400" }),
-        drag?.overPos === "after" && /* @__PURE__ */ jsx9("div", { className: "pointer-events-none absolute -bottom-px left-3 right-3 z-10 h-0.5 rounded bg-dbx-accent-400" }),
-        /* @__PURE__ */ jsxs9("div", { className: `flex items-center pl-2 pr-1.5 ${compact ? "gap-0.5 py-1" : "gap-1.5 py-1.5"}`, children: [
-          dragEnabled && /* @__PURE__ */ jsx9(
+        drag?.overPos === "before" && /* @__PURE__ */ jsx10("div", { className: "pointer-events-none absolute -top-px left-3 right-3 z-10 h-0.5 rounded bg-dbx-accent-400" }),
+        drag?.overPos === "after" && /* @__PURE__ */ jsx10("div", { className: "pointer-events-none absolute -bottom-px left-3 right-3 z-10 h-0.5 rounded bg-dbx-accent-400" }),
+        /* @__PURE__ */ jsxs10("div", { className: `flex items-center pl-2 pr-1.5 ${compact ? "gap-0.5 py-1" : "gap-1.5 py-1.5"}`, children: [
+          dragEnabled && /* @__PURE__ */ jsx10(
             "button",
             {
               type: "button",
@@ -1963,14 +2085,14 @@ function BlockCard({
               onDragEnd: () => drag.onDragEnd(),
               title: "Drag to reorder",
               className: "cursor-grab text-muted-foreground/40 transition-colors group-hover/row:text-muted-foreground hover:!text-foreground active:cursor-grabbing",
-              children: /* @__PURE__ */ jsx9(GripVertical, { className: "h-4 w-4" })
+              children: /* @__PURE__ */ jsx10(GripVertical, { className: "h-4 w-4" })
             }
           ),
-          compact && move && /* @__PURE__ */ jsxs9(Fragment4, { children: [
-            /* @__PURE__ */ jsx9("button", { type: "button", onClick: move.up, disabled: !move.canUp, title: "Move up", "aria-label": "Move up", className: `${iconBtn} text-muted-foreground hover:text-foreground disabled:opacity-25`, children: /* @__PURE__ */ jsx9(ArrowUp, { className: "h-4 w-4" }) }),
-            /* @__PURE__ */ jsx9("button", { type: "button", onClick: move.down, disabled: !move.canDown, title: "Move down", "aria-label": "Move down", className: `${iconBtn} text-muted-foreground hover:text-foreground disabled:opacity-25`, children: /* @__PURE__ */ jsx9(ArrowDown, { className: "h-4 w-4" }) })
+          compact && move && /* @__PURE__ */ jsxs10(Fragment5, { children: [
+            /* @__PURE__ */ jsx10("button", { type: "button", onClick: move.up, disabled: !move.canUp, title: "Move up", "aria-label": "Move up", className: `${iconBtn} text-muted-foreground hover:text-foreground disabled:opacity-25`, children: /* @__PURE__ */ jsx10(ArrowUp, { className: "h-4 w-4" }) }),
+            /* @__PURE__ */ jsx10("button", { type: "button", onClick: move.down, disabled: !move.canDown, title: "Move down", "aria-label": "Move down", className: `${iconBtn} text-muted-foreground hover:text-foreground disabled:opacity-25`, children: /* @__PURE__ */ jsx10(ArrowDown, { className: "h-4 w-4" }) })
           ] }),
-          /* @__PURE__ */ jsxs9(
+          /* @__PURE__ */ jsxs10(
             "button",
             {
               type: "button",
@@ -1978,17 +2100,17 @@ function BlockCard({
               className: "flex min-w-0 flex-1 items-center gap-2 py-1 text-left",
               "aria-label": collapsed ? "Expand" : "Collapse",
               children: [
-                /* @__PURE__ */ jsx9(ChevronDown2, { className: `h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform ${collapsed ? "-rotate-90" : ""}` }),
-                /* @__PURE__ */ jsx9(Icon2, { className: "h-4 w-4 shrink-0 text-dbx-accent-400" }),
-                /* @__PURE__ */ jsx9("span", { className: "truncate text-sm font-medium", children: title }),
-                accentDot && /* @__PURE__ */ jsx9("span", { className: "h-2.5 w-2.5 shrink-0 rounded-full", style: { background: accentDot } }),
-                summary && collapsed && /* @__PURE__ */ jsx9("span", { className: "truncate text-xs text-muted-foreground", children: summary })
+                /* @__PURE__ */ jsx10(ChevronDown3, { className: `h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform ${collapsed ? "-rotate-90" : ""}` }),
+                /* @__PURE__ */ jsx10(Icon2, { className: "h-4 w-4 shrink-0 text-dbx-accent-400" }),
+                /* @__PURE__ */ jsx10("span", { className: "truncate text-sm font-medium", children: title }),
+                accentDot && /* @__PURE__ */ jsx10("span", { className: "h-2.5 w-2.5 shrink-0 rounded-full", style: { background: accentDot } }),
+                summary && collapsed && /* @__PURE__ */ jsx10("span", { className: "truncate text-xs text-muted-foreground", children: summary })
               ]
             }
           ),
-          /* @__PURE__ */ jsxs9("span", { className: `flex shrink-0 items-center ${compact ? "gap-0.5" : "gap-1 opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100"}`, children: [
+          /* @__PURE__ */ jsxs10("span", { className: `flex shrink-0 items-center ${compact ? "gap-0.5" : "gap-1 opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100"}`, children: [
             headerExtra,
-            /* @__PURE__ */ jsx9(
+            /* @__PURE__ */ jsx10(
               "button",
               {
                 type: "button",
@@ -1996,21 +2118,22 @@ function BlockCard({
                 title: "Delete",
                 "aria-label": "Delete",
                 className: `${iconBtn} text-muted-foreground hover:bg-red-500/10 hover:text-red-400`,
-                children: /* @__PURE__ */ jsx9(Trash23, { className: "h-4 w-4" })
+                children: /* @__PURE__ */ jsx10(Trash23, { className: "h-4 w-4" })
               }
             )
           ] })
         ] }),
-        !collapsed && children && /* @__PURE__ */ jsx9("div", { className: `pb-3 ${compact ? "pl-3 pr-2" : "px-3 pl-9"}`, children })
+        !collapsed && children && /* @__PURE__ */ jsx10("div", { className: `pb-3 ${compact ? "pl-3 pr-2" : "px-3 pl-9"}`, children })
       ]
     }
   );
 }
 
 // src/AddComponent.tsx
-import { Box, Image as ImageIcon3, LayoutPanelTop, Minus, MousePointerClick, Paperclip as Paperclip2, Plus as Plus2, Type } from "lucide-react";
-import { jsx as jsx10, jsxs as jsxs10 } from "react/jsx-runtime";
+import { Layers as Layers2, Box, Image as ImageIcon3, LayoutPanelTop, Minus, MousePointerClick, Paperclip as Paperclip2, Plus as Plus2, Type } from "lucide-react";
+import { jsx as jsx11, jsxs as jsxs11 } from "react/jsx-runtime";
 var BLOCK_ICONS = {
+  slot: Layers2,
   container: Box,
   text: Type,
   section: LayoutPanelTop,
@@ -2020,7 +2143,7 @@ var BLOCK_ICONS = {
   action_row: MousePointerClick
 };
 function AddPill({ icon: Icon2, label, title, onClick }) {
-  return /* @__PURE__ */ jsxs10(
+  return /* @__PURE__ */ jsxs11(
     "button",
     {
       type: "button",
@@ -2028,60 +2151,60 @@ function AddPill({ icon: Icon2, label, title, onClick }) {
       title,
       className: "flex items-center gap-1.5 rounded-full border border-border/60 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-dbx-accent-500/60 hover:bg-dbx-accent-500/10 hover:text-foreground",
       children: [
-        /* @__PURE__ */ jsx10(Icon2, { className: "h-3.5 w-3.5 text-dbx-accent-400" }),
+        /* @__PURE__ */ jsx11(Icon2, { className: "h-3.5 w-3.5 text-dbx-accent-400" }),
         label
       ]
     }
   );
 }
 function AddRow({ children }) {
-  return /* @__PURE__ */ jsxs10("div", { className: "flex flex-wrap items-center gap-1.5", children: [
-    /* @__PURE__ */ jsxs10("span", { className: "mr-1 flex items-center text-xs text-muted-foreground", children: [
-      /* @__PURE__ */ jsx10(Plus2, { className: "mr-1 h-3.5 w-3.5" }),
+  return /* @__PURE__ */ jsxs11("div", { className: "flex flex-wrap items-center gap-1.5", children: [
+    /* @__PURE__ */ jsxs11("span", { className: "mr-1 flex items-center text-xs text-muted-foreground", children: [
+      /* @__PURE__ */ jsx11(Plus2, { className: "mr-1 h-3.5 w-3.5" }),
       " Add"
     ] }),
     children
   ] });
 }
 function AddComponentCards({ kinds, onAdd }) {
-  return /* @__PURE__ */ jsx10(AddRow, { children: kinds.map((k) => /* @__PURE__ */ jsx10(AddPill, { icon: BLOCK_ICONS[k], label: BLOCK_LABELS[k], title: BLOCK_DESCRIPTIONS[k], onClick: () => onAdd(k) }, k)) });
+  return /* @__PURE__ */ jsx11(AddRow, { children: kinds.map((k) => /* @__PURE__ */ jsx11(AddPill, { icon: BLOCK_ICONS[k], label: BLOCK_LABELS[k], title: BLOCK_DESCRIPTIONS[k], onClick: () => onAdd(k) }, k)) });
 }
 function AddComponentBar({ kinds, onAdd }) {
-  return /* @__PURE__ */ jsxs10("div", { className: "flex flex-wrap gap-1.5", children: [
+  return /* @__PURE__ */ jsxs11("div", { className: "flex flex-wrap gap-1.5", children: [
     kinds.map((k) => {
       const Icon2 = BLOCK_ICONS[k];
-      return /* @__PURE__ */ jsxs10(
+      return /* @__PURE__ */ jsxs11(
         "button",
         {
           type: "button",
           onClick: () => onAdd(k),
           className: "flex items-center gap-1.5 rounded-md border border-border/60 bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-dbx-accent-500/60 hover:text-foreground",
           children: [
-            /* @__PURE__ */ jsx10(Icon2, { className: "h-3.5 w-3.5" }),
+            /* @__PURE__ */ jsx11(Icon2, { className: "h-3.5 w-3.5" }),
             BLOCK_LABELS[k]
           ]
         },
         k
       );
     }),
-    /* @__PURE__ */ jsxs10("span", { className: "flex items-center text-[11px] text-muted-foreground/60", children: [
-      /* @__PURE__ */ jsx10(Plus2, { className: "mr-0.5 h-3 w-3" }),
+    /* @__PURE__ */ jsxs11("span", { className: "flex items-center text-[11px] text-muted-foreground/60", children: [
+      /* @__PURE__ */ jsx11(Plus2, { className: "mr-0.5 h-3 w-3" }),
       " Add inside"
     ] })
   ] });
 }
 
 // src/VisualEditor.tsx
-import { useEffect as useEffect6, useRef as useRef7, useState as useState6 } from "react";
-import { ArrowDown as ArrowDown2, ArrowUp as ArrowUp2, Box as Box2, ChevronDown as ChevronDown3, ChevronRight, Layers, Play, Server, ShieldCheck, SlidersHorizontal, GripVertical as GripVertical2, LockKeyhole, Percent as Percent2, Plus as Plus3, Redo2, Trash2 as Trash24, Undo2, X as X4 } from "lucide-react";
+import { useEffect as useEffect6, useRef as useRef7, useState as useState7 } from "react";
+import { ArrowDown as ArrowDown2, ArrowUp as ArrowUp2, Box as Box2, ChevronDown as ChevronDown4, ChevronRight, Layers as Layers3, Play, Server, ShieldCheck, SlidersHorizontal, GripVertical as GripVertical2, LockKeyhole as LockKeyhole2, Percent as Percent2, Plus as Plus3, Redo2, Trash2 as Trash24, Undo2, X as X4 } from "lucide-react";
 
 // src/DiscordPreview.tsx
-import { createContext as createContext3, useContext as useContext3 } from "react";
+import { createContext as createContext4, useContext as useContext4 } from "react";
 import { ExternalLink } from "lucide-react";
 
 // src/markdown.tsx
 import React from "react";
-import { jsx as jsx11, jsxs as jsxs11 } from "react/jsx-runtime";
+import { jsx as jsx12, jsxs as jsxs12 } from "react/jsx-runtime";
 function variablesToMap(vars, syntax = PERCENT_PLACEHOLDERS) {
   const map = {};
   for (const v2 of vars ?? []) {
@@ -2097,28 +2220,28 @@ function previewVars(vars, syntax = PERCENT_PLACEHOLDERS) {
 }
 var MENTION_CLS = "bg-[#3e4374] font-medium text-[#dee0fc] hover:bg-[#5865f2]";
 function pill(key, label, cls) {
-  return /* @__PURE__ */ jsx11("span", { className: `rounded px-1 ${cls}`, children: label }, key);
+  return /* @__PURE__ */ jsx12("span", { className: `rounded px-1 ${cls}`, children: label }, key);
 }
 function fillCode(text, vars) {
   return text.replace(variablePattern(vars.syntax, "g"), (match, key) => key in vars.values ? vars.values[key] : match);
 }
 var MATCHERS = [
   // ``…`` before `…`: Discord's double-backtick inline code (may contain single backticks).
-  { re: /``(.+?)``/, build: (m2, k, v2) => /* @__PURE__ */ jsx11("code", { className: "rounded bg-black/40 px-1 py-0.5 font-mono text-[0.85em]", children: fillCode(m2[1], v2) }, k) },
-  { re: /`([^`]+)`/, build: (m2, k, v2) => /* @__PURE__ */ jsx11("code", { className: "rounded bg-black/40 px-1 py-0.5 font-mono text-[0.85em]", children: fillCode(m2[1], v2) }, k) },
+  { re: /``(.+?)``/, build: (m2, k, v2) => /* @__PURE__ */ jsx12("code", { className: "rounded bg-black/40 px-1 py-0.5 font-mono text-[0.85em]", children: fillCode(m2[1], v2) }, k) },
+  { re: /`([^`]+)`/, build: (m2, k, v2) => /* @__PURE__ */ jsx12("code", { className: "rounded bg-black/40 px-1 py-0.5 font-mono text-[0.85em]", children: fillCode(m2[1], v2) }, k) },
   // ***…*** before **…**: otherwise the bold matcher eats two of the three
   // stars and the third shows up as a stray character.
-  { re: /\*\*\*([\s\S]+?)\*\*\*/, build: (m2, k, v2, mn) => /* @__PURE__ */ jsx11("strong", { children: /* @__PURE__ */ jsx11("em", { children: renderInline(m2[1], v2, k, mn) }) }, k) },
-  { re: /\*\*([\s\S]+?)\*\*/, build: (m2, k, v2, mn) => /* @__PURE__ */ jsx11("strong", { children: renderInline(m2[1], v2, k, mn) }, k) },
-  { re: /__([\s\S]+?)__/, build: (m2, k, v2, mn) => /* @__PURE__ */ jsx11("u", { children: renderInline(m2[1], v2, k, mn) }, k) },
-  { re: /~~([\s\S]+?)~~/, build: (m2, k, v2, mn) => /* @__PURE__ */ jsx11("s", { children: renderInline(m2[1], v2, k, mn) }, k) },
-  { re: /\*([\s\S]+?)\*/, build: (m2, k, v2, mn) => /* @__PURE__ */ jsx11("em", { children: renderInline(m2[1], v2, k, mn) }, k) },
-  { re: /_([\s\S]+?)_/, build: (m2, k, v2, mn) => /* @__PURE__ */ jsx11("em", { children: renderInline(m2[1], v2, k, mn) }, k) },
+  { re: /\*\*\*([\s\S]+?)\*\*\*/, build: (m2, k, v2, mn) => /* @__PURE__ */ jsx12("strong", { children: /* @__PURE__ */ jsx12("em", { children: renderInline(m2[1], v2, k, mn) }) }, k) },
+  { re: /\*\*([\s\S]+?)\*\*/, build: (m2, k, v2, mn) => /* @__PURE__ */ jsx12("strong", { children: renderInline(m2[1], v2, k, mn) }, k) },
+  { re: /__([\s\S]+?)__/, build: (m2, k, v2, mn) => /* @__PURE__ */ jsx12("u", { children: renderInline(m2[1], v2, k, mn) }, k) },
+  { re: /~~([\s\S]+?)~~/, build: (m2, k, v2, mn) => /* @__PURE__ */ jsx12("s", { children: renderInline(m2[1], v2, k, mn) }, k) },
+  { re: /\*([\s\S]+?)\*/, build: (m2, k, v2, mn) => /* @__PURE__ */ jsx12("em", { children: renderInline(m2[1], v2, k, mn) }, k) },
+  { re: /_([\s\S]+?)_/, build: (m2, k, v2, mn) => /* @__PURE__ */ jsx12("em", { children: renderInline(m2[1], v2, k, mn) }, k) },
   {
     re: /\[([^\]]+)\]\(([^)]+)\)/,
     // Discord links to http(s) only; anything else (javascript:, data:) is
     // shown as the text it is, never handed to the browser as a link
-    build: (m2, k, v2, mn) => /^https?:\/\//i.test(m2[2].trim()) ? /* @__PURE__ */ jsx11("a", { href: m2[2].trim(), target: "_blank", rel: "noreferrer", className: "text-[#00a8fc] hover:underline", children: renderInline(m2[1], v2, k, mn) }, k) : /* @__PURE__ */ jsx11("span", { children: renderInline(m2[1], v2, k, mn) }, k)
+    build: (m2, k, v2, mn) => /^https?:\/\//i.test(m2[2].trim()) ? /* @__PURE__ */ jsx12("a", { href: m2[2].trim(), target: "_blank", rel: "noreferrer", className: "text-[#00a8fc] hover:underline", children: renderInline(m2[1], v2, k, mn) }, k) : /* @__PURE__ */ jsx12("span", { children: renderInline(m2[1], v2, k, mn) }, k)
   },
   { re: /<t:(\d+)(?::([tTdDfFR]))?>/, build: (m2, k) => pill(k, formatTimestamp(m2[1], m2[2]), "bg-[#414675] text-[#dee0fc]") },
   { re: /@(everyone|here)/, build: (m2, k) => pill(k, `@${m2[1]}`, MENTION_CLS) },
@@ -2132,7 +2255,7 @@ var MATCHERS = [
     re: /([\u{1F1E6}-\u{1F1FF}])([\u{1F1E6}-\u{1F1FF}])/u,
     build: (m2, k) => {
       const cp = (s2) => s2.codePointAt(0).toString(16);
-      return /* @__PURE__ */ jsx11(
+      return /* @__PURE__ */ jsx12(
         "img",
         {
           src: `https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/svg/${cp(m2[1])}-${cp(m2[2])}.svg`,
@@ -2145,7 +2268,7 @@ var MATCHERS = [
   },
   {
     re: /<(a?):(\w+):(\d+)>/,
-    build: (m2, k) => /* @__PURE__ */ jsx11(
+    build: (m2, k) => /* @__PURE__ */ jsx12(
       "img",
       {
         src: `https://cdn.discordapp.com/emojis/${m2[3]}.${m2[1] === "a" ? "gif" : "png"}`,
@@ -2161,8 +2284,8 @@ var MATCHERS = [
     build: (m2, k, v2, mn) => {
       if (!(m2[1] in v2.values)) return pill(k, wrapVariable(m2[1], v2.syntax), "bg-amber-500/20 text-amber-300");
       const lines = String(v2.values[m2[1]]).split("\n");
-      return /* @__PURE__ */ jsx11("span", { title: wrapVariable(m2[1], v2.syntax), className: "rounded bg-dbx-accent-500/20 px-0.5", children: lines.map((ln, i2) => /* @__PURE__ */ jsxs11(React.Fragment, { children: [
-        i2 > 0 && /* @__PURE__ */ jsx11("br", {}),
+      return /* @__PURE__ */ jsx12("span", { title: wrapVariable(m2[1], v2.syntax), className: "rounded bg-dbx-accent-500/20 px-0.5", children: lines.map((ln, i2) => /* @__PURE__ */ jsxs12(React.Fragment, { children: [
+        i2 > 0 && /* @__PURE__ */ jsx12("br", {}),
         renderInline(ln, v2, `${k}_${i2}`, mn)
       ] }, i2)) }, k);
     }
@@ -2216,11 +2339,11 @@ function renderInline(text, vars, keyPrefix = "i", mentions) {
       if (m2 && (best === null || m2.index < best.at)) best = { at: m2.index, m: m2, matcher };
     }
     if (!best) {
-      out.push(/* @__PURE__ */ jsx11(React.Fragment, { children: rest }, `${keyPrefix}_t${idx}`));
+      out.push(/* @__PURE__ */ jsx12(React.Fragment, { children: rest }, `${keyPrefix}_t${idx}`));
       break;
     }
     if (best.at > 0) {
-      out.push(/* @__PURE__ */ jsx11(React.Fragment, { children: rest.slice(0, best.at) }, `${keyPrefix}_t${idx}`));
+      out.push(/* @__PURE__ */ jsx12(React.Fragment, { children: rest.slice(0, best.at) }, `${keyPrefix}_t${idx}`));
       idx += 1;
     }
     out.push(best.matcher.build(best.m, `${keyPrefix}_m${idx}`, vars, mentions));
@@ -2241,11 +2364,11 @@ function renderTextSegment(seg, keyPrefix, vars, mentions, blocks) {
         i2 += 1;
       }
       blocks.push(
-        /* @__PURE__ */ jsx11("ul", { className: "my-0.5 list-disc pl-5", children: items.map((it, k) => /* @__PURE__ */ jsx11("li", { children: renderInline(it, vars, `${keyPrefix}li${i2}_${k}`, mentions) }, k)) }, `${keyPrefix}b${i2}`)
+        /* @__PURE__ */ jsx12("ul", { className: "my-0.5 list-disc pl-5", children: items.map((it, k) => /* @__PURE__ */ jsx12("li", { children: renderInline(it, vars, `${keyPrefix}li${i2}_${k}`, mentions) }, k)) }, `${keyPrefix}b${i2}`)
       );
       continue;
     }
-    blocks.push(/* @__PURE__ */ jsx11(LineBlock, { line, vars, mentions }, `${keyPrefix}b${i2}`));
+    blocks.push(/* @__PURE__ */ jsx12(LineBlock, { line, vars, mentions }, `${keyPrefix}b${i2}`));
     i2 += 1;
   }
 }
@@ -2259,7 +2382,7 @@ function Markdown({ text, vars, mentions }) {
       if (nl !== -1 && /^[a-zA-Z0-9+_.#-]*$/.test(body.slice(0, nl))) body = body.slice(nl + 1);
       body = body.replace(/\n$/, "");
       blocks.push(
-        /* @__PURE__ */ jsx11("pre", { className: "my-1 overflow-x-auto rounded bg-black/40 p-2 font-mono text-[0.8em]", children: fillCode(body, vars) }, `s${si}`)
+        /* @__PURE__ */ jsx12("pre", { className: "my-1 overflow-x-auto rounded bg-black/40 p-2 font-mono text-[0.8em]", children: fillCode(body, vars) }, `s${si}`)
       );
       return;
     }
@@ -2269,26 +2392,26 @@ function Markdown({ text, vars, mentions }) {
     if (textSeg === "") return;
     renderTextSegment(textSeg, `s${si}`, vars, mentions, blocks);
   });
-  return /* @__PURE__ */ jsx11("div", { className: "leading-[1.375]", children: blocks });
+  return /* @__PURE__ */ jsx12("div", { className: "leading-[1.375]", children: blocks });
 }
 function LineBlock({ line, vars, mentions }) {
-  if (line.trim() === "") return /* @__PURE__ */ jsx11("div", { className: "h-2" });
+  if (line.trim() === "") return /* @__PURE__ */ jsx12("div", { className: "h-2" });
   if (line.startsWith("-# "))
-    return /* @__PURE__ */ jsx11("div", { className: "text-[0.8em] text-[#949ba4]", children: renderInline(line.slice(3), vars, "i", mentions) });
+    return /* @__PURE__ */ jsx12("div", { className: "text-[0.8em] text-[#949ba4]", children: renderInline(line.slice(3), vars, "i", mentions) });
   if (line.startsWith("### "))
-    return /* @__PURE__ */ jsx11("div", { className: "mt-1 text-[1em] font-bold", children: renderInline(line.slice(4), vars, "i", mentions) });
+    return /* @__PURE__ */ jsx12("div", { className: "mt-1 text-[1em] font-bold", children: renderInline(line.slice(4), vars, "i", mentions) });
   if (line.startsWith("## "))
-    return /* @__PURE__ */ jsx11("div", { className: "mt-1 text-[1.15em] font-bold", children: renderInline(line.slice(3), vars, "i", mentions) });
+    return /* @__PURE__ */ jsx12("div", { className: "mt-1 text-[1.15em] font-bold", children: renderInline(line.slice(3), vars, "i", mentions) });
   if (line.startsWith("# "))
-    return /* @__PURE__ */ jsx11("div", { className: "mt-1 text-[1.35em] font-bold", children: renderInline(line.slice(2), vars, "i", mentions) });
+    return /* @__PURE__ */ jsx12("div", { className: "mt-1 text-[1.35em] font-bold", children: renderInline(line.slice(2), vars, "i", mentions) });
   if (line.startsWith("> "))
-    return /* @__PURE__ */ jsx11("div", { className: "border-l-2 border-[#4e5058] pl-2 text-[#dbdee1]", children: renderInline(line.slice(2), vars, "i", mentions) });
-  return /* @__PURE__ */ jsx11("div", { children: renderInline(line, vars, "i", mentions) });
+    return /* @__PURE__ */ jsx12("div", { className: "border-l-2 border-[#4e5058] pl-2 text-[#dbdee1]", children: renderInline(line.slice(2), vars, "i", mentions) });
+  return /* @__PURE__ */ jsx12("div", { children: renderInline(line, vars, "i", mentions) });
 }
 
 // src/DiscordPreview.tsx
-import { Fragment as Fragment5, jsx as jsx12, jsxs as jsxs12 } from "react/jsx-runtime";
-var MentionsCtx = createContext3(void 0);
+import { Fragment as Fragment6, jsx as jsx13, jsxs as jsxs13 } from "react/jsx-runtime";
+var MentionsCtx = createContext4(void 0);
 var BTN_CLASS = {
   primary: "bg-[#5865f2] text-white",
   secondary: "bg-[#4e5058] text-white",
@@ -2302,35 +2425,35 @@ function hex(color) {
 }
 function ButtonEmoji({ emoji }) {
   const m2 = emoji.match(/^<(a?):(\w+):(\d+)>$/);
-  if (m2) return /* @__PURE__ */ jsx12("img", { src: `https://cdn.discordapp.com/emojis/${m2[3]}.${m2[1] === "a" ? "gif" : "png"}`, alt: "", className: "h-4 w-4" });
-  return /* @__PURE__ */ jsx12("span", { children: emoji });
+  if (m2) return /* @__PURE__ */ jsx13("img", { src: `https://cdn.discordapp.com/emojis/${m2[3]}.${m2[1] === "a" ? "gif" : "png"}`, alt: "", className: "h-4 w-4" });
+  return /* @__PURE__ */ jsx13("span", { children: emoji });
 }
 function PreviewButton({ b: b2, interactive = true }) {
   const cls = `inline-flex items-center gap-1 rounded-[3px] px-3 py-1.5 text-sm font-medium ${BTN_CLASS[b2.style]} ${b2.disabled ? "opacity-50" : ""}`;
-  const inner = /* @__PURE__ */ jsxs12(Fragment5, { children: [
-    b2.emoji && /* @__PURE__ */ jsx12(ButtonEmoji, { emoji: b2.emoji }),
+  const inner = /* @__PURE__ */ jsxs13(Fragment6, { children: [
+    b2.emoji && /* @__PURE__ */ jsx13(ButtonEmoji, { emoji: b2.emoji }),
     b2.label,
-    b2.style === "link" && /* @__PURE__ */ jsx12(ExternalLink, { className: "h-3 w-3 opacity-70" })
+    b2.style === "link" && /* @__PURE__ */ jsx13(ExternalLink, { className: "h-3 w-3 opacity-70" })
   ] });
   if (interactive && b2.style === "link" && b2.url && /^https?:\/\//.test(b2.url) && !b2.disabled) {
-    return /* @__PURE__ */ jsx12("a", { href: b2.url, target: "_blank", rel: "noreferrer", className: cls, children: inner });
+    return /* @__PURE__ */ jsx13("a", { href: b2.url, target: "_blank", rel: "noreferrer", className: cls, children: inner });
   }
-  return /* @__PURE__ */ jsx12("span", { className: cls, children: inner });
+  return /* @__PURE__ */ jsx13("span", { className: cls, children: inner });
 }
 function resolveUrl(url, vars) {
   return (url ?? "").replace(variablePattern(vars.syntax, "g"), (m2, name) => vars.values[name] != null ? String(vars.values[name]) : m2);
 }
 function Accessory({ a: a2, vars }) {
-  if (a2.kind === "button") return /* @__PURE__ */ jsx12(PreviewButton, { b: a2.button });
+  if (a2.kind === "button") return /* @__PURE__ */ jsx13(PreviewButton, { b: a2.button });
   const url = resolveUrl(a2.url, vars);
-  return url && /^https?:\/\//.test(url) ? /* @__PURE__ */ jsx12("img", { src: url, alt: a2.description ?? "", className: "h-16 w-16 rounded object-cover" }) : /* @__PURE__ */ jsx12("div", { className: "flex h-16 w-16 items-center justify-center rounded bg-black/30 text-[10px] text-muted-foreground", children: "thumb" });
+  return url && /^https?:\/\//.test(url) ? /* @__PURE__ */ jsx13("img", { src: url, alt: a2.description ?? "", className: "h-16 w-16 rounded object-cover" }) : /* @__PURE__ */ jsx13("div", { className: "flex h-16 w-16 items-center justify-center rounded bg-black/30 text-[10px] text-muted-foreground", children: "thumb" });
 }
 function ImageTile({ url: raw, label, vars, fill = false }) {
   const url = resolveUrl(raw, vars);
   if (!url || !/^https?:\/\//.test(url)) {
-    return /* @__PURE__ */ jsx12("div", { className: `flex w-full items-center justify-center rounded bg-black/30 text-xs text-muted-foreground ${fill ? "h-full" : "h-24"}`, children: label || "image" });
+    return /* @__PURE__ */ jsx13("div", { className: `flex w-full items-center justify-center rounded bg-black/30 text-xs text-muted-foreground ${fill ? "h-full" : "h-24"}`, children: label || "image" });
   }
-  return fill ? /* @__PURE__ */ jsx12("img", { src: url, alt: label ?? "", className: "h-full w-full rounded object-cover" }) : /* @__PURE__ */ jsx12("img", { src: url, alt: label ?? "", className: "block h-auto max-h-[350px] w-full rounded object-contain object-left" });
+  return fill ? /* @__PURE__ */ jsx13("img", { src: url, alt: label ?? "", className: "h-full w-full rounded object-cover" }) : /* @__PURE__ */ jsx13("img", { src: url, alt: label ?? "", className: "block h-auto max-h-[350px] w-full rounded object-contain object-left" });
 }
 var GALLERY_ROWS = {
   2: [2],
@@ -2348,9 +2471,9 @@ function galleryRows(count) {
 }
 function Gallery({ items, vars }) {
   if (items.length === 0) return null;
-  if (items.length === 1) return /* @__PURE__ */ jsx12(ImageTile, { url: items[0].url, label: items[0].description, vars });
+  if (items.length === 1) return /* @__PURE__ */ jsx13(ImageTile, { url: items[0].url, label: items[0].description, vars });
   if (items.length === 3) {
-    return /* @__PURE__ */ jsx12("div", { className: "grid aspect-[3/2] grid-cols-2 grid-rows-2 gap-1", children: items.map((it, i2) => /* @__PURE__ */ jsx12("div", { className: `min-h-0 ${i2 === 0 ? "row-span-2" : ""}`, children: /* @__PURE__ */ jsx12(ImageTile, { url: it.url, label: it.description, vars, fill: true }) }, it.id)) });
+    return /* @__PURE__ */ jsx13("div", { className: "grid aspect-[3/2] grid-cols-2 grid-rows-2 gap-1", children: items.map((it, i2) => /* @__PURE__ */ jsx13("div", { className: `min-h-0 ${i2 === 0 ? "row-span-2" : ""}`, children: /* @__PURE__ */ jsx13(ImageTile, { url: it.url, label: it.description, vars, fill: true }) }, it.id)) });
   }
   const rows = [];
   let start = 0;
@@ -2358,53 +2481,61 @@ function Gallery({ items, vars }) {
     rows.push(items.slice(start, start + size));
     start += size;
   }
-  return /* @__PURE__ */ jsx12("div", { className: "space-y-1", children: rows.map((row, r2) => /* @__PURE__ */ jsx12("div", { className: `grid gap-1 ${row.length === 1 ? "grid-cols-1" : row.length === 2 ? "grid-cols-2" : "grid-cols-3"}`, children: row.map((it) => /* @__PURE__ */ jsx12("div", { className: row.length === 1 ? "aspect-video" : "aspect-square", children: /* @__PURE__ */ jsx12(ImageTile, { url: it.url, label: it.description, vars, fill: true }) }, it.id)) }, r2)) });
+  return /* @__PURE__ */ jsx13("div", { className: "space-y-1", children: rows.map((row, r2) => /* @__PURE__ */ jsx13("div", { className: `grid gap-1 ${row.length === 1 ? "grid-cols-1" : row.length === 2 ? "grid-cols-2" : "grid-cols-3"}`, children: row.map((it) => /* @__PURE__ */ jsx13("div", { className: row.length === 1 ? "aspect-video" : "aspect-square", children: /* @__PURE__ */ jsx13(ImageTile, { url: it.url, label: it.description, vars, fill: true }) }, it.id)) }, r2)) });
 }
 function Child({ node, vars }) {
-  const mentions = useContext3(MentionsCtx);
+  const mentions = useContext4(MentionsCtx);
+  const sources = useContext4(Sources);
   switch (node.type) {
+    case "slot": {
+      const blocks = sources.find((s2) => s2.key === node.source)?.content;
+      if (!blocks) return /* @__PURE__ */ jsx13(SourceView, { node });
+      return /* @__PURE__ */ jsx13("div", { className: "space-y-2", children: deserialize(blocks).components.map(
+        (c2, i2) => c2.type === "container" ? c2.children.map((item, j) => item.type !== "slot" && /* @__PURE__ */ jsx13(Child, { node: item, vars }, i2 + "-" + j)) : c2.type !== "slot" && /* @__PURE__ */ jsx13(Child, { node: c2, vars }, i2)
+      ) });
+    }
     case "text":
-      return /* @__PURE__ */ jsx12("div", { className: "text-sm text-[#dbdee1]", children: /* @__PURE__ */ jsx12(Markdown, { text: node.content, vars, mentions }) });
+      return /* @__PURE__ */ jsx13("div", { className: "text-sm text-[#dbdee1]", children: /* @__PURE__ */ jsx13(Markdown, { text: node.content, vars, mentions }) });
     case "separator":
-      return node.divider ? /* @__PURE__ */ jsx12("hr", { className: `border-white/10 ${node.spacing === "large" ? "my-3" : "my-1.5"}` }) : /* @__PURE__ */ jsx12("div", { className: node.spacing === "large" ? "h-3" : "h-1.5" });
+      return node.divider ? /* @__PURE__ */ jsx13("hr", { className: `border-white/10 ${node.spacing === "large" ? "my-3" : "my-1.5"}` }) : /* @__PURE__ */ jsx13("div", { className: node.spacing === "large" ? "h-3" : "h-1.5" });
     case "section":
-      return /* @__PURE__ */ jsxs12("div", { className: "flex items-start justify-between gap-3", children: [
-        /* @__PURE__ */ jsx12("div", { className: "min-w-0 flex-1 break-words text-sm text-[#dbdee1]", children: node.texts.map((t2, i2) => /* @__PURE__ */ jsx12(Markdown, { text: t2, vars, mentions }, i2)) }),
-        /* @__PURE__ */ jsx12("div", { className: "shrink-0", children: /* @__PURE__ */ jsx12(Accessory, { a: node.accessory, vars }) })
+      return /* @__PURE__ */ jsxs13("div", { className: "flex items-start justify-between gap-3", children: [
+        /* @__PURE__ */ jsx13("div", { className: "min-w-0 flex-1 break-words text-sm text-[#dbdee1]", children: node.texts.map((t2, i2) => /* @__PURE__ */ jsx13(Markdown, { text: t2, vars, mentions }, i2)) }),
+        /* @__PURE__ */ jsx13("div", { className: "shrink-0", children: /* @__PURE__ */ jsx13(Accessory, { a: node.accessory, vars }) })
       ] });
     case "media_gallery":
-      return /* @__PURE__ */ jsx12(Gallery, { items: node.items, vars });
+      return /* @__PURE__ */ jsx13(Gallery, { items: node.items, vars });
     case "file":
-      return /* @__PURE__ */ jsxs12("div", { className: "rounded border border-white/10 bg-black/20 px-3 py-2 text-xs text-[#dbdee1]", children: [
+      return /* @__PURE__ */ jsxs13("div", { className: "rounded border border-white/10 bg-black/20 px-3 py-2 text-xs text-[#dbdee1]", children: [
         "\u{1F4CE} ",
         node.url.replace(/^attachment:\/\//, ""),
-        node.spoiler && /* @__PURE__ */ jsx12("span", { className: "ml-1 text-muted-foreground", children: "(spoiler)" })
+        node.spoiler && /* @__PURE__ */ jsx13("span", { className: "ml-1 text-muted-foreground", children: "(spoiler)" })
       ] });
     case "action_row":
-      return /* @__PURE__ */ jsx12("div", { className: "flex flex-wrap gap-2", children: node.buttons.map((b2) => /* @__PURE__ */ jsx12(PreviewButton, { b: b2 }, b2.id)) });
+      return /* @__PURE__ */ jsx13("div", { className: "flex flex-wrap gap-2", children: node.buttons.map((b2) => /* @__PURE__ */ jsx13(PreviewButton, { b: b2 }, b2.id)) });
   }
 }
 function Root({ node, vars, footnote }) {
   if (node.type === "container") {
     const color = hex(node.accentColor);
-    return /* @__PURE__ */ jsxs12(
+    return /* @__PURE__ */ jsxs13(
       "div",
       {
         className: "space-y-2 rounded-[4px] bg-[#2b2d31] p-3",
         style: color ? { borderLeft: `4px solid ${color}` } : void 0,
         children: [
-          node.children.map((c2) => /* @__PURE__ */ jsx12(Child, { node: c2, vars }, c2.id)),
-          footnote && /* @__PURE__ */ jsxs12(Fragment5, { children: [
-            /* @__PURE__ */ jsx12("div", { className: "h-px bg-[#3f4147]" }),
-            /* @__PURE__ */ jsx12("div", { className: "text-xs text-[#949ba4]", children: renderInline(footnote.replace(/^-# /, ""), vars, "fn") })
+          node.children.map((c2) => /* @__PURE__ */ jsx13(Child, { node: c2, vars }, c2.id)),
+          footnote && /* @__PURE__ */ jsxs13(Fragment6, { children: [
+            /* @__PURE__ */ jsx13("div", { className: "h-px bg-[#3f4147]" }),
+            /* @__PURE__ */ jsx13("div", { className: "text-xs text-[#949ba4]", children: renderInline(footnote.replace(/^-# /, ""), vars, "fn") })
           ] })
         ]
       }
     );
   }
-  return /* @__PURE__ */ jsxs12(Fragment5, { children: [
-    /* @__PURE__ */ jsx12(Child, { node, vars }),
-    footnote && /* @__PURE__ */ jsx12("div", { className: "text-xs text-[#949ba4]", children: renderInline(footnote.replace(/^-# /, ""), vars, "fn") })
+  return /* @__PURE__ */ jsxs13(Fragment6, { children: [
+    /* @__PURE__ */ jsx13(Child, { node, vars }),
+    footnote && /* @__PURE__ */ jsx13("div", { className: "text-xs text-[#949ba4]", children: renderInline(footnote.replace(/^-# /, ""), vars, "fn") })
   ] });
 }
 var isHttp = (url) => /^https?:\/\//.test(url);
@@ -2418,11 +2549,11 @@ function fieldRows(fields) {
   return rows;
 }
 function Icon({ url, size }) {
-  return isHttp(url) ? /* @__PURE__ */ jsx12("img", { src: url, alt: "", className: `${size} shrink-0 rounded-full object-cover` }) : /* @__PURE__ */ jsx12("span", { className: `${size} shrink-0 rounded-full bg-black/30` });
+  return isHttp(url) ? /* @__PURE__ */ jsx13("img", { src: url, alt: "", className: `${size} shrink-0 rounded-full object-cover` }) : /* @__PURE__ */ jsx13("span", { className: `${size} shrink-0 rounded-full bg-black/30` });
 }
 var footnoteWords = (footnote) => footnote.replace(/^-#\s*/, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
 function Embed({ embed: e2, vars, footnote }) {
-  const mentions = useContext3(MentionsCtx);
+  const mentions = useContext4(MentionsCtx);
   const titleUrl = resolveUrl(e2.url, vars);
   const authorUrl = resolveUrl(e2.author.url, vars);
   const image = resolveUrl(e2.imageUrl, vars);
@@ -2430,57 +2561,57 @@ function Embed({ embed: e2, vars, footnote }) {
   const fields = e2.fields.filter((f2) => f2.name.trim() || f2.value.trim());
   const footer = e2.footer.text.trim();
   const note = footnote ? footnoteWords(footnote) : "";
-  const authorName = /* @__PURE__ */ jsx12(Fragment5, { children: renderInline(e2.author.name, vars, `au${e2.id}`, mentions) });
-  const title = /* @__PURE__ */ jsx12(Fragment5, { children: renderInline(e2.title, vars, `ti${e2.id}`, mentions) });
-  return /* @__PURE__ */ jsxs12("div", { className: "flex max-w-[520px] overflow-hidden rounded-[4px] bg-[#2b2d31]", children: [
-    /* @__PURE__ */ jsx12("div", { className: "w-1 shrink-0", style: { background: hex(e2.color) ?? "#1e1f22" } }),
-    /* @__PURE__ */ jsxs12("div", { className: "min-w-0 flex-1 px-3 pb-3 pt-2", children: [
-      /* @__PURE__ */ jsxs12("div", { className: "flex items-start gap-3", children: [
-        /* @__PURE__ */ jsxs12("div", { className: "min-w-0 flex-1 space-y-1.5 break-words", children: [
-          e2.author.name.trim() && /* @__PURE__ */ jsxs12("div", { className: "flex items-center gap-2 text-[13px] font-semibold text-white", children: [
-            e2.author.iconUrl.trim() && /* @__PURE__ */ jsx12(Icon, { url: resolveUrl(e2.author.iconUrl, vars), size: "h-6 w-6" }),
-            isHttp(authorUrl) ? /* @__PURE__ */ jsx12("a", { href: authorUrl, target: "_blank", rel: "noreferrer", className: "hover:underline", children: authorName }) : /* @__PURE__ */ jsx12("span", { children: authorName })
+  const authorName = /* @__PURE__ */ jsx13(Fragment6, { children: renderInline(e2.author.name, vars, `au${e2.id}`, mentions) });
+  const title = /* @__PURE__ */ jsx13(Fragment6, { children: renderInline(e2.title, vars, `ti${e2.id}`, mentions) });
+  return /* @__PURE__ */ jsxs13("div", { className: "flex max-w-[520px] overflow-hidden rounded-[4px] bg-[#2b2d31]", children: [
+    /* @__PURE__ */ jsx13("div", { className: "w-1 shrink-0", style: { background: hex(e2.color) ?? "#1e1f22" } }),
+    /* @__PURE__ */ jsxs13("div", { className: "min-w-0 flex-1 px-3 pb-3 pt-2", children: [
+      /* @__PURE__ */ jsxs13("div", { className: "flex items-start gap-3", children: [
+        /* @__PURE__ */ jsxs13("div", { className: "min-w-0 flex-1 space-y-1.5 break-words", children: [
+          e2.author.name.trim() && /* @__PURE__ */ jsxs13("div", { className: "flex items-center gap-2 text-[13px] font-semibold text-white", children: [
+            e2.author.iconUrl.trim() && /* @__PURE__ */ jsx13(Icon, { url: resolveUrl(e2.author.iconUrl, vars), size: "h-6 w-6" }),
+            isHttp(authorUrl) ? /* @__PURE__ */ jsx13("a", { href: authorUrl, target: "_blank", rel: "noreferrer", className: "hover:underline", children: authorName }) : /* @__PURE__ */ jsx13("span", { children: authorName })
           ] }),
-          e2.title.trim() && (e2.url.trim() ? isHttp(titleUrl) ? /* @__PURE__ */ jsx12("a", { href: titleUrl, target: "_blank", rel: "noreferrer", className: "block text-sm font-semibold text-[#00a8fc] hover:underline", children: title }) : /* @__PURE__ */ jsx12("div", { className: "text-sm font-semibold text-[#00a8fc]", children: title }) : /* @__PURE__ */ jsx12("div", { className: "text-sm font-semibold text-white", children: title })),
-          e2.description.trim() && /* @__PURE__ */ jsx12("div", { className: "text-[13px] text-[#dbdee1]", children: /* @__PURE__ */ jsx12(Markdown, { text: e2.description, vars, mentions }) }),
-          fields.length > 0 && /* @__PURE__ */ jsx12("div", { className: "space-y-2 pt-0.5", children: fieldRows(fields).map((row) => /* @__PURE__ */ jsx12("div", { className: "grid gap-3", style: { gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))` }, children: row.map((f2) => /* @__PURE__ */ jsxs12("div", { className: "min-w-0 text-[13px]", children: [
-            /* @__PURE__ */ jsx12("div", { className: "font-semibold text-white", children: renderInline(f2.name, vars, `fn${f2.id}`, mentions) }),
-            /* @__PURE__ */ jsx12("div", { className: "text-[#dbdee1]", children: /* @__PURE__ */ jsx12(Markdown, { text: f2.value, vars, mentions }) })
+          e2.title.trim() && (e2.url.trim() ? isHttp(titleUrl) ? /* @__PURE__ */ jsx13("a", { href: titleUrl, target: "_blank", rel: "noreferrer", className: "block text-sm font-semibold text-[#00a8fc] hover:underline", children: title }) : /* @__PURE__ */ jsx13("div", { className: "text-sm font-semibold text-[#00a8fc]", children: title }) : /* @__PURE__ */ jsx13("div", { className: "text-sm font-semibold text-white", children: title })),
+          e2.description.trim() && /* @__PURE__ */ jsx13("div", { className: "text-[13px] text-[#dbdee1]", children: /* @__PURE__ */ jsx13(Markdown, { text: e2.description, vars, mentions }) }),
+          fields.length > 0 && /* @__PURE__ */ jsx13("div", { className: "space-y-2 pt-0.5", children: fieldRows(fields).map((row) => /* @__PURE__ */ jsx13("div", { className: "grid gap-3", style: { gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))` }, children: row.map((f2) => /* @__PURE__ */ jsxs13("div", { className: "min-w-0 text-[13px]", children: [
+            /* @__PURE__ */ jsx13("div", { className: "font-semibold text-white", children: renderInline(f2.name, vars, `fn${f2.id}`, mentions) }),
+            /* @__PURE__ */ jsx13("div", { className: "text-[#dbdee1]", children: /* @__PURE__ */ jsx13(Markdown, { text: f2.value, vars, mentions }) })
           ] }, f2.id)) }, row[0].id)) })
         ] }),
-        e2.thumbnailUrl.trim() && (isHttp(thumb) ? /* @__PURE__ */ jsx12("img", { src: thumb, alt: "", className: "h-20 w-20 shrink-0 rounded object-cover" }) : /* @__PURE__ */ jsx12("div", { className: "flex h-20 w-20 shrink-0 items-center justify-center rounded bg-black/30 text-[10px] text-muted-foreground", children: "thumb" }))
+        e2.thumbnailUrl.trim() && (isHttp(thumb) ? /* @__PURE__ */ jsx13("img", { src: thumb, alt: "", className: "h-20 w-20 shrink-0 rounded object-cover" }) : /* @__PURE__ */ jsx13("div", { className: "flex h-20 w-20 shrink-0 items-center justify-center rounded bg-black/30 text-[10px] text-muted-foreground", children: "thumb" }))
       ] }),
-      e2.imageUrl.trim() && (isHttp(image) ? /* @__PURE__ */ jsx12("img", { src: image, alt: "", className: "mt-3 max-h-72 max-w-full rounded object-contain" }) : /* @__PURE__ */ jsx12("div", { className: "mt-3 flex h-24 items-center justify-center rounded bg-black/30 text-xs text-muted-foreground", children: "image" })),
-      (footer || note || e2.timestamp) && /* @__PURE__ */ jsxs12("div", { className: "mt-2 flex items-center gap-2 text-[11px] font-medium text-[#dbdee1]", children: [
-        footer && e2.footer.iconUrl.trim() && /* @__PURE__ */ jsx12(Icon, { url: resolveUrl(e2.footer.iconUrl, vars), size: "h-5 w-5" }),
-        /* @__PURE__ */ jsxs12("span", { className: "min-w-0 break-words", children: [
+      e2.imageUrl.trim() && (isHttp(image) ? /* @__PURE__ */ jsx13("img", { src: image, alt: "", className: "mt-3 max-h-72 max-w-full rounded object-contain" }) : /* @__PURE__ */ jsx13("div", { className: "mt-3 flex h-24 items-center justify-center rounded bg-black/30 text-xs text-muted-foreground", children: "image" })),
+      (footer || note || e2.timestamp) && /* @__PURE__ */ jsxs13("div", { className: "mt-2 flex items-center gap-2 text-[11px] font-medium text-[#dbdee1]", children: [
+        footer && e2.footer.iconUrl.trim() && /* @__PURE__ */ jsx13(Icon, { url: resolveUrl(e2.footer.iconUrl, vars), size: "h-5 w-5" }),
+        /* @__PURE__ */ jsxs13("span", { className: "min-w-0 break-words", children: [
           footer && renderInline(e2.footer.text, vars, `ft${e2.id}`, mentions),
           footer && note && " \xB7 ",
           note,
-          (footer || note) && e2.timestamp && /* @__PURE__ */ jsx12("span", { className: "mx-1", children: "\u2022" }),
+          (footer || note) && e2.timestamp && /* @__PURE__ */ jsx13("span", { className: "mx-1", children: "\u2022" }),
           e2.timestamp && `Today at ${(/* @__PURE__ */ new Date()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
         ] })
       ] }),
-      isEmptyEmbed(e2) && !e2.timestamp && /* @__PURE__ */ jsx12("div", { className: "text-xs text-muted-foreground", children: "Empty embed" })
+      isEmptyEmbed(e2) && !e2.timestamp && /* @__PURE__ */ jsx13("div", { className: "text-xs text-muted-foreground", children: "Empty embed" })
     ] })
   ] });
 }
 function EmbedMessage({ model, vars, footnote }) {
-  const mentions = useContext3(MentionsCtx);
+  const mentions = useContext4(MentionsCtx);
   const content = model.content ?? "";
   const embeds = model.embeds ?? [];
   const rows = model.components.filter((n2) => n2.type === "action_row");
-  return /* @__PURE__ */ jsxs12("div", { className: "space-y-2", children: [
-    !content.trim() && embeds.length === 0 && rows.length === 0 && /* @__PURE__ */ jsx12("div", { className: "text-sm text-muted-foreground", children: "Empty message" }),
-    content.trim() && /* @__PURE__ */ jsx12("div", { className: "text-sm text-[#dbdee1]", children: /* @__PURE__ */ jsx12(Markdown, { text: content, vars, mentions }) }),
-    embeds.map((e2, i2) => /* @__PURE__ */ jsx12(Embed, { embed: e2, vars, footnote: i2 === embeds.length - 1 ? footnote : null }, e2.id)),
-    rows.map((row) => /* @__PURE__ */ jsx12(Child, { node: row, vars }, row.id)),
-    footnote && embeds.length === 0 && /* @__PURE__ */ jsx12("div", { className: "text-xs text-[#949ba4]", children: renderInline(footnote.replace(/^-# /, ""), vars, "fn") })
+  return /* @__PURE__ */ jsxs13("div", { className: "space-y-2", children: [
+    !content.trim() && embeds.length === 0 && rows.length === 0 && /* @__PURE__ */ jsx13("div", { className: "text-sm text-muted-foreground", children: "Empty message" }),
+    content.trim() && /* @__PURE__ */ jsx13("div", { className: "text-sm text-[#dbdee1]", children: /* @__PURE__ */ jsx13(Markdown, { text: content, vars, mentions }) }),
+    embeds.map((e2, i2) => /* @__PURE__ */ jsx13(Embed, { embed: e2, vars, footnote: i2 === embeds.length - 1 ? footnote : null }, e2.id)),
+    rows.map((row) => /* @__PURE__ */ jsx13(Child, { node: row, vars }, row.id)),
+    footnote && embeds.length === 0 && /* @__PURE__ */ jsx13("div", { className: "text-xs text-[#949ba4]", children: renderInline(footnote.replace(/^-# /, ""), vars, "fn") })
   ] });
 }
 function MessageComponents({ model, variables, mentions, syntax = PERCENT_PLACEHOLDERS }) {
   const vars = previewVars(variables, syntax);
-  return /* @__PURE__ */ jsx12(MentionsCtx.Provider, { value: mentions, children: messageFormat(model) === "embeds" ? /* @__PURE__ */ jsx12(EmbedMessage, { model, vars }) : /* @__PURE__ */ jsx12("div", { className: "space-y-2", children: model.components.map((node) => /* @__PURE__ */ jsx12(Root, { node, vars }, node.id)) }) });
+  return /* @__PURE__ */ jsx13(MentionsCtx.Provider, { value: mentions, children: messageFormat(model) === "embeds" ? /* @__PURE__ */ jsx13(EmbedMessage, { model, vars }) : /* @__PURE__ */ jsx13("div", { className: "space-y-2", children: model.components.map((node) => /* @__PURE__ */ jsx13(Root, { node, vars }, node.id)) }) });
 }
 function DiscordPreview({
   model,
@@ -2490,22 +2621,23 @@ function DiscordPreview({
   botAvatar,
   watermark,
   watermarkPosition,
+  sources = [],
   renderBody,
   syntax = PERCENT_PLACEHOLDERS,
   className = ""
 }) {
   const vars = previewVars(variables, syntax);
   const markIndex = watermarkPosition === "last-container" ? model.components.map((n2) => n2.type).lastIndexOf("container") : -1;
-  return /* @__PURE__ */ jsx12(MentionsCtx.Provider, { value: mentions, children: /* @__PURE__ */ jsx12("div", { className: `rounded-lg bg-[#313338] p-4 ${className}`, children: /* @__PURE__ */ jsxs12("div", { className: "flex gap-3", children: [
-    botAvatar ? /* @__PURE__ */ jsx12("img", { src: botAvatar, alt: "", className: "h-10 w-10 shrink-0 rounded-full object-cover" }) : /* @__PURE__ */ jsx12("div", { className: "h-10 w-10 shrink-0 rounded-full bg-[#5865f2]" }),
-    /* @__PURE__ */ jsxs12("div", { className: "min-w-0 flex-1", children: [
-      /* @__PURE__ */ jsxs12("div", { className: "mb-1 flex items-center gap-2", children: [
-        /* @__PURE__ */ jsx12("span", { className: "text-sm font-medium text-white", children: botName ?? "\u2026" }),
-        /* @__PURE__ */ jsx12("span", { className: "rounded bg-[#5865f2] px-1 text-[10px] font-semibold text-white", children: "APP" }),
-        /* @__PURE__ */ jsx12("span", { className: "text-xs text-muted-foreground", children: "Today" })
+  return /* @__PURE__ */ jsx13(Sources.Provider, { value: sources, children: /* @__PURE__ */ jsx13(MentionsCtx.Provider, { value: mentions, children: /* @__PURE__ */ jsx13("div", { className: `rounded-lg bg-[#313338] p-4 ${className}`, children: /* @__PURE__ */ jsxs13("div", { className: "flex gap-3", children: [
+    botAvatar ? /* @__PURE__ */ jsx13("img", { src: botAvatar, alt: "", className: "h-10 w-10 shrink-0 rounded-full object-cover" }) : /* @__PURE__ */ jsx13("div", { className: "h-10 w-10 shrink-0 rounded-full bg-[#5865f2]" }),
+    /* @__PURE__ */ jsxs13("div", { className: "min-w-0 flex-1", children: [
+      /* @__PURE__ */ jsxs13("div", { className: "mb-1 flex items-center gap-2", children: [
+        /* @__PURE__ */ jsx13("span", { className: "text-sm font-medium text-white", children: botName ?? "\u2026" }),
+        /* @__PURE__ */ jsx13("span", { className: "rounded bg-[#5865f2] px-1 text-[10px] font-semibold text-white", children: "APP" }),
+        /* @__PURE__ */ jsx13("span", { className: "text-xs text-muted-foreground", children: "Today" })
       ] }),
-      renderBody ? renderBody(vars) : messageFormat(model) === "embeds" ? /* @__PURE__ */ jsx12(EmbedMessage, { model, vars, footnote: watermark }) : /* @__PURE__ */ jsxs12("div", { className: "space-y-2", children: [
-        model.components.length === 0 ? /* @__PURE__ */ jsx12("div", { className: "text-sm text-muted-foreground", children: "Empty message" }) : model.components.map((node, i2) => /* @__PURE__ */ jsx12(
+      renderBody ? renderBody(vars) : messageFormat(model) === "embeds" ? /* @__PURE__ */ jsx13(EmbedMessage, { model, vars, footnote: watermark }) : /* @__PURE__ */ jsxs13("div", { className: "space-y-2", children: [
+        model.components.length === 0 ? /* @__PURE__ */ jsx13("div", { className: "text-sm text-muted-foreground", children: "Empty message" }) : model.components.map((node, i2) => /* @__PURE__ */ jsx13(
           Root,
           {
             node,
@@ -2514,15 +2646,16 @@ function DiscordPreview({
           },
           node.id
         )),
-        watermark && model.components.length === 0 && /* @__PURE__ */ jsx12("div", { className: "text-xs text-[#949ba4]", children: watermark })
+        watermark && model.components.length === 0 && /* @__PURE__ */ jsx13("div", { className: "text-xs text-[#949ba4]", children: watermark }),
+        remaining(model, sources).filter((s2) => s2.required).map((s2) => /* @__PURE__ */ jsx13(SourceView, { source: s2, node: { type: "slot", source: s2.key, id: s2.key } }, s2.key))
       ] })
     ] })
-  ] }) }) });
+  ] }) }) }) });
 }
 
 // src/VisualEditor.tsx
-import { Fragment as Fragment6, jsx as jsx13, jsxs as jsxs13 } from "react/jsx-runtime";
-function useVisualHistory(value, change, active) {
+import { Fragment as Fragment7, jsx as jsx14, jsxs as jsxs14 } from "react/jsx-runtime";
+function useVisualHistory(value, change, active, admin = false) {
   const state = useRef7({ current: value, past: [], future: [] });
   const lastGesture = useRef7();
   const h2 = state.current;
@@ -2541,7 +2674,7 @@ function useVisualHistory(value, change, active) {
     commit(next, gesture) {
       if (state.current !== h2 || h2.current !== value) return;
       h2.future = [];
-      apply(next, h2.past, gesture);
+      apply(orderPins(next, admin ? void 0 : value), h2.past, gesture);
     },
     undo: valid && h2.past.length ? () => apply(h2.past.pop(), h2.future) : void 0,
     redo: valid && h2.future.length ? () => apply(h2.future.pop(), h2.past) : void 0
@@ -2571,13 +2704,16 @@ function VisualEditor({
 }) {
   const { model, variables, watermark } = preview;
   const roots = model.components;
+  const sources = preview.sources ?? [];
+  const free = remaining(model, sources);
+  const extra = free.length ? ["slot"] : [];
   const containers = roots.filter(isContainer);
   const markedContainer = preview.watermarkPosition === "last-container" ? containers.at(-1) : roots.at(-1);
-  const [testing, test] = useState6(false);
-  const [device, setDevice] = useState6("desktop");
-  const [selection, select] = useState6({});
-  const [details, setDetails] = useState6(false);
-  const [over, setOver] = useState6("");
+  const [testing, test] = useState7(false);
+  const [device, setDevice] = useState7("desktop");
+  const [selection, select] = useState7({});
+  const [details, setDetails] = useState7(false);
+  const [over, setOver] = useState7("");
   const dragging = useRef7(null);
   const inline = useRef7(null);
   const focusNew = useRef7(false);
@@ -2655,7 +2791,7 @@ function VisualEditor({
     };
   }
   function body(n2) {
-    return /* @__PURE__ */ jsx13(
+    return /* @__PURE__ */ jsx14(
       BlockBody,
       {
         node: n2,
@@ -2668,13 +2804,21 @@ function VisualEditor({
     );
   }
   function inspector(n2) {
-    if (n2.type === "container") return /* @__PURE__ */ jsx13(ContainerProps, { node: n2, onChange: (next, gesture) => history.commit({ ...model, components: roots.map((root) => root.id === n2.id ? next : root) }, gesture) });
-    if (n2.type === "text") return /* @__PURE__ */ jsx13("p", { className: "text-muted-foreground", children: "Write directly in the message." });
+    if (n2.type === "container") return /* @__PURE__ */ jsx14(ContainerProps, { node: n2, onChange: (next, gesture) => history.commit({ ...model, components: roots.map((root) => root.id === n2.id ? next : root) }, gesture) });
+    if (n2.type === "slot") return /* @__PURE__ */ jsx14(
+      SlotSettings,
+      {
+        node: n2,
+        allowed: sources.filter((s2) => s2.key === n2.source || free.includes(s2)),
+        change: (next) => updateNode(n2.id, next)
+      }
+    );
+    if (n2.type === "text") return /* @__PURE__ */ jsx14("p", { className: "text-muted-foreground", children: "Write directly in the message." });
     if (n2.type !== "action_row") return body(n2);
     const button = n2.buttons.find((b2) => b2.id === selection.button) ?? n2.buttons[0];
     if (!button) return body(n2);
-    return /* @__PURE__ */ jsxs13(Fragment6, { children: [
-      /* @__PURE__ */ jsx13(
+    return /* @__PURE__ */ jsxs14(Fragment7, { children: [
+      /* @__PURE__ */ jsx14(
         ButtonEditor,
         {
           button,
@@ -2683,7 +2827,7 @@ function VisualEditor({
         },
         button.id
       ),
-      n2.buttons.length > 1 && /* @__PURE__ */ jsx13(
+      n2.buttons.length > 1 && /* @__PURE__ */ jsx14(
         "button",
         {
           className: "text-xs text-red-400",
@@ -2695,14 +2839,14 @@ function VisualEditor({
     ] });
   }
   function write(n2, index = 0) {
-    return /* @__PURE__ */ jsx13(
+    return /* @__PURE__ */ jsx14(
       "div",
       {
         onFocus: () => pick(n2, { line: index }),
         onClick: () => {
           if (selected !== n2 || line !== index) pick(n2, { line: index });
         },
-        children: /* @__PURE__ */ jsx13(
+        children: /* @__PURE__ */ jsx14(
           MarkdownField,
           {
             inline: true,
@@ -2720,22 +2864,22 @@ function VisualEditor({
   }
   function content(n2, vars) {
     if (n2.type === "text") return write(n2);
-    if (n2.type === "section") return /* @__PURE__ */ jsxs13("div", { className: "flex items-start gap-3", children: [
-      /* @__PURE__ */ jsx13("div", { className: "min-w-0 flex-1 space-y-2", children: n2.texts.map((_2, i2) => write(n2, i2)) }),
-      /* @__PURE__ */ jsx13("button", { type: "button", "aria-label": "Section accessory", onClick: () => pick(n2), children: n2.accessory.kind === "button" ? /* @__PURE__ */ jsx13(PreviewButton, { b: n2.accessory.button, interactive: false }) : /* @__PURE__ */ jsx13(Accessory, { a: n2.accessory, vars }) })
+    if (n2.type === "section") return /* @__PURE__ */ jsxs14("div", { className: "flex items-start gap-3", children: [
+      /* @__PURE__ */ jsx14("div", { className: "min-w-0 flex-1 space-y-2", children: n2.texts.map((_2, i2) => write(n2, i2)) }),
+      /* @__PURE__ */ jsx14("button", { type: "button", "aria-label": "Section accessory", onClick: () => pick(n2), children: n2.accessory.kind === "button" ? /* @__PURE__ */ jsx14(PreviewButton, { b: n2.accessory.button, interactive: false }) : /* @__PURE__ */ jsx14(Accessory, { a: n2.accessory, vars }) })
     ] });
-    if (n2.type === "action_row") return /* @__PURE__ */ jsxs13("div", { className: "dbx-buttons", children: [
-      n2.buttons.map((b2) => /* @__PURE__ */ jsx13(
+    if (n2.type === "action_row") return /* @__PURE__ */ jsxs14("div", { className: "dbx-buttons", children: [
+      n2.buttons.map((b2) => /* @__PURE__ */ jsx14(
         "button",
         {
           type: "button",
           onClick: () => pick(n2, { button: b2.id }),
           "aria-pressed": n2 === selected && (n2.buttons.find((x2) => x2.id === selection.button) ?? n2.buttons[0]) === b2,
-          children: /* @__PURE__ */ jsx13(PreviewButton, { b: b2.label || b2.emoji ? b2 : { ...b2, label: "Button" }, interactive: false })
+          children: /* @__PURE__ */ jsx14(PreviewButton, { b: b2.label || b2.emoji ? b2 : { ...b2, label: "Button" }, interactive: false })
         },
         b2.id
       )),
-      n2.buttons.length < LIMITS.actionRowButtons && /* @__PURE__ */ jsx13(
+      n2.buttons.length < LIMITS.actionRowButtons && /* @__PURE__ */ jsx14(
         "button",
         {
           type: "button",
@@ -2746,11 +2890,11 @@ function VisualEditor({
             updateNode(n2.id, { ...n2, buttons: [...n2.buttons, b2] });
             pick(n2, { button: b2.id });
           },
-          children: /* @__PURE__ */ jsx13(Plus3, { size: 16 })
+          children: /* @__PURE__ */ jsx14(Plus3, { size: 16 })
         }
       )
     ] });
-    return /* @__PURE__ */ jsx13(
+    return /* @__PURE__ */ jsx14(
       "div",
       {
         role: "button",
@@ -2764,18 +2908,25 @@ function VisualEditor({
             pick(n2);
           }
         },
-        children: /* @__PURE__ */ jsx13(Child, { node: n2, vars })
+        children: n2.type === "slot" ? /* @__PURE__ */ jsx14(SourceView, { node: n2, editing: true }) : /* @__PURE__ */ jsx14(Child, { node: n2, vars })
       }
     );
   }
   function canvas(vars) {
-    const mark = watermark && /* @__PURE__ */ jsxs13("div", { className: "dbx-mark", children: [
-      /* @__PURE__ */ jsx13("div", { className: "min-w-0 flex-1", children: renderInline(watermark.replace(/^-# /, ""), vars, "fn") }),
-      /* @__PURE__ */ jsx13(LockKeyhole, { size: 13, "aria-label": "Locked" })
+    const mark = watermark && /* @__PURE__ */ jsxs14("div", { className: "dbx-mark", children: [
+      /* @__PURE__ */ jsx14("div", { className: "min-w-0 flex-1", children: renderInline(watermark.replace(/^-# /, ""), vars, "fn") }),
+      /* @__PURE__ */ jsx14(LockKeyhole2, { size: 13, "aria-label": "Locked" })
     ] });
     function block(n2, owner = "root") {
       const box = isContainer(n2);
-      return /* @__PURE__ */ jsxs13(
+      const admin = templateView && !templateView.server;
+      if (pinOf(n2) && !admin && (n2.type === "slot" || n2.type === "text")) {
+        return /* @__PURE__ */ jsxs14("div", { className: "flex items-center gap-2 py-1 text-sm text-[#dbdee1]", children: [
+          /* @__PURE__ */ jsx14("div", { className: "min-w-0 flex-1", children: /* @__PURE__ */ jsx14(Child, { node: n2, vars }) }),
+          /* @__PURE__ */ jsx14(LockKeyhole2, { size: 13, "aria-label": "Locked" })
+        ] }, n2.id);
+      }
+      return /* @__PURE__ */ jsxs14(
         "div",
         {
           ...dropAt(owner, n2.id),
@@ -2783,7 +2934,8 @@ function VisualEditor({
           "data-selected": n2 === selected && n2.type !== "action_row",
           "data-over": over === n2.id,
           children: [
-            !compact && /* @__PURE__ */ jsx13(
+            pinOf(n2) && /* @__PURE__ */ jsx14(LockKeyhole2, { size: 13, "aria-label": "Locked", className: "float-right" }),
+            !compact && /* @__PURE__ */ jsx14(
               "button",
               {
                 type: "button",
@@ -2801,10 +2953,10 @@ function VisualEditor({
                   dragging.current = null;
                   setOver("");
                 },
-                children: /* @__PURE__ */ jsx13(GripVertical2, { size: 14 })
+                children: /* @__PURE__ */ jsx14(GripVertical2, { size: 14 })
               }
             ),
-            box ? /* @__PURE__ */ jsxs13(
+            box ? /* @__PURE__ */ jsxs14(
               "div",
               {
                 className: "dbx-container",
@@ -2812,13 +2964,13 @@ function VisualEditor({
                 "data-over": over === "end-" + n2.id,
                 style: { borderLeft: n2.accentColor != null ? "4px solid " + hexOf(n2.accentColor) : void 0 },
                 children: [
-                  /* @__PURE__ */ jsxs13("button", { type: "button", className: "dbx-handle", onClick: () => pick(n2), children: [
-                    /* @__PURE__ */ jsx13(Box2, { size: 13 }),
+                  /* @__PURE__ */ jsxs14("button", { type: "button", className: "dbx-handle", onClick: () => pick(n2), children: [
+                    /* @__PURE__ */ jsx14(Box2, { size: 13 }),
                     name(n2)
                   ] }),
                   n2.children.map((c2) => block(c2, n2.id)),
                   n2 === markedContainer && mark,
-                  /* @__PURE__ */ jsx13("div", { className: "dbx-add-in", children: /* @__PURE__ */ jsx13(AddComponentBar, { kinds: CHILD_BLOCK_KINDS, onAdd: (k) => pick(addChild(n2.id, k), {}, true) }) })
+                  /* @__PURE__ */ jsx14("div", { className: "dbx-add-in", children: /* @__PURE__ */ jsx14(AddComponentBar, { kinds: [...CHILD_BLOCK_KINDS, ...extra], onAdd: (k) => pick(addChild(n2.id, k), {}, true) }) })
                 ]
               }
             ) : content(n2, vars)
@@ -2827,16 +2979,24 @@ function VisualEditor({
         n2.id
       );
     }
-    return /* @__PURE__ */ jsxs13("div", { className: "dbx-root", children: [
+    return /* @__PURE__ */ jsxs14("div", { className: "dbx-root", children: [
       roots.map((n2) => block(n2)),
       markedContainer?.type !== "container" && mark,
-      /* @__PURE__ */ jsxs13("div", { className: "dbx-outside", ...dropAt("root"), "data-over": over === "end-root", children: [
-        /* @__PURE__ */ jsxs13("span", { className: "dbx-handle", children: [
-          /* @__PURE__ */ jsx13(Layers, { size: 13 }),
+      free.filter((s2) => s2.required).map((s2) => /* @__PURE__ */ jsxs14("div", { className: "rounded border border-dashed border-white/15 p-2", children: [
+        /* @__PURE__ */ jsx14(SourceView, { node: { type: "slot", id: s2.key, source: s2.key }, source: s2, editing: true }),
+        /* @__PURE__ */ jsxs14("button", { type: "button", className: "dbx-link", onClick: () => pick(addRoot("slot", s2.key), {}, true), children: [
+          /* @__PURE__ */ jsx14(Plus3, { size: 14 }),
+          " Place ",
+          s2.label
+        ] })
+      ] }, s2.key)),
+      /* @__PURE__ */ jsxs14("div", { className: "dbx-outside", ...dropAt("root"), "data-over": over === "end-root", children: [
+        /* @__PURE__ */ jsxs14("span", { className: "dbx-handle", children: [
+          /* @__PURE__ */ jsx14(Layers3, { size: 13 }),
           " Outside"
         ] }),
-        /* @__PURE__ */ jsxs13("button", { type: "button", onClick: () => pick(addRoot("text"), {}, true), children: [
-          /* @__PURE__ */ jsx13(Plus3, { size: 15 }),
+        /* @__PURE__ */ jsxs14("button", { type: "button", onClick: () => pick(addRoot("text"), {}, true), children: [
+          /* @__PURE__ */ jsx14(Plus3, { size: 15 }),
           " Drop here or add text outside"
         ] })
       ] })
@@ -2852,43 +3012,43 @@ function VisualEditor({
     test(false);
   }
   const title = selected?.type === "action_row" ? (selected.buttons.find((b2) => b2.id === selection.button) ?? selected.buttons[0])?.label || "Button" : selected && labels[selected.type];
-  return /* @__PURE__ */ jsxs13("div", { className: "dbx-studio", children: [
-    /* @__PURE__ */ jsxs13("div", { className: "dbx-tools", children: [
+  return /* @__PURE__ */ jsxs14("div", { className: "dbx-studio", children: [
+    /* @__PURE__ */ jsxs14("div", { className: "dbx-tools", children: [
       formatSwitch,
-      /* @__PURE__ */ jsxs13("div", { className: "dbx-modes", children: [
-        /* @__PURE__ */ jsx13("button", { type: "button", "aria-pressed": !testing && !templateView?.server, onClick: () => switchMode(false), children: templateView ? /* @__PURE__ */ jsxs13(Fragment6, { children: [
-          /* @__PURE__ */ jsx13(ShieldCheck, {}),
+      /* @__PURE__ */ jsxs14("div", { className: "dbx-modes", children: [
+        /* @__PURE__ */ jsx14("button", { type: "button", "aria-pressed": !testing && !templateView?.server, onClick: () => switchMode(false), children: templateView ? /* @__PURE__ */ jsxs14(Fragment7, { children: [
+          /* @__PURE__ */ jsx14(ShieldCheck, {}),
           " Template"
-        ] }) : /* @__PURE__ */ jsxs13(Fragment6, { children: [
-          /* @__PURE__ */ jsx13(SlidersHorizontal, {}),
+        ] }) : /* @__PURE__ */ jsxs14(Fragment7, { children: [
+          /* @__PURE__ */ jsx14(SlidersHorizontal, {}),
           " Edit"
         ] }) }),
-        templateView && /* @__PURE__ */ jsxs13("button", { type: "button", "aria-pressed": !testing && templateView.server, onClick: () => switchMode(true), children: [
-          /* @__PURE__ */ jsx13(Server, {}),
+        templateView && /* @__PURE__ */ jsxs14("button", { type: "button", "aria-pressed": !testing && templateView.server, onClick: () => switchMode(true), children: [
+          /* @__PURE__ */ jsx14(Server, {}),
           " Server"
         ] }),
-        /* @__PURE__ */ jsxs13("button", { type: "button", "aria-pressed": testing, onClick: () => {
+        /* @__PURE__ */ jsxs14("button", { type: "button", "aria-pressed": testing, onClick: () => {
           closePalette();
           setDetails(false);
           test(true);
         }, children: [
-          /* @__PURE__ */ jsx13(Play, {}),
+          /* @__PURE__ */ jsx14(Play, {}),
           " Test"
         ] })
       ] }),
-      !testing ? /* @__PURE__ */ jsxs13("div", { className: "ml-auto flex items-center gap-1", children: [
-        /* @__PURE__ */ jsx13("button", { type: "button", className: icon, title: "Undo", disabled: !history.undo, onClick: history.undo, children: /* @__PURE__ */ jsx13(Undo2, { size: 16 }) }),
-        /* @__PURE__ */ jsx13("button", { type: "button", className: icon, title: "Redo", disabled: !history.redo, onClick: history.redo, children: /* @__PURE__ */ jsx13(Redo2, { size: 16 }) })
-      ] }) : /* @__PURE__ */ jsxs13("div", { className: "dbx-modes ml-auto", children: [
-        /* @__PURE__ */ jsx13("button", { type: "button", "aria-pressed": device === "desktop", onClick: () => setDevice("desktop"), children: "PC" }),
-        /* @__PURE__ */ jsx13("button", { type: "button", "aria-pressed": device === "mobile", onClick: () => setDevice("mobile"), children: "Mobile" })
+      !testing ? /* @__PURE__ */ jsxs14("div", { className: "ml-auto flex items-center gap-1", children: [
+        /* @__PURE__ */ jsx14("button", { type: "button", className: icon, title: "Undo", disabled: !history.undo, onClick: history.undo, children: /* @__PURE__ */ jsx14(Undo2, { size: 16 }) }),
+        /* @__PURE__ */ jsx14("button", { type: "button", className: icon, title: "Redo", disabled: !history.redo, onClick: history.redo, children: /* @__PURE__ */ jsx14(Redo2, { size: 16 }) })
+      ] }) : /* @__PURE__ */ jsxs14("div", { className: "dbx-modes ml-auto", children: [
+        /* @__PURE__ */ jsx14("button", { type: "button", "aria-pressed": device === "desktop", onClick: () => setDevice("desktop"), children: "PC" }),
+        /* @__PURE__ */ jsx14("button", { type: "button", "aria-pressed": device === "mobile", onClick: () => setDevice("mobile"), children: "Mobile" })
       ] })
     ] }),
-    !testing ? /* @__PURE__ */ jsxs13("div", { className: "dbx-workspace", children: [
-      /* @__PURE__ */ jsxs13("div", { className: "min-w-0", hidden: side, children: [
-        /* @__PURE__ */ jsxs13("div", { className: "dbx-caption", children: [
-          /* @__PURE__ */ jsx13("span", { children: templateView?.server ? "Server version" : "Message" }),
-          /* @__PURE__ */ jsxs13("span", { className: "font-normal normal-case", children: [
+    !testing ? /* @__PURE__ */ jsxs14("div", { className: "dbx-workspace", children: [
+      /* @__PURE__ */ jsxs14("div", { className: "min-w-0", hidden: side, children: [
+        /* @__PURE__ */ jsxs14("div", { className: "dbx-caption", children: [
+          /* @__PURE__ */ jsx14("span", { children: templateView?.server ? "Server version" : "Message" }),
+          /* @__PURE__ */ jsxs14("span", { className: "font-normal normal-case", children: [
             usage.used,
             " / ",
             usage.max,
@@ -2896,13 +3056,13 @@ function VisualEditor({
             usage.unit
           ] })
         ] }),
-        /* @__PURE__ */ jsx13(DiscordPreview, { ...preview, className: "dbx-chat", renderBody: canvas }),
-        /* @__PURE__ */ jsx13("div", { className: "dbx-add", children: /* @__PURE__ */ jsx13(AddComponentCards, { kinds: ROOT_BLOCK_KINDS, onAdd: (k) => pick(addRoot(k), {}, true) }) })
+        /* @__PURE__ */ jsx14(DiscordPreview, { ...preview, className: "dbx-chat", renderBody: canvas }),
+        /* @__PURE__ */ jsx14("div", { className: "dbx-add", children: /* @__PURE__ */ jsx14(AddComponentCards, { kinds: [...ROOT_BLOCK_KINDS, ...extra], onAdd: (k) => pick(addRoot(k), {}, true) }) })
       ] }),
-      /* @__PURE__ */ jsxs13("div", { className: "dbx-side", hidden: compact && !side, children: [
-        /* @__PURE__ */ jsxs13("div", { className: "dbx-caption", children: [
+      /* @__PURE__ */ jsxs14("div", { className: "dbx-side", hidden: compact && !side, children: [
+        /* @__PURE__ */ jsxs14("div", { className: "dbx-caption", children: [
           "Settings",
-          compact && /* @__PURE__ */ jsx13(
+          compact && /* @__PURE__ */ jsx14(
             "button",
             {
               type: "button",
@@ -2912,23 +3072,23 @@ function VisualEditor({
                 setDetails(false);
                 closePalette();
               },
-              children: /* @__PURE__ */ jsx13(X4, { size: 15 })
+              children: /* @__PURE__ */ jsx14(X4, { size: 15 })
             }
           )
         ] }),
-        paletteOpen && /* @__PURE__ */ jsx13(VariablePalette, { variables: variables ?? [], onClose: closePalette, onInsert: raw != null ? insert : void 0 }),
-        selected && move ? /* @__PURE__ */ jsxs13("div", { className: "dbx-inspector", children: [
-          /* @__PURE__ */ jsxs13("div", { className: "dbx-path", children: [
-            parent ? /* @__PURE__ */ jsx13("button", { type: "button", onClick: () => pick(parent), children: name(parent) }) : "Message",
-            /* @__PURE__ */ jsx13(ChevronRight, { size: 13 }),
+        paletteOpen && /* @__PURE__ */ jsx14(VariablePalette, { variables: variables ?? [], onClose: closePalette, onInsert: raw != null ? insert : void 0 }),
+        selected && move ? /* @__PURE__ */ jsxs14("div", { className: "dbx-inspector", children: [
+          /* @__PURE__ */ jsxs14("div", { className: "dbx-path", children: [
+            parent ? /* @__PURE__ */ jsx14("button", { type: "button", onClick: () => pick(parent), children: name(parent) }) : "Message",
+            /* @__PURE__ */ jsx14(ChevronRight, { size: 13 }),
             labels[selected.type]
           ] }),
-          /* @__PURE__ */ jsxs13("div", { className: "dbx-heading", children: [
-            /* @__PURE__ */ jsx13("strong", { children: title }),
-            /* @__PURE__ */ jsx13("button", { type: "button", className: icon, title: "Move up", disabled: !move.canUp, onClick: move.up, children: /* @__PURE__ */ jsx13(ArrowUp2, { size: 16 }) }),
-            /* @__PURE__ */ jsx13("button", { type: "button", className: icon, title: "Move down", disabled: !move.canDown, onClick: move.down, children: /* @__PURE__ */ jsx13(ArrowDown2, { size: 16 }) })
+          /* @__PURE__ */ jsxs14("div", { className: "dbx-heading", children: [
+            /* @__PURE__ */ jsx14("strong", { children: title }),
+            /* @__PURE__ */ jsx14("button", { type: "button", className: icon, title: "Move up", disabled: !move.canUp, onClick: move.up, children: /* @__PURE__ */ jsx14(ArrowUp2, { size: 16 }) }),
+            /* @__PURE__ */ jsx14("button", { type: "button", className: icon, title: "Move down", disabled: !move.canDown, onClick: move.down, children: /* @__PURE__ */ jsx14(ArrowDown2, { size: 16 }) })
           ] }),
-          raw != null && !!variables?.length && /* @__PURE__ */ jsxs13(
+          raw != null && !!variables?.length && /* @__PURE__ */ jsxs14(
             "button",
             {
               type: "button",
@@ -2936,30 +3096,43 @@ function VisualEditor({
               onClick: paletteOpen ? closePalette : openPalette,
               className: "dbx-link",
               children: [
-                /* @__PURE__ */ jsx13(Percent2, { size: 14 }),
+                /* @__PURE__ */ jsx14(Percent2, { size: 14 }),
                 " Variables"
               ]
             }
           ),
           inspector(selected),
-          selected.type !== "container" && containers.length > 0 && /* @__PURE__ */ jsxs13("label", { className: "dbx-position", children: [
+          selected.type !== "container" && containers.length > 0 && /* @__PURE__ */ jsxs14("label", { className: "dbx-position", children: [
             "Position",
-            /* @__PURE__ */ jsxs13("span", { children: [
-              /* @__PURE__ */ jsxs13("select", { value: zone, onChange: (e2) => relocate(selected, e2.target.value), children: [
-                /* @__PURE__ */ jsx13("option", { value: "root", children: "Outside containers" }),
-                containers.map((c2) => /* @__PURE__ */ jsx13("option", { value: c2.id, children: name(c2) }, c2.id))
+            /* @__PURE__ */ jsxs14("span", { children: [
+              /* @__PURE__ */ jsxs14("select", { value: zone, onChange: (e2) => relocate(selected, e2.target.value), children: [
+                /* @__PURE__ */ jsx14("option", { value: "root", children: "Outside containers" }),
+                containers.map((c2) => /* @__PURE__ */ jsx14("option", { value: c2.id, children: name(c2) }, c2.id))
               ] }),
-              /* @__PURE__ */ jsx13(ChevronDown3, { size: 16 })
+              /* @__PURE__ */ jsx14(ChevronDown4, { size: 16 })
             ] })
           ] }),
-          templateView && !templateView.server && /* @__PURE__ */ jsxs13("div", { className: "dbx-rights", children: [
-            /* @__PURE__ */ jsxs13("div", { children: [
-              /* @__PURE__ */ jsx13(ShieldCheck, { size: 16 }),
+          templateView && !templateView.server && (selected.type === "text" || selected.type === "slot") && (templateView.allowPins || raw?.includes(templateView.footerToken ?? "%branding%")) && /* @__PURE__ */ jsxs14("div", { className: "dbx-rights", children: [
+            /* @__PURE__ */ jsxs14("div", { children: [
+              /* @__PURE__ */ jsx14(ShieldCheck, { size: 16 }),
               " Server permissions"
             ] }),
-            templateView.footerToken && raw?.includes(templateView.footerToken) ? "Branding is managed by the platform and locked on servers." : "Server managers can edit this block in their own copy."
+            templateView.allowPins && /* @__PURE__ */ jsxs14(
+              "select",
+              {
+                "aria-label": "Server permissions",
+                value: selected.pin ?? "",
+                onChange: (e2) => updateNode(selected.id, { ...selected, pin: e2.target.value || void 0 }),
+                children: [
+                  /* @__PURE__ */ jsx14("option", { value: "", children: "Editable" }),
+                  /* @__PURE__ */ jsx14("option", { value: "top", children: "Locked at the top" }),
+                  /* @__PURE__ */ jsx14("option", { value: "bottom", children: "Locked at the bottom" })
+                ]
+              }
+            ),
+            templateView.footerToken && raw?.includes(templateView.footerToken) ? "The platform always controls the branding line." : selected.pin ? "Servers keep this block at the chosen edge." : "Server managers can edit this block."
           ] }),
-          /* @__PURE__ */ jsxs13(
+          /* @__PURE__ */ jsxs14(
             "button",
             {
               type: "button",
@@ -2971,25 +3144,25 @@ function VisualEditor({
                 closePalette();
               },
               children: [
-                /* @__PURE__ */ jsx13(Trash24, { size: 14 }),
+                /* @__PURE__ */ jsx14(Trash24, { size: 14 }),
                 " Remove ",
                 labels[selected.type]
               ]
             }
           )
-        ] }, selected.id) : /* @__PURE__ */ jsx13("div", { className: "dbx-inspector text-muted-foreground", children: "Select a block to edit it. Write directly in the message." })
+        ] }, selected.id) : /* @__PURE__ */ jsx14("div", { className: "dbx-inspector text-muted-foreground", children: "Select a block to edit it. Write directly in the message." })
       ] }),
-      compact && selected && !side && /* @__PURE__ */ jsxs13("button", { type: "button", className: "dbx-sheet-toggle", onClick: () => setDetails(true), children: [
-        /* @__PURE__ */ jsx13(SlidersHorizontal, { size: 15 }),
+      compact && selected && !side && /* @__PURE__ */ jsxs14("button", { type: "button", className: "dbx-sheet-toggle", onClick: () => setDetails(true), children: [
+        /* @__PURE__ */ jsx14(SlidersHorizontal, { size: 15 }),
         " ",
         title,
         " \xB7 Settings"
       ] })
-    ] }) : /* @__PURE__ */ jsxs13("div", { className: device === "mobile" ? "mx-auto max-w-[390px]" : "mx-auto max-w-3xl", children: [
-      /* @__PURE__ */ jsx13("div", { ...{ inert: "" }, children: /* @__PURE__ */ jsx13(DiscordPreview, { ...preview }) }),
-      /* @__PURE__ */ jsx13("p", { className: "mt-2 text-xs text-muted-foreground", children: "Discord may show the message slightly differently on some devices." })
+    ] }) : /* @__PURE__ */ jsxs14("div", { className: device === "mobile" ? "mx-auto max-w-[390px]" : "mx-auto max-w-3xl", children: [
+      /* @__PURE__ */ jsx14("div", { ...{ inert: "" }, children: /* @__PURE__ */ jsx14(DiscordPreview, { ...preview }) }),
+      /* @__PURE__ */ jsx14("p", { className: "mt-2 text-xs text-muted-foreground", children: "Discord may show the message slightly differently on some devices." })
     ] }),
-    issues.map((issue, i2) => /* @__PURE__ */ jsxs13("p", { className: issue.level === "error" ? "text-xs text-red-400" : "text-xs text-amber-400", children: [
+    issues.map((issue, i2) => /* @__PURE__ */ jsxs14("p", { className: issue.level === "error" ? "text-xs text-red-400" : "text-xs text-amber-400", children: [
       issue.path,
       ": ",
       issue.message
@@ -2998,11 +3171,11 @@ function VisualEditor({
 }
 
 // src/EmbedEditor.tsx
-import { useState as useState8 } from "react";
+import { useState as useState9 } from "react";
 import { PanelLeft, Plus as Plus4, TextCursorInput } from "lucide-react";
 
 // src/reorder.ts
-import { useState as useState7 } from "react";
+import { useState as useState8 } from "react";
 function reorderList(list, fromId, toId, pos) {
   const from = list.findIndex((x2) => x2.id === fromId);
   if (from < 0) return list;
@@ -3026,8 +3199,8 @@ function movePropsIn(list, id, apply) {
   return { canUp: i2 > 0, canDown: i2 >= 0 && i2 < list.length - 1, up: () => shift(-1), down: () => shift(1) };
 }
 function useDragReorder() {
-  const [drag, setDrag] = useState7(null);
-  const [over, setOver] = useState7(null);
+  const [drag, setDrag] = useState8(null);
+  const [over, setOver] = useState8(null);
   return function dragPropsFor(zone, id, onReorder) {
     const active = !!drag && drag.zone === zone && drag.id !== id;
     return {
@@ -3063,7 +3236,7 @@ function useDragReorder() {
 }
 
 // src/EmbedEditor.tsx
-import { jsx as jsx14, jsxs as jsxs14 } from "react/jsx-runtime";
+import { jsx as jsx15, jsxs as jsxs15 } from "react/jsx-runtime";
 var EMBEDS_ZONE = "embeds";
 var ROWS_ZONE = "rows";
 function summarizeEmbed(e2) {
@@ -3071,17 +3244,17 @@ function summarizeEmbed(e2) {
   return line || (e2.imageUrl || e2.thumbnailUrl ? "image" : "(empty)");
 }
 function Group({ title, children }) {
-  return /* @__PURE__ */ jsxs14("div", { className: "space-y-2 rounded-md border border-border/60 bg-muted/20 p-2", children: [
-    /* @__PURE__ */ jsx14(FieldLabel, { children: title }),
+  return /* @__PURE__ */ jsxs15("div", { className: "space-y-2 rounded-md border border-border/60 bg-muted/20 p-2", children: [
+    /* @__PURE__ */ jsx15(FieldLabel, { children: title }),
     children
   ] });
 }
 function FieldBody({ field, onChange, variables }) {
   const set = (patch) => onChange({ ...field, ...patch });
-  return /* @__PURE__ */ jsxs14("div", { className: "space-y-2", children: [
-    /* @__PURE__ */ jsx14(TextField, { label: "Name", value: field.name, onChange: (name) => set({ name }), max: LIMITS.embedFieldNameChars }),
-    /* @__PURE__ */ jsx14(MarkdownField, { label: "Value", value: field.value, onChange: (value) => set({ value }), variables, rows: 2, max: LIMITS.embedFieldValueChars }),
-    /* @__PURE__ */ jsx14(SwitchRow, { label: "Inline (side by side)", checked: field.inline, onChange: (inline) => set({ inline }) })
+  return /* @__PURE__ */ jsxs15("div", { className: "space-y-2", children: [
+    /* @__PURE__ */ jsx15(TextField, { label: "Name", value: field.name, onChange: (name) => set({ name }), max: LIMITS.embedFieldNameChars }),
+    /* @__PURE__ */ jsx15(MarkdownField, { label: "Value", value: field.value, onChange: (value) => set({ value }), variables, rows: 2, max: LIMITS.embedFieldValueChars }),
+    /* @__PURE__ */ jsx15(SwitchRow, { label: "Inline (side by side)", checked: field.inline, onChange: (inline) => set({ inline }) })
   ] });
 }
 function EmbedBody({
@@ -3098,31 +3271,31 @@ function EmbedBody({
   const setFields = (fields) => set({ fields });
   const zone = `fields:${embed.id}`;
   const fieldDrag = (id) => dragFor(zone, id, (fromId, toId, pos) => setFields(reorderList(embed.fields, fromId, toId, pos)));
-  return /* @__PURE__ */ jsxs14("div", { className: "space-y-3", children: [
-    /* @__PURE__ */ jsx14(ColorField, { label: "Color", value: embed.color, onChange: (color) => set({ color }) }),
-    /* @__PURE__ */ jsxs14(Group, { title: "Author", children: [
-      /* @__PURE__ */ jsxs14("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [
-        /* @__PURE__ */ jsx14(TextField, { label: "Name", value: embed.author.name, onChange: (name) => set({ author: { ...embed.author, name } }), max: LIMITS.embedAuthorNameChars }),
-        /* @__PURE__ */ jsx14(TextField, { label: "Link", value: embed.author.url, onChange: (url) => set({ author: { ...embed.author, url } }), placeholder: "https://example.com" })
+  return /* @__PURE__ */ jsxs15("div", { className: "space-y-3", children: [
+    /* @__PURE__ */ jsx15(ColorField, { label: "Color", value: embed.color, onChange: (color) => set({ color }) }),
+    /* @__PURE__ */ jsxs15(Group, { title: "Author", children: [
+      /* @__PURE__ */ jsxs15("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [
+        /* @__PURE__ */ jsx15(TextField, { label: "Name", value: embed.author.name, onChange: (name) => set({ author: { ...embed.author, name } }), max: LIMITS.embedAuthorNameChars }),
+        /* @__PURE__ */ jsx15(TextField, { label: "Link", value: embed.author.url, onChange: (url) => set({ author: { ...embed.author, url } }), placeholder: "https://example.com" })
       ] }),
-      /* @__PURE__ */ jsx14(ImageField, { label: "Icon", value: embed.author.iconUrl, onUpload, onChange: (iconUrl) => set({ author: { ...embed.author, iconUrl } }) })
+      /* @__PURE__ */ jsx15(ImageField, { label: "Icon", value: embed.author.iconUrl, onUpload, onChange: (iconUrl) => set({ author: { ...embed.author, iconUrl } }) })
     ] }),
-    /* @__PURE__ */ jsxs14("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [
-      /* @__PURE__ */ jsx14(TextField, { label: "Title", value: embed.title, onChange: (title) => set({ title }), max: LIMITS.embedTitleChars }),
-      /* @__PURE__ */ jsx14(TextField, { label: "Title link", value: embed.url, onChange: (url) => set({ url }), placeholder: "https://example.com" })
+    /* @__PURE__ */ jsxs15("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [
+      /* @__PURE__ */ jsx15(TextField, { label: "Title", value: embed.title, onChange: (title) => set({ title }), max: LIMITS.embedTitleChars }),
+      /* @__PURE__ */ jsx15(TextField, { label: "Title link", value: embed.url, onChange: (url) => set({ url }), placeholder: "https://example.com" })
     ] }),
-    /* @__PURE__ */ jsx14(MarkdownField, { label: "Description", value: embed.description, onChange: (description) => set({ description }), variables, rows: 4, max: LIMITS.embedDescriptionChars }),
-    /* @__PURE__ */ jsxs14("div", { className: "space-y-1.5", children: [
-      /* @__PURE__ */ jsxs14(FieldLabel, { children: [
+    /* @__PURE__ */ jsx15(MarkdownField, { label: "Description", value: embed.description, onChange: (description) => set({ description }), variables, rows: 4, max: LIMITS.embedDescriptionChars }),
+    /* @__PURE__ */ jsxs15("div", { className: "space-y-1.5", children: [
+      /* @__PURE__ */ jsxs15(FieldLabel, { children: [
         "Fields ",
-        /* @__PURE__ */ jsxs14("span", { className: "ml-1 font-normal normal-case text-muted-foreground/60", children: [
+        /* @__PURE__ */ jsxs15("span", { className: "ml-1 font-normal normal-case text-muted-foreground/60", children: [
           "\xB7 ",
           embed.fields.length,
           "/",
           LIMITS.embedFields
         ] })
       ] }),
-      embed.fields.length > 0 && /* @__PURE__ */ jsx14("div", { className: "divide-y divide-border/40 rounded-md border border-border/50", children: embed.fields.map((f2) => /* @__PURE__ */ jsx14(
+      embed.fields.length > 0 && /* @__PURE__ */ jsx15("div", { className: "divide-y divide-border/40 rounded-md border border-border/50", children: embed.fields.map((f2) => /* @__PURE__ */ jsx15(
         BlockCard,
         {
           icon: TextCursorInput,
@@ -3134,24 +3307,24 @@ function EmbedBody({
           drag: fieldDrag(f2.id),
           move: movePropsIn(embed.fields, f2.id, setFields),
           compact,
-          children: /* @__PURE__ */ jsx14(FieldBody, { field: f2, variables, onChange: (next) => setFields(embed.fields.map((x2) => x2.id === f2.id ? next : x2)) })
+          children: /* @__PURE__ */ jsx15(FieldBody, { field: f2, variables, onChange: (next) => setFields(embed.fields.map((x2) => x2.id === f2.id ? next : x2)) })
         },
         f2.id
       )) }),
-      embed.fields.length < LIMITS.embedFields && /* @__PURE__ */ jsxs14(Button, { variant: "outline", size: "sm", onClick: () => setFields([...embed.fields, makeEmbedField()]), children: [
-        /* @__PURE__ */ jsx14(Plus4, { className: "mr-1 h-3 w-3" }),
+      embed.fields.length < LIMITS.embedFields && /* @__PURE__ */ jsxs15(Button, { variant: "outline", size: "sm", onClick: () => setFields([...embed.fields, makeEmbedField()]), children: [
+        /* @__PURE__ */ jsx15(Plus4, { className: "mr-1 h-3 w-3" }),
         " Add field"
       ] })
     ] }),
-    /* @__PURE__ */ jsxs14("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [
-      /* @__PURE__ */ jsx14(ImageField, { label: "Image", value: embed.imageUrl, onUpload, onChange: (imageUrl) => set({ imageUrl }) }),
-      /* @__PURE__ */ jsx14(ImageField, { label: "Thumbnail", value: embed.thumbnailUrl, onUpload, onChange: (thumbnailUrl) => set({ thumbnailUrl }) })
+    /* @__PURE__ */ jsxs15("div", { className: "grid grid-cols-1 gap-2 sm:grid-cols-2", children: [
+      /* @__PURE__ */ jsx15(ImageField, { label: "Image", value: embed.imageUrl, onUpload, onChange: (imageUrl) => set({ imageUrl }) }),
+      /* @__PURE__ */ jsx15(ImageField, { label: "Thumbnail", value: embed.thumbnailUrl, onUpload, onChange: (thumbnailUrl) => set({ thumbnailUrl }) })
     ] }),
-    /* @__PURE__ */ jsxs14(Group, { title: "Footer", children: [
-      /* @__PURE__ */ jsx14(TextField, { label: "Text", value: embed.footer.text, onChange: (text) => set({ footer: { ...embed.footer, text } }), max: LIMITS.embedFooterChars }),
-      /* @__PURE__ */ jsx14(ImageField, { label: "Icon", value: embed.footer.iconUrl, onUpload, onChange: (iconUrl) => set({ footer: { ...embed.footer, iconUrl } }) })
+    /* @__PURE__ */ jsxs15(Group, { title: "Footer", children: [
+      /* @__PURE__ */ jsx15(TextField, { label: "Text", value: embed.footer.text, onChange: (text) => set({ footer: { ...embed.footer, text } }), max: LIMITS.embedFooterChars }),
+      /* @__PURE__ */ jsx15(ImageField, { label: "Icon", value: embed.footer.iconUrl, onUpload, onChange: (iconUrl) => set({ footer: { ...embed.footer, iconUrl } }) })
     ] }),
-    /* @__PURE__ */ jsx14(SwitchRow, { label: "Show the time it was sent", checked: embed.timestamp, onChange: (timestamp) => set({ timestamp }) })
+    /* @__PURE__ */ jsx15(SwitchRow, { label: "Show the time it was sent", checked: embed.timestamp, onChange: (timestamp) => set({ timestamp }) })
   ] });
 }
 function EmbedEditor({
@@ -3161,7 +3334,7 @@ function EmbedEditor({
   onUploadImage,
   compact
 }) {
-  const [collapsed, setCollapsed] = useState8(/* @__PURE__ */ new Set());
+  const [collapsed, setCollapsed] = useState9(/* @__PURE__ */ new Set());
   const dragFor = useDragReorder();
   const content = model.content ?? "";
   const embeds = model.embeds ?? [];
@@ -3177,8 +3350,8 @@ function EmbedEditor({
   });
   const canAddEmbed = embeds.length < LIMITS.embeds;
   const canAddRow = rows.length < LIMITS.actionRows;
-  return /* @__PURE__ */ jsxs14("div", { className: "space-y-3", children: [
-    /* @__PURE__ */ jsx14("div", { className: "rounded-lg border border-border/60 bg-card px-3 py-2.5", children: /* @__PURE__ */ jsx14(
+  return /* @__PURE__ */ jsxs15("div", { className: "space-y-3", children: [
+    /* @__PURE__ */ jsx15("div", { className: "rounded-lg border border-border/60 bg-card px-3 py-2.5", children: /* @__PURE__ */ jsx15(
       MarkdownField,
       {
         label: "Message text",
@@ -3190,8 +3363,8 @@ function EmbedEditor({
         placeholder: "Shown above the embeds"
       }
     ) }),
-    /* @__PURE__ */ jsxs14("div", { className: "divide-y divide-border/40 overflow-hidden rounded-lg border border-border/60 bg-card", children: [
-      embeds.map((e2) => /* @__PURE__ */ jsx14(
+    /* @__PURE__ */ jsxs15("div", { className: "divide-y divide-border/40 overflow-hidden rounded-lg border border-border/60 bg-card", children: [
+      embeds.map((e2) => /* @__PURE__ */ jsx15(
         BlockCard,
         {
           icon: PanelLeft,
@@ -3205,7 +3378,7 @@ function EmbedEditor({
           drag: dragFor(EMBEDS_ZONE, e2.id, (fromId, toId, pos) => setEmbeds(reorderList(embeds, fromId, toId, pos))),
           move: movePropsIn(embeds, e2.id, setEmbeds),
           compact,
-          children: /* @__PURE__ */ jsx14(
+          children: /* @__PURE__ */ jsx15(
             EmbedBody,
             {
               embed: e2,
@@ -3221,7 +3394,7 @@ function EmbedEditor({
         },
         e2.id
       )),
-      rows.map((row) => /* @__PURE__ */ jsx14(
+      rows.map((row) => /* @__PURE__ */ jsx15(
         BlockCard,
         {
           icon: BLOCK_ICONS.action_row,
@@ -3233,23 +3406,23 @@ function EmbedEditor({
           drag: dragFor(ROWS_ZONE, row.id, (fromId, toId, pos) => setRows(reorderList(rows, fromId, toId, pos))),
           move: movePropsIn(rows, row.id, setRows),
           compact,
-          children: /* @__PURE__ */ jsx14(BlockBody, { node: row, variables, onChange: (next) => setRows(rows.map((x2) => x2.id === row.id ? next : x2)) })
+          children: /* @__PURE__ */ jsx15(BlockBody, { node: row, variables, onChange: (next) => setRows(rows.map((x2) => x2.id === row.id ? next : x2)) })
         },
         row.id
       )),
-      embeds.length === 0 && rows.length === 0 && /* @__PURE__ */ jsx14("p", { className: "px-4 py-6 text-center text-sm text-muted-foreground", children: "No embeds yet. Add one below." })
+      embeds.length === 0 && rows.length === 0 && /* @__PURE__ */ jsx15("p", { className: "px-4 py-6 text-center text-sm text-muted-foreground", children: "No embeds yet. Add one below." })
     ] }),
-    (canAddEmbed || canAddRow) && /* @__PURE__ */ jsxs14(AddRow, { children: [
-      canAddEmbed && /* @__PURE__ */ jsx14(AddPill, { icon: PanelLeft, label: "Embed", title: "A box with a color bar, text, fields and images.", onClick: () => setEmbeds([...embeds, makeEmbed()]) }),
-      canAddRow && /* @__PURE__ */ jsx14(AddPill, { icon: BLOCK_ICONS.action_row, label: BLOCK_LABELS.action_row, title: BLOCK_DESCRIPTIONS.action_row, onClick: () => setRows([...rows, makeActionRow()]) })
+    (canAddEmbed || canAddRow) && /* @__PURE__ */ jsxs15(AddRow, { children: [
+      canAddEmbed && /* @__PURE__ */ jsx15(AddPill, { icon: PanelLeft, label: "Embed", title: "A box with a color bar, text, fields and images.", onClick: () => setEmbeds([...embeds, makeEmbed()]) }),
+      canAddRow && /* @__PURE__ */ jsx15(AddPill, { icon: BLOCK_ICONS.action_row, label: BLOCK_LABELS.action_row, title: BLOCK_DESCRIPTIONS.action_row, onClick: () => setRows([...rows, makeActionRow()]) })
     ] })
   ] });
 }
 
 // src/useCompact.ts
-import { useEffect as useEffect7, useState as useState9 } from "react";
+import { useEffect as useEffect7, useState as useState10 } from "react";
 function useMediaQuery(query) {
-  const [matches, setMatches] = useState9(
+  const [matches, setMatches] = useState10(
     () => typeof window === "undefined" ? false : window.matchMedia(query).matches
   );
   useEffect7(() => {
@@ -3272,7 +3445,7 @@ function scrollParent(el) {
   return null;
 }
 function useVisibleHeight(ref, enabled, inset = 32) {
-  const [height, setHeight] = useState9(null);
+  const [height, setHeight] = useState10(null);
   useEffect7(() => {
     const el = ref.current;
     if (!enabled || !el) {
@@ -3294,7 +3467,7 @@ function useVisibleHeight(ref, enabled, inset = 32) {
 }
 
 // src/DiscordMessageBuilder.tsx
-import { Fragment as Fragment7, jsx as jsx15, jsxs as jsxs15 } from "react/jsx-runtime";
+import { Fragment as Fragment8, jsx as jsx16, jsxs as jsxs16 } from "react/jsx-runtime";
 var ROOT_ZONE = "root";
 var FORMAT_OPTIONS = [
   { value: "embeds", label: "Embed" },
@@ -3314,6 +3487,8 @@ function summarize(node) {
   switch (node.type) {
     case "container":
       return `${node.children.length} block${node.children.length !== 1 ? "s" : ""}`;
+    case "slot":
+      return node.source;
     case "text":
       return node.content.split("\n")[0]?.slice(0, 40) || "(empty)";
     case "section":
@@ -3329,7 +3504,7 @@ function summarize(node) {
   }
 }
 var DEFAULT_FORMATS = ["components"];
-function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", templateView, formats = DEFAULT_FORMATS, variables, syntax = PERCENT_PLACEHOLDERS, sampleOverrides, onUploadImage, onUploadFile, botName, botAvatar, watermark, watermarkPosition, integrations, className = "" }) {
+function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", sources = [], templateView, formats = DEFAULT_FORMATS, variables, syntax = PERCENT_PLACEHOLDERS, sampleOverrides, onUploadImage, onUploadFile, botName, botAvatar, watermark, watermarkPosition, integrations, className = "" }) {
   const offered = formats.length > 0 ? formats : DEFAULT_FORMATS;
   const value = useMemo3(
     () => offered.includes(messageFormat(incoming)) || !isBlankMessage(incoming) ? incoming : blankMessage(offered[0]),
@@ -3343,11 +3518,11 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
     stash.current[format] = value;
     onChange(stash.current[next] ?? blankMessage(next));
   };
-  const [collapsed, setCollapsed] = useState10(/* @__PURE__ */ new Set());
+  const [collapsed, setCollapsed] = useState11(/* @__PURE__ */ new Set());
   const dragFor = useDragReorder();
   const compact = useIsCompact();
-  const [pane, setPane] = useState10("editor");
-  const [paletteOpen, setPaletteOpen] = useState10(false);
+  const [pane, setPane] = useState11("editor");
+  const [paletteOpen, setPaletteOpen] = useState11(false);
   const paletteApi = useMemo3(() => ({ open: () => setPaletteOpen(true) }), []);
   const previewRef = useRef8(null);
   const previewMax = useVisibleHeight(previewRef, !compact);
@@ -3365,8 +3540,9 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
     resolveUsers: integrations?.resolveUsers
   });
   const visual = editor === "visual" && format === "components";
-  const history = useVisualHistory(value, onChange, visual);
-  const set = (components) => visual ? history.commit({ ...value, components }) : onChange({ components });
+  const admin = !!templateView && !templateView.server;
+  const history = useVisualHistory(value, onChange, visual, admin);
+  const set = (components) => visual ? history.commit({ ...value, components }) : onChange(orderPins({ components }, admin ? void 0 : value));
   const toggle = (id) => setCollapsed((prev) => {
     const next = new Set(prev);
     if (next.has(id)) next.delete(id);
@@ -3394,13 +3570,15 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
     const index = list.length - (list.at(-2)?.type === "separator" ? 2 : 1);
     return [...list.slice(0, index), block, ...list.slice(index)];
   }
-  function addRoot(kind) {
+  function addRoot(kind, source) {
     const block = makeBlock(kind);
+    if (block.type === "slot") block.source = source ?? remaining(value, sources)[0]?.key ?? "";
     set(append(value.components, block));
     return block;
   }
   function addChild(containerId, kind) {
     const child = makeChildBlock(kind);
+    if (child.type === "slot") child.source = remaining(value, sources)[0]?.key ?? "";
     set(value.components.map((n2) => n2.id === containerId && n2.type === "container" ? { ...n2, children: append(n2.children, child) } : n2));
     return child;
   }
@@ -3439,12 +3617,18 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
     return dragFor(zone, id, (fromId, toId, pos) => reorder(zone, fromId, toId, pos));
   }
   function renderBlock(node, zone) {
+    if (!admin && pinOf(node) && (node.type === "text" || node.type === "slot")) {
+      return /* @__PURE__ */ jsxs16("div", { className: "flex items-center gap-2 p-3 text-sm text-muted-foreground", children: [
+        /* @__PURE__ */ jsx16(LockKeyhole3, { size: 14, "aria-label": "Locked" }),
+        node.type === "text" ? node.content : sources.find((s2) => s2.key === node.source)?.label
+      ] }, node.id);
+    }
     const isCollapsed = collapsed.has(node.id);
     const Icon2 = BLOCK_ICONS[node.type];
     if (node.type === "container") {
       const container = node;
       const accent = hexOf(container.accentColor);
-      return /* @__PURE__ */ jsx15(
+      return /* @__PURE__ */ jsx16(
         BlockCard,
         {
           icon: Icon2,
@@ -3458,18 +3642,18 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
           drag: dragPropsFor(zone, node.id),
           move: movePropsFor(zone, node.id),
           compact,
-          children: /* @__PURE__ */ jsxs15("div", { className: "space-y-3", children: [
-            /* @__PURE__ */ jsx15(ContainerProps, { node: container, onChange: (n2) => updateNode(node.id, n2) }),
-            /* @__PURE__ */ jsxs15("div", { className: "divide-y divide-border/40 rounded-md border border-border/50", children: [
-              container.children.length === 0 ? /* @__PURE__ */ jsx15("p", { className: "px-3 py-2 text-xs text-muted-foreground", children: "Empty container. Add a block below." }) : container.children.map((child) => renderBlock(child, container.id)),
-              /* @__PURE__ */ jsx15("div", { className: "px-3 py-2", children: /* @__PURE__ */ jsx15(AddComponentBar, { kinds: CHILD_BLOCK_KINDS, onAdd: (k) => addChild(container.id, k) }) })
+          children: /* @__PURE__ */ jsxs16("div", { className: "space-y-3", children: [
+            /* @__PURE__ */ jsx16(ContainerProps, { node: container, onChange: (n2) => updateNode(node.id, n2) }),
+            /* @__PURE__ */ jsxs16("div", { className: "divide-y divide-border/40 rounded-md border border-border/50", children: [
+              container.children.length === 0 ? /* @__PURE__ */ jsx16("p", { className: "px-3 py-2 text-xs text-muted-foreground", children: "Empty container. Add a block below." }) : container.children.map((child) => renderBlock(child, container.id)),
+              /* @__PURE__ */ jsx16("div", { className: "px-3 py-2", children: /* @__PURE__ */ jsx16(AddComponentBar, { kinds: CHILD_BLOCK_KINDS, onAdd: (k) => addChild(container.id, k) }) })
             ] })
           ] })
         },
         node.id
       );
     }
-    return /* @__PURE__ */ jsx15(
+    return /* @__PURE__ */ jsx16(
       BlockCard,
       {
         icon: Icon2,
@@ -3481,21 +3665,34 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
         drag: dragPropsFor(zone, node.id),
         move: movePropsFor(zone, node.id),
         compact,
-        children: /* @__PURE__ */ jsx15(BlockBody, { node, onChange: (n2) => updateNode(node.id, n2), variables: allVariables, onUpload: onUploadImage, onUploadFile })
+        children: node.type === "slot" ? /* @__PURE__ */ jsx16(
+          SlotSettings,
+          {
+            node,
+            allowed: sources.filter((s2) => node.source === s2.key || remaining(value, sources).includes(s2)),
+            change: (n2) => updateNode(node.id, n2)
+          }
+        ) : /* @__PURE__ */ jsx16(BlockBody, { node, onChange: (n2) => updateNode(node.id, n2), variables: allVariables, onUpload: onUploadImage, onUploadFile })
       },
       node.id
     );
   }
   const issues = validate(value);
+  const slots = slotsOf(value);
+  const total = format === "components" && (sources.length || slots.length) ? countRendered(resolveSlots(serialize(value).components, sources, false)) : countComponents(value.components);
+  if (total > LIMITS.totalComponents && countComponents(value.components) <= LIMITS.totalComponents)
+    issues.push({ level: "error", path: "Message", message: "Too many components. Use a dropdown or remove blocks." });
+  if (slots.some((n2, i2) => slots.findIndex((other) => other.source === n2.source) !== i2 || !sources.some((s2) => s2.key === n2.source)))
+    issues.push({ level: "warning", path: "Message", message: "Missing or duplicate dynamic blocks will be skipped." });
   const errors = issues.filter((i2) => i2.level === "error");
   const warnings = issues.filter((i2) => i2.level === "warning");
-  const usage = format === "embeds" ? { used: countEmbedChars(value.embeds ?? []), max: LIMITS.embedTotalChars, unit: "characters" } : { used: countComponents(value.components), max: LIMITS.totalComponents, unit: "components" };
+  const usage = format === "embeds" ? { used: countEmbedChars(value.embeds ?? []), max: LIMITS.embedTotalChars, unit: "characters" } : { used: total, max: LIMITS.totalComponents, unit: "components" };
   const showEditor = !compact || pane === "editor";
   const showPreview = !compact || pane === "preview";
-  return /* @__PURE__ */ jsx15(BuilderContext.Provider, { value: integrations ?? {}, children: /* @__PURE__ */ jsx15(SyntaxContext.Provider, { value: syntax, children: /* @__PURE__ */ jsx15(PaletteContext.Provider, { value: paletteApi, children: /* @__PURE__ */ jsx15(MentionNamesContext.Provider, { value: previewMentions, children: /* @__PURE__ */ jsx15("div", { className, children: visual ? /* @__PURE__ */ jsx15(
+  return /* @__PURE__ */ jsx16(BuilderContext.Provider, { value: integrations ?? {}, children: /* @__PURE__ */ jsx16(SyntaxContext.Provider, { value: syntax, children: /* @__PURE__ */ jsx16(PaletteContext.Provider, { value: paletteApi, children: /* @__PURE__ */ jsx16(MentionNamesContext.Provider, { value: previewMentions, children: /* @__PURE__ */ jsx16("div", { className, children: visual ? /* @__PURE__ */ jsx16(
     VisualEditor,
     {
-      preview: { model: value, variables: allVariables, syntax, mentions: previewMentions, botName, botAvatar, watermark, watermarkPosition },
+      preview: { model: value, sources, variables: allVariables, syntax, mentions: previewMentions, botName, botAvatar, watermark, watermarkPosition },
       history,
       compact,
       issues,
@@ -3507,14 +3704,14 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
       addRoot,
       addChild,
       moveFor: movePropsFor,
-      formatSwitch: switchable.length > 1 && /* @__PURE__ */ jsx15(SegmentToggle, { options: switchable, value: format, onChange: switchFormat }),
+      formatSwitch: switchable.length > 1 && /* @__PURE__ */ jsx16(SegmentToggle, { options: switchable, value: format, onChange: switchFormat }),
       templateView,
       paletteOpen,
       closePalette: () => setPaletteOpen(false),
       openPalette: () => setPaletteOpen(true)
     }
-  ) : /* @__PURE__ */ jsxs15(Fragment7, { children: [
-    compact && /* @__PURE__ */ jsx15("div", { className: "mb-3 flex rounded-lg border border-border/60 bg-card p-1 text-sm", children: ["editor", "preview"].map((id) => /* @__PURE__ */ jsxs15(
+  ) : /* @__PURE__ */ jsxs16(Fragment8, { children: [
+    compact && /* @__PURE__ */ jsx16("div", { className: "mb-3 flex rounded-lg border border-border/60 bg-card p-1 text-sm", children: ["editor", "preview"].map((id) => /* @__PURE__ */ jsxs16(
       "button",
       {
         type: "button",
@@ -3523,37 +3720,37 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
         className: `flex-1 rounded-md py-2 font-medium capitalize transition-colors ${pane === id ? "bg-dbx-accent-600 text-white" : "text-muted-foreground hover:text-foreground"}`,
         children: [
           id,
-          id === "preview" && errors.length > 0 && /* @__PURE__ */ jsx15("span", { className: `ml-1.5 rounded px-1.5 py-0.5 text-[11px] ${pane === id ? "bg-white/20" : "bg-red-500/15 text-red-400"}`, children: errors.length })
+          id === "preview" && errors.length > 0 && /* @__PURE__ */ jsx16("span", { className: `ml-1.5 rounded px-1.5 py-0.5 text-[11px] ${pane === id ? "bg-white/20" : "bg-red-500/15 text-red-400"}`, children: errors.length })
         ]
       },
       id
     )) }),
-    /* @__PURE__ */ jsxs15("div", { className: "grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]", children: [
-      /* @__PURE__ */ jsxs15("div", { className: showEditor ? "space-y-3" : "hidden", children: [
-        compact && paletteOpen && /* @__PURE__ */ jsx15(VariablePalette, { variables: allVariables, onClose: () => setPaletteOpen(false) }),
-        switchable.length > 1 && /* @__PURE__ */ jsx15("div", { className: "w-fit", children: /* @__PURE__ */ jsx15(SegmentToggle, { options: switchable, value: format, onChange: switchFormat }) }),
-        format === "embeds" ? /* @__PURE__ */ jsx15(EmbedEditor, { model: value, onChange, variables: allVariables, onUploadImage, compact }) : /* @__PURE__ */ jsxs15(Fragment7, { children: [
-          /* @__PURE__ */ jsxs15("div", { className: "divide-y divide-border/40 overflow-hidden rounded-lg border border-border/60 bg-card", children: [
+    /* @__PURE__ */ jsxs16("div", { className: "grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]", children: [
+      /* @__PURE__ */ jsxs16("div", { className: showEditor ? "space-y-3" : "hidden", children: [
+        compact && paletteOpen && /* @__PURE__ */ jsx16(VariablePalette, { variables: allVariables, onClose: () => setPaletteOpen(false) }),
+        switchable.length > 1 && /* @__PURE__ */ jsx16("div", { className: "w-fit", children: /* @__PURE__ */ jsx16(SegmentToggle, { options: switchable, value: format, onChange: switchFormat }) }),
+        format === "embeds" ? /* @__PURE__ */ jsx16(EmbedEditor, { model: value, onChange, variables: allVariables, onUploadImage, compact }) : /* @__PURE__ */ jsxs16(Fragment8, { children: [
+          /* @__PURE__ */ jsxs16("div", { className: "divide-y divide-border/40 overflow-hidden rounded-lg border border-border/60 bg-card", children: [
             value.components.map((node) => renderBlock(node, ROOT_ZONE)),
-            value.components.length === 0 && /* @__PURE__ */ jsx15("p", { className: "px-4 py-6 text-center text-sm text-muted-foreground", children: "No blocks yet. Add one below." })
+            value.components.length === 0 && /* @__PURE__ */ jsx16("p", { className: "px-4 py-6 text-center text-sm text-muted-foreground", children: "No blocks yet. Add one below." })
           ] }),
-          /* @__PURE__ */ jsx15(AddComponentCards, { kinds: ROOT_BLOCK_KINDS, onAdd: addRoot })
+          /* @__PURE__ */ jsx16(AddComponentCards, { kinds: ROOT_BLOCK_KINDS, onAdd: addRoot })
         ] })
       ] }),
-      /* @__PURE__ */ jsxs15(
+      /* @__PURE__ */ jsxs16(
         "div",
         {
           ref: previewRef,
           style: previewMax ? { maxHeight: previewMax } : void 0,
           className: `space-y-2 lg:sticky lg:top-4 lg:self-start lg:overflow-y-auto lg:overscroll-contain ${showPreview ? "" : "hidden"}`,
           children: [
-            !compact && paletteOpen && /* @__PURE__ */ jsx15(VariablePalette, { variables: allVariables, onClose: () => setPaletteOpen(false) }),
-            /* @__PURE__ */ jsxs15("div", { className: "flex items-center justify-between", children: [
-              /* @__PURE__ */ jsx15("span", { className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground", children: "Preview" }),
-              /* @__PURE__ */ jsxs15("span", { className: "flex items-center gap-3 text-xs text-muted-foreground", children: [
+            !compact && paletteOpen && /* @__PURE__ */ jsx16(VariablePalette, { variables: allVariables, onClose: () => setPaletteOpen(false) }),
+            /* @__PURE__ */ jsxs16("div", { className: "flex items-center justify-between", children: [
+              /* @__PURE__ */ jsx16("span", { className: "text-xs font-semibold uppercase tracking-wide text-muted-foreground", children: "Preview" }),
+              /* @__PURE__ */ jsxs16("span", { className: "flex items-center gap-3 text-xs text-muted-foreground", children: [
                 !paletteOpen && allVariables.length > 0 && // On a phone the list sits above the blocks, so the press
                 // goes there instead of opening it out of sight
-                /* @__PURE__ */ jsxs15(
+                /* @__PURE__ */ jsxs16(
                   "button",
                   {
                     type: "button",
@@ -3563,12 +3760,12 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
                     },
                     className: "flex items-center gap-1 text-dbx-accent-300 hover:text-dbx-accent-200",
                     children: [
-                      /* @__PURE__ */ jsx15(Percent3, { className: "h-3 w-3" }),
+                      /* @__PURE__ */ jsx16(Percent3, { className: "h-3 w-3" }),
                       " Variables"
                     ]
                   }
                 ),
-                /* @__PURE__ */ jsxs15("span", { className: usage.used > usage.max ? "text-red-400" : "", children: [
+                /* @__PURE__ */ jsxs16("span", { className: usage.used > usage.max ? "text-red-400" : "", children: [
                   usage.used,
                   " / ",
                   usage.max,
@@ -3577,16 +3774,16 @@ function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", 
                 ] })
               ] })
             ] }),
-            /* @__PURE__ */ jsx15(DiscordPreview, { model: value, variables: allVariables, syntax, mentions: previewMentions, botName, botAvatar, watermark, watermarkPosition }),
-            /* @__PURE__ */ jsx15("p", { className: "text-[11px] leading-snug text-muted-foreground/70", children: "Discord may show the message slightly differently on some devices." }),
-            (errors.length > 0 || warnings.length > 0) && /* @__PURE__ */ jsxs15("div", { className: "space-y-1 rounded-lg border border-border/50 bg-card p-2 text-xs", children: [
-              errors.map((e2, i2) => /* @__PURE__ */ jsxs15("div", { className: "text-red-400", children: [
+            /* @__PURE__ */ jsx16(DiscordPreview, { model: value, sources, variables: allVariables, syntax, mentions: previewMentions, botName, botAvatar, watermark, watermarkPosition }),
+            /* @__PURE__ */ jsx16("p", { className: "text-[11px] leading-snug text-muted-foreground/70", children: "Discord may show the message slightly differently on some devices." }),
+            (errors.length > 0 || warnings.length > 0) && /* @__PURE__ */ jsxs16("div", { className: "space-y-1 rounded-lg border border-border/50 bg-card p-2 text-xs", children: [
+              errors.map((e2, i2) => /* @__PURE__ */ jsxs16("div", { className: "text-red-400", children: [
                 "\u25CF ",
                 e2.path,
                 ": ",
                 e2.message
               ] }, `e${i2}`)),
-              warnings.map((w2, i2) => /* @__PURE__ */ jsxs15("div", { className: "text-amber-400", children: [
+              warnings.map((w2, i2) => /* @__PURE__ */ jsxs16("div", { className: "text-amber-400", children: [
                 "\u25CF ",
                 w2.path,
                 ": ",
@@ -3622,6 +3819,7 @@ export {
   Textarea,
   applyVariableSamples,
   countEmbedChars,
+  countRendered,
   deserialize,
   emptyEmbedMessage,
   emptyMessage,
@@ -3633,9 +3831,12 @@ export {
   mentionedUserIds,
   mergeVariables,
   messageFormat,
+  placement,
   previewVars,
+  resolveSlots,
   serialize,
   serializeJson,
+  sourceBlocks,
   startingMessage,
   substituteVariables,
   useMentionNames,

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Box, ChevronDown, ChevronRight, Layers, Play, Server, ShieldCheck, SlidersHorizontal, GripVertical, LockKeyhole, Percent, Plus, Redo2, Trash2, Undo2, X } from "lucide-react";
+import { orderPins, pinOf, type Pin } from "./pins";
+import { remaining, SlotSettings, SourceView } from "./Slots";
 import { AddComponentBar, AddComponentCards } from "./AddComponent";
 import { BlockBody, ButtonEditor, ContainerProps } from "./BlockBody";
 import type { MoveProps } from "./BlockCard";
@@ -14,7 +16,7 @@ import type { ContainerChild, ContainerNode, MessageModel, RootNode } from "./ty
 
 // History belongs to this editing session. A pasted or externally replaced
 // message starts fresh, so undo cannot accidentally restore another draft.
-export function useVisualHistory(value: MessageModel, change: (m: MessageModel) => void, active: boolean) {
+export function useVisualHistory(value: MessageModel, change: (m: MessageModel) => void, active: boolean, admin = false) {
   const state = useRef({ current: value, past: [] as MessageModel[], future: [] as MessageModel[] });
   const lastGesture = useRef<symbol>();
   const h = state.current;
@@ -34,7 +36,7 @@ export function useVisualHistory(value: MessageModel, change: (m: MessageModel) 
     commit(next: MessageModel, gesture?: symbol) {
       if (state.current !== h || h.current !== value) return;
       h.future = [];
-      apply(next, h.past, gesture);
+      apply(orderPins(next, admin ? undefined : value), h.past, gesture);
     },
     undo: valid && h.past.length ? () => apply(h.past.pop()!, h.future) : undefined,
     redo: valid && h.future.length ? () => apply(h.future.pop()!, h.past) : undefined,
@@ -51,11 +53,11 @@ type Props = {
   onUploadFile?: UploadFileFn;
   updateNode(id: string, next: RootNode): void;
   deleteNode(id: string): void;
-  addRoot(kind: BlockKind): RootNode;
+  addRoot(kind: BlockKind, source?: string): RootNode;
   addChild(id: string, kind: BlockKind): ContainerChild;
   moveFor(zone: string, id: string): MoveProps;
   formatSwitch: ReactNode;
-  templateView?: { server: boolean; switchTo: (server: boolean) => void; footerToken?: string };
+  templateView?: { server: boolean; switchTo: (server: boolean) => void; allowPins?: boolean; footerToken?: string };
   paletteOpen: boolean;
   closePalette(): void;
   openPalette(): void;
@@ -70,6 +72,9 @@ export function VisualEditor({ preview, compact, history, issues, usage, onUploa
   updateNode, deleteNode, addRoot, addChild, moveFor, formatSwitch, templateView, paletteOpen, closePalette, openPalette }: Props) {
   const { model, variables, watermark } = preview;
   const roots = model.components;
+  const sources = preview.sources ?? [];
+  const free = remaining(model, sources);
+  const extra: BlockKind[] = free.length ? ["slot"] : [];
   const containers = roots.filter(isContainer);
   const markedContainer = preview.watermarkPosition === "last-container" ? containers.at(-1) : roots.at(-1);
   const [testing, test] = useState(false);
@@ -169,6 +174,8 @@ export function VisualEditor({ preview, compact, history, issues, usage, onUploa
     if (n.type === "container") return <ContainerProps node={n} onChange={(next, gesture) =>
       history.commit({ ...model, components: roots.map(root => root.id === n.id ? next : root) }, gesture)
     } />;
+    if (n.type === "slot") return <SlotSettings node={n} allowed={sources.filter(s => s.key === n.source || free.includes(s))}
+      change={next => updateNode(n.id, next)}/>;
     if (n.type === "text") return <p className="text-muted-foreground">Write directly in the message.</p>;
     if (n.type !== "action_row") return body(n);
     const button = n.buttons.find(b => b.id === selection.button) ?? n.buttons[0];
@@ -218,7 +225,7 @@ export function VisualEditor({ preview, compact, history, issues, usage, onUploa
       className="cursor-pointer break-words py-1 text-sm text-[#dbdee1]"
       onClick={() => pick(n)}
       onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(n); } }}>
-      <Child node={n} vars={vars}/>
+      {n.type === "slot" ? <SourceView node={n} editing/> : <Child node={n} vars={vars}/>}
     </div>;
   }
 
@@ -229,9 +236,17 @@ export function VisualEditor({ preview, compact, history, issues, usage, onUploa
     </div>;
     function block(n: RootNode, owner = "root"): ReactNode {
       const box = isContainer(n);
+      const admin = templateView && !templateView.server;
+      if (pinOf(n) && !admin && (n.type === "slot" || n.type === "text")) {
+        return <div key={n.id} className="flex items-center gap-2 py-1 text-sm text-[#dbdee1]">
+          <div className="min-w-0 flex-1"><Child node={n} vars={vars}/></div>
+          <LockKeyhole size={13} aria-label="Locked"/>
+        </div>;
+      }
       return <div key={n.id} {...dropAt(owner, n.id)}
         className={"dbx-block" + (box ? " dbx-box" : "")}
         data-selected={n === selected && n.type !== "action_row"} data-over={over === n.id}>
+        {pinOf(n) && <LockKeyhole size={13} aria-label="Locked" className="float-right"/>}
         {!compact && <button type="button" title={"Move " + labels[n.type]} draggable
           className="dbx-grip" onClick={() => pick(n)}
           onDragStart={e => {
@@ -247,7 +262,7 @@ export function VisualEditor({ preview, compact, history, issues, usage, onUploa
             {n.children.map(c => block(c, n.id))}
             {n === markedContainer && mark}
             <div className="dbx-add-in">
-              <AddComponentBar kinds={CHILD_BLOCK_KINDS} onAdd={k => pick(addChild(n.id, k), {}, true)}/>
+              <AddComponentBar kinds={[...CHILD_BLOCK_KINDS, ...extra]} onAdd={k => pick(addChild(n.id, k), {}, true)}/>
             </div>
           </div>
         ) : content(n, vars)}
@@ -256,6 +271,13 @@ export function VisualEditor({ preview, compact, history, issues, usage, onUploa
     return <div className="dbx-root">
       {roots.map(n => block(n))}
       {markedContainer?.type !== "container" && mark}
+      {free.filter(s => s.required).map(s =>
+        <div key={s.key} className="rounded border border-dashed border-white/15 p-2">
+          <SourceView node={{type:"slot",id:s.key,source:s.key}} source={s} editing/>
+          <button type="button" className="dbx-link" onClick={() => pick(addRoot("slot", s.key), {}, true)}>
+            <Plus size={14}/> Place {s.label}
+          </button>
+        </div>)}
       <div className="dbx-outside" {...dropAt("root")} data-over={over === "end-root"}>
         <span className="dbx-handle"><Layers size={13}/> Outside</span>
         <button type="button" onClick={() => pick(addRoot("text"), {}, true)}>
@@ -307,7 +329,7 @@ export function VisualEditor({ preview, compact, history, issues, usage, onUploa
           <span className="font-normal normal-case">{usage.used} / {usage.max} {usage.unit}</span>
         </div>
         <DiscordPreview {...preview} className="dbx-chat" renderBody={canvas}/>
-        <div className="dbx-add"><AddComponentCards kinds={ROOT_BLOCK_KINDS} onAdd={k => pick(addRoot(k), {}, true)}/></div>
+        <div className="dbx-add"><AddComponentCards kinds={[...ROOT_BLOCK_KINDS, ...extra]} onAdd={k => pick(addRoot(k), {}, true)}/></div>
       </div>
       <div className="dbx-side" hidden={compact && !side}>
         <div className="dbx-caption">Settings
@@ -337,9 +359,17 @@ export function VisualEditor({ preview, compact, history, issues, usage, onUploa
               <ChevronDown size={16}/>
             </span>
           </label>}
-          {templateView && !templateView.server && <div className="dbx-rights">
+          {templateView && !templateView.server && (selected.type === "text" || selected.type === "slot") && (templateView.allowPins || raw?.includes(templateView.footerToken ?? "%branding%")) && <div className="dbx-rights">
             <div><ShieldCheck size={16}/> Server permissions</div>
-            {templateView.footerToken && raw?.includes(templateView.footerToken) ? "Branding is managed by the platform and locked on servers." : "Server managers can edit this block in their own copy."}
+            {templateView.allowPins && <select aria-label="Server permissions" value={selected.pin ?? ""}
+              onChange={e => updateNode(selected.id, { ...selected, pin: e.target.value as Pin || undefined })}>
+              <option value="">Editable</option>
+              <option value="top">Locked at the top</option>
+              <option value="bottom">Locked at the bottom</option>
+            </select>}
+            {templateView.footerToken && raw?.includes(templateView.footerToken)
+              ? "The platform always controls the branding line."
+              : selected.pin ? "Servers keep this block at the chosen edge." : "Server managers can edit this block."}
           </div>}
           <button type="button" className="dbx-remove"
             onClick={() => { deleteNode(selected.id); select({}); setDetails(false); closePalette(); }}><Trash2 size={14}/> Remove {labels[selected.type]}</button>

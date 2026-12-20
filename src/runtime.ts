@@ -50,7 +50,15 @@ export interface PreparedPayload {
   allowedMentions: AllowedMentions;
 }
 
+import { applyTemplatePins } from "./pins";
+import { resolveSlots, type DynamicSource } from "./dynamic";
+
 export interface PrepareOptions {
+  /** Supply sources now or explicitly defer resolution until after host decoration. */
+  sources?: DynamicSource[];
+  deferSlots?: boolean;
+  /** Trusted template supplying pinned text and placements for a server copy. */
+  trustedTemplate?: string | {components?: unknown[]} | null;
   syntax?: PlaceholderSyntax;
   media?: MediaResolver | null;
 }
@@ -266,7 +274,12 @@ function cleanEmbeds(embeds: Json[], syntax: PlaceholderSyntax = PERCENT_PLACEHO
 // An edit may turn a classic message into Components V2; Discord then wants
 // its text and embeds emptied in the same request, or answers 400. The
 // other way does not exist: the flag cannot be taken off a message again.
+function hasSlots(nodes: Json[]): boolean {
+  return nodes.some(n => n?.type === "dbx.slot" || n?.dbx_pin || (Array.isArray(n?.components) && hasSlots(n.components)));
+}
+
 function restBody(components: unknown[], files: MessageFile[], allowedMentions?: AllowedMentions, edit = false) {
+  if (hasSlots(components)) throw new Error("Unresolved dynamic block");
   const body: Record<string, unknown> = {
     flags: COMPONENTS_V2_FLAG,
     components,
@@ -366,13 +379,19 @@ export function mentionsInTemplate(rawPayload: unknown): AllowedMentions {
  * object) with a `components` array, plus `content` and an `embeds` array
  * for a classic message.
  */
-export function preparePayload(rawPayload: unknown, vars: Record<string, unknown>, { syntax = PERCENT_PLACEHOLDERS, media = null }: PrepareOptions = {}): PreparedPayload {
+export function preparePayload(rawPayload: unknown, vars: Record<string, unknown>, { syntax = PERCENT_PLACEHOLDERS, media = null, sources, deferSlots, trustedTemplate }: PrepareOptions = {}): PreparedPayload {
   const template = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
-  const payload: Json = substituteVars(template, vars, syntax);
+  const trusted = typeof trustedTemplate === 'string' ? JSON.parse(trustedTemplate) : trustedTemplate;
+  const merged = trustedTemplate !== undefined && Array.isArray(template?.components)
+    ? { ...template, components: applyTemplatePins(template.components, trusted?.components) } : template;
+  const payload: Json = substituteVars(merged, vars, syntax);
   const classic = Array.isArray(payload?.embeds);
   if (classic) payload.embeds = cleanEmbeds(payload.embeds, syntax);
   stripUnresolvedMedia(payload, syntax);
   stripUnresolvedLinks(payload, syntax);
+  if (!classic && !deferSlots && Array.isArray(payload?.components) && (sources || hasSlots(payload.components))) {
+    payload.components = resolveSlots(payload.components, sources ?? []);
+  }
   stripEmptyText(payload);
   const files = collectMediaAttachments(payload, media);
   return {
@@ -381,7 +400,7 @@ export function preparePayload(rawPayload: unknown, vars: Record<string, unknown
     content: classic && !blank(payload.content) ? payload.content : undefined,
     componentsV2: !classic,
     files,
-    allowedMentions: payload?.allowed_mentions ?? mentionsInTemplate(template),
+    allowedMentions: payload?.allowed_mentions ?? mentionsInTemplate(merged),
   };
 }
 

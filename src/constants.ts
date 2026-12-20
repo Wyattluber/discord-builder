@@ -145,7 +145,7 @@ export const CHILD_BLOCK_KINDS = [
   "action_row",
 ] as const;
 
-export type BlockKind = (typeof ROOT_BLOCK_KINDS)[number];
+export type BlockKind = (typeof ROOT_BLOCK_KINDS)[number] | "slot";
 
 export const BLOCK_LABELS: Record<BlockKind, string> = {
   container: "Container",
@@ -155,6 +155,7 @@ export const BLOCK_LABELS: Record<BlockKind, string> = {
   media_gallery: "Media gallery",
   file: "File",
   action_row: "Action row",
+  slot: "Dynamic block",
 };
 
 export const BLOCK_DESCRIPTIONS: Record<BlockKind, string> = {
@@ -165,6 +166,7 @@ export const BLOCK_DESCRIPTIONS: Record<BlockKind, string> = {
   media_gallery: "One or more images in a gallery.",
   file: "Attaches a file to the message.",
   action_row: "A row of up to 5 buttons.",
+  slot: "Live actions or content provided by this project.",
 };
 
 export function makeBlock(kind: BlockKind): RootNode {
@@ -181,6 +183,8 @@ export function makeBlock(kind: BlockKind): RootNode {
       return makeMediaGallery();
     case "file":
       return makeFile();
+    case "slot":
+      return { type: "slot", id: uid("slot"), source: "", layout: "auto", visible: 3 };
     case "action_row":
       return makeActionRow();
   }

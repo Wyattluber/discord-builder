@@ -32,10 +32,12 @@ __export(core_exports, {
   LIMITS: () => LIMITS,
   PERCENT_PLACEHOLDERS: () => PERCENT_PLACEHOLDERS,
   ROOT_BLOCK_KINDS: () => ROOT_BLOCK_KINDS,
+  applyTemplatePins: () => applyTemplatePins,
   applyVariableSamples: () => applyVariableSamples,
   closingVariablePattern: () => closingVariablePattern,
   countComponents: () => countComponents,
   countEmbedChars: () => countEmbedChars,
+  countRendered: () => countRendered,
   deserialize: () => deserialize,
   emptyEmbedMessage: () => emptyEmbedMessage,
   emptyMessage: () => emptyMessage,
@@ -56,8 +58,11 @@ __export(core_exports, {
   mergeVariables: () => mergeVariables,
   messageFormat: () => messageFormat,
   partialVariablePattern: () => partialVariablePattern,
+  placement: () => placement,
+  resolveSlots: () => resolveSlots,
   serialize: () => serialize,
   serializeJson: () => serializeJson,
+  sourceBlocks: () => sourceBlocks,
   startingMessage: () => startingMessage,
   substituteVariables: () => substituteVariables,
   uid: () => uid,
@@ -66,6 +71,156 @@ __export(core_exports, {
   wrapVariable: () => wrapVariable
 });
 module.exports = __toCommonJS(core_exports);
+
+// src/dynamic.ts
+var layouts = ["auto", "buttons", "overflow", "select"];
+var clean = (s, length) => typeof s === "string" ? s.trim().slice(0, length) : "";
+var keyOk = (key) => /^[\w.:-]{1,100}$/.test(key) && !["__proto__", "constructor", "prototype"].includes(key);
+function placement(raw) {
+  const result = {
+    source: typeof raw.source === "string" && keyOk(raw.source) ? raw.source : "",
+    layout: layouts.includes(raw.layout) ? raw.layout : "auto",
+    visible: Number.isInteger(raw.visible) ? Math.min(4, Math.max(0, raw.visible)) : 3
+  };
+  if (raw.overrides && typeof raw.overrides === "object") {
+    const overrides = {};
+    for (const [k, item] of Object.entries(raw.overrides).slice(0, 40)) {
+      if (!keyOk(k) || !item || typeof item !== "object") continue;
+      const v = item;
+      overrides[k] = {
+        label: clean(v.label, 80) || void 0,
+        emoji: clean(v.emoji, 100) || void 0,
+        style: [1, 2, 3, 4].includes(v.style ?? 0) ? v.style : void 0
+      };
+    }
+    result.overrides = overrides;
+  }
+  return result;
+}
+function emoji(raw) {
+  const match = raw.match(/^<(a?):(\w+):(\d+)>$/);
+  return match ? { name: match[2], id: match[3], animated: !!match[1] } : { name: raw };
+}
+function button(a) {
+  const out = { type: 2, custom_id: a.custom_id, label: a.label.slice(0, 80), style: a.style };
+  if (a.emoji) out.emoji = a.emoji;
+  if (a.disabled) out.disabled = true;
+  return out;
+}
+function row(components) {
+  return { type: 1, components };
+}
+function sourceBlocks(source, raw, inside = false) {
+  if (source.content) return source.content.flatMap((c) => inside && c.type === 17 ? c.components : [c]);
+  const slot = placement(raw);
+  const items = (source.actions ?? []).map((action) => {
+    const v = source.customize && action.key && Object.hasOwn(slot.overrides ?? {}, action.key) ? slot.overrides?.[action.key] : void 0;
+    return v ? {
+      ...action,
+      style: v.style ?? action.style,
+      label: v.label || action.label,
+      emoji: v.emoji ? emoji(v.emoji) : action.emoji
+    } : action;
+  });
+  const result = [];
+  if (!items.length) return result;
+  const layout = slot.layout === "auto" ? source.defaultLayout ?? "buttons" : slot.layout;
+  const select = source.select;
+  const canSelect = select && items.every((i) => i.value && !i.disabled);
+  function menus(rest) {
+    if (!select) return;
+    for (let i = 0; i < rest.length; i += 25) {
+      const id = select.custom_id + (i ? ":" + i / 25 : "");
+      if (id.length > 100) throw new Error("Select identifier too long");
+      result.push(row([{
+        type: 3,
+        custom_id: id,
+        placeholder: select.placeholder.slice(0, 150),
+        min_values: 1,
+        max_values: 1,
+        options: rest.slice(i, i + 25).map((a) => ({
+          label: a.label.slice(0, 100),
+          value: a.value,
+          ...a.emoji && { emoji: a.emoji },
+          ...a.description && { description: a.description.slice(0, 100) }
+        }))
+      }]));
+    }
+  }
+  if (canSelect && (layout === "select" || slot.layout === "auto" && layout === "buttons" && items.length > 25)) menus(items);
+  else if (layout === "overflow" && source.overflow && items.length > slot.visible) {
+    const shown = items.slice(0, slot.visible).map(button);
+    const rest = items.slice(slot.visible);
+    if (rest.length > 8 && canSelect) {
+      if (shown.length) result.push(row(shown));
+      menus(rest);
+    } else {
+      for (let i = 0; i < rest.length; i += 8) {
+        const components = rest.slice(i, i + 8).map((a) => ({
+          ...button(a),
+          type: 26,
+          style: a.style === 4 ? 2 : 1,
+          ...a.description && { description: a.description.slice(0, 100) }
+        }));
+        result.push(row([...i ? [] : shown, { type: 25, groups: [{ components }] }]));
+      }
+    }
+  } else {
+    for (let i = 0; i < items.length; i += 5) result.push(row(items.slice(i, i + 5).map(button)));
+  }
+  return result;
+}
+function countRendered(list) {
+  return list.reduce((sum, c) => sum + 1 + (Array.isArray(c.components) ? countRendered(c.components) : 0) + (c.accessory ? countRendered([c.accessory]) : 0) + (c.type === 25 ? (c.groups ?? []).reduce((n, g) => n + (g.components?.length ?? 0), 0) : 0), 0);
+}
+function resolveSlots(list, sources, checkLimit = true) {
+  const available = new Map(sources.map((s) => [s.key, s]));
+  const walk = (nodes, inside = false) => nodes.flatMap((c) => {
+    if (c.type === "dbx.slot") {
+      const source = available.get(c.source);
+      if (!source) return [];
+      available.delete(source.key);
+      return sourceBlocks(source, placement(c), inside);
+    }
+    if (c.type !== 17) {
+      if (!c.dbx_pin) return [c];
+      const { dbx_pin, ...clean2 } = c;
+      return [clean2];
+    }
+    const children = walk(c.components ?? [], true);
+    return children.length ? [{ ...c, components: children }] : [];
+  });
+  const result = walk(list);
+  for (const source of available.values()) {
+    if (source.required) result.push(...sourceBlocks(source, { source: source.key }));
+  }
+  if (checkLimit && countRendered(result) > 40) throw new Error("Too many message components (max 40). Use a dropdown or remove blocks.");
+  return result;
+}
+
+// src/pins.ts
+var position = (n) => n.dbx_pin === "top" || n.dbx_pin === "bottom" ? n.dbx_pin : void 0;
+var supported = (n) => n.type === 10 || n.type === "dbx.slot";
+function applyTemplatePins(components, trusted = []) {
+  const sources = /* @__PURE__ */ new Set();
+  const collect = (items) => items.filter((n) => {
+    if (!supported(n) || !position(n)) return false;
+    if (n.type === "dbx.slot") sources.add(n.source);
+    return true;
+  });
+  const outer = collect(trusted);
+  const boxes = trusted.filter((c) => c.type === 17).map((box) => ({ box, pins: collect(box.components ?? []) }));
+  function insert(nodes, pins) {
+    const middle = nodes.filter((n) => !(supported(n) && position(n)) && !(n.type === "dbx.slot" && sources.has(n.source)));
+    return [...pins.filter((n) => position(n) === "top"), ...middle, ...pins.filter((n) => position(n) === "bottom")];
+  }
+  let index = 0;
+  const body = components.map((c) => c.type === 17 ? { ...c, components: insert(c.components ?? [], boxes[index++]?.pins ?? []) } : c);
+  for (const { box, pins } of boxes.slice(index)) {
+    if (pins.length) body.push({ ...box, components: insert([], pins) });
+  }
+  return insert(body, outer);
+}
 
 // src/types.ts
 var BUTTON_STYLE_VALUES = {
@@ -188,7 +343,8 @@ var BLOCK_LABELS = {
   separator: "Separator",
   media_gallery: "Media gallery",
   file: "File",
-  action_row: "Action row"
+  action_row: "Action row",
+  slot: "Dynamic block"
 };
 var BLOCK_DESCRIPTIONS = {
   container: "Groups blocks in a box with an accent color.",
@@ -197,7 +353,8 @@ var BLOCK_DESCRIPTIONS = {
   separator: "Space or a divider line between blocks.",
   media_gallery: "One or more images in a gallery.",
   file: "Attaches a file to the message.",
-  action_row: "A row of up to 5 buttons."
+  action_row: "A row of up to 5 buttons.",
+  slot: "Live actions or content provided by this project."
 };
 function makeBlock(kind) {
   switch (kind) {
@@ -213,6 +370,8 @@ function makeBlock(kind) {
       return makeMediaGallery();
     case "file":
       return makeFile();
+    case "slot":
+      return { type: "slot", id: uid("slot"), source: "", layout: "auto", visible: 3 };
     case "action_row":
       return makeActionRow();
   }
@@ -264,8 +423,8 @@ function emojiToApi(raw) {
 function buttonToApi(b) {
   const out = { type: 2, style: BUTTON_STYLE_VALUES[b.style] };
   if (b.label) out.label = b.label;
-  const emoji = emojiToApi(b.emoji);
-  if (emoji) out.emoji = emoji;
+  const emoji2 = emojiToApi(b.emoji);
+  if (emoji2) out.emoji = emoji2;
   if (b.style === "link") {
     if (b.url) out.url = b.url;
   } else if (b.customId) {
@@ -285,8 +444,10 @@ function accessoryToApi(a) {
 }
 function childToApi(node) {
   switch (node.type) {
+    case "slot":
+      return { type: "dbx.slot", ...placement(node), ...node.pin && { dbx_pin: node.pin } };
     case "text":
-      return { type: 10, content: node.content };
+      return { type: 10, content: node.content, ...node.pin && { dbx_pin: node.pin } };
     case "separator":
       return { type: 14, divider: node.divider, spacing: node.spacing === "large" ? 2 : 1 };
     case "section":
@@ -441,7 +602,7 @@ function validateEmbedMessage(model, issues) {
   if (rows.length > LIMITS.actionRows) {
     issues.push({ level: "error", path: "Message", message: `Too many action rows: ${rows.length} of ${LIMITS.actionRows}.` });
   }
-  rows.forEach((row, i) => validateChild(row, `Action row ${i + 1}`, issues));
+  rows.forEach((row2, i) => validateChild(row2, `Action row ${i + 1}`, issues));
 }
 function validateButton(b, path, issues) {
   if (!b.label && !b.emoji) {
@@ -539,8 +700,8 @@ function buttonFromApi(c) {
   const style = STYLE_BY_VALUE[c.style] ?? "secondary";
   const b = { id: uid("btn"), style };
   if (c.label) b.label = c.label;
-  const emoji = emojiToString(c.emoji);
-  if (emoji) b.emoji = emoji;
+  const emoji2 = emojiToString(c.emoji);
+  if (emoji2) b.emoji = emoji2;
   if (style === "link") b.url = c.url ?? "https://";
   else b.customId = c.custom_id ?? "";
   if (c.disabled) b.disabled = true;
@@ -556,9 +717,12 @@ function accessoryFromApi(a) {
   };
 }
 function childFromApi(c) {
+  const pin = c?.dbx_pin === "top" || c?.dbx_pin === "bottom" ? { pin: c.dbx_pin } : {};
   switch (c?.type) {
+    case "dbx.slot":
+      return { type: "slot", id: uid("slot"), ...pin, ...placement(c) };
     case 10:
-      return { type: "text", id: uid("txt"), content: c.content ?? "" };
+      return { type: "text", id: uid("txt"), ...pin, content: c.content ?? "" };
     case 14:
       return { type: "separator", id: uid("sep"), divider: c.divider !== false, spacing: c.spacing === 2 ? "large" : "small" };
     case 9:
@@ -716,10 +880,12 @@ function applyVariableSamples(list, samples) {
   LIMITS,
   PERCENT_PLACEHOLDERS,
   ROOT_BLOCK_KINDS,
+  applyTemplatePins,
   applyVariableSamples,
   closingVariablePattern,
   countComponents,
   countEmbedChars,
+  countRendered,
   deserialize,
   emptyEmbedMessage,
   emptyMessage,
@@ -740,8 +906,11 @@ function applyVariableSamples(list, samples) {
   mergeVariables,
   messageFormat,
   partialVariablePattern,
+  placement,
+  resolveSlots,
   serialize,
   serializeJson,
+  sourceBlocks,
   startingMessage,
   substituteVariables,
   uid,

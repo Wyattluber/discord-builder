@@ -1,3 +1,5 @@
+import { D as DynamicSource } from './dynamic-DHQr2O3e.cjs';
+
 /** How a variable is written in a stored payload, e.g. `%name%` or `{{name}}`. */
 interface PlaceholderSyntax {
     open: string;
@@ -37,7 +39,15 @@ interface PreparedPayload {
     files: MessageFile[];
     allowedMentions: AllowedMentions;
 }
+
 interface PrepareOptions {
+    /** Supply sources now or explicitly defer resolution until after host decoration. */
+    sources?: DynamicSource[];
+    deferSlots?: boolean;
+    /** Trusted template supplying pinned text and placements for a server copy. */
+    trustedTemplate?: string | {
+        components?: unknown[];
+    } | null;
     syntax?: PlaceholderSyntax;
     media?: MediaResolver | null;
 }
@@ -99,7 +109,7 @@ declare function mentionsInTemplate(rawPayload: unknown): AllowedMentions;
  * object) with a `components` array, plus `content` and an `embeds` array
  * for a classic message.
  */
-declare function preparePayload(rawPayload: unknown, vars: Record<string, unknown>, { syntax, media }?: PrepareOptions): PreparedPayload;
+declare function preparePayload(rawPayload: unknown, vars: Record<string, unknown>, { syntax, media, sources, deferSlots, trustedTemplate }?: PrepareOptions): PreparedPayload;
 /**
  * A stored payload prepared for sending, or null when there is none, it
  * does not parse, or it renders to nothing: the caller then uses its

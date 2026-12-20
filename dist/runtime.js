@@ -1,3 +1,8 @@
+import {
+  applyTemplatePins,
+  resolveSlots
+} from "./chunk-UGUXH2JN.js";
+
 // src/runtime.ts
 var PERCENT_PLACEHOLDERS = { open: "%", close: "%" };
 var COMPONENTS_V2_FLAG = 1 << 15;
@@ -134,7 +139,11 @@ function cleanEmbeds(embeds, syntax = PERCENT_PLACEHOLDERS) {
     return ["title", "description", "fields", "image", "thumbnail", "author", "footer"].some((key) => key in embed);
   });
 }
+function hasSlots(nodes) {
+  return nodes.some((n) => n?.type === "dbx.slot" || n?.dbx_pin || Array.isArray(n?.components) && hasSlots(n.components));
+}
 function restBody(components, files, allowedMentions, edit = false) {
+  if (hasSlots(components)) throw new Error("Unresolved dynamic block");
   const body = {
     flags: COMPONENTS_V2_FLAG,
     components,
@@ -197,13 +206,18 @@ function mentionsInTemplate(rawPayload) {
   const users = [...new Set([...text.matchAll(/<@!?(\d+)>/g)].map((m) => m[1]))];
   return { parse, roles, users };
 }
-function preparePayload(rawPayload, vars, { syntax = PERCENT_PLACEHOLDERS, media = null } = {}) {
+function preparePayload(rawPayload, vars, { syntax = PERCENT_PLACEHOLDERS, media = null, sources, deferSlots, trustedTemplate } = {}) {
   const template = typeof rawPayload === "string" ? JSON.parse(rawPayload) : rawPayload;
-  const payload = substituteVars(template, vars, syntax);
+  const trusted = typeof trustedTemplate === "string" ? JSON.parse(trustedTemplate) : trustedTemplate;
+  const merged = trustedTemplate !== void 0 && Array.isArray(template?.components) ? { ...template, components: applyTemplatePins(template.components, trusted?.components) } : template;
+  const payload = substituteVars(merged, vars, syntax);
   const classic = Array.isArray(payload?.embeds);
   if (classic) payload.embeds = cleanEmbeds(payload.embeds, syntax);
   stripUnresolvedMedia(payload, syntax);
   stripUnresolvedLinks(payload, syntax);
+  if (!classic && !deferSlots && Array.isArray(payload?.components) && (sources || hasSlots(payload.components))) {
+    payload.components = resolveSlots(payload.components, sources ?? []);
+  }
   stripEmptyText(payload);
   const files = collectMediaAttachments(payload, media);
   return {
@@ -212,7 +226,7 @@ function preparePayload(rawPayload, vars, { syntax = PERCENT_PLACEHOLDERS, media
     content: classic && !blank(payload.content) ? payload.content : void 0,
     componentsV2: !classic,
     files,
-    allowedMentions: payload?.allowed_mentions ?? mentionsInTemplate(template)
+    allowedMentions: payload?.allowed_mentions ?? mentionsInTemplate(merged)
   };
 }
 function preparedOrNull(rawPayload, vars, options = {}) {

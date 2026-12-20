@@ -1,3 +1,7 @@
+import {
+  placement
+} from "./chunk-UGUXH2JN.js";
+
 // src/types.ts
 var BUTTON_STYLE_VALUES = {
   primary: 1,
@@ -119,7 +123,8 @@ var BLOCK_LABELS = {
   separator: "Separator",
   media_gallery: "Media gallery",
   file: "File",
-  action_row: "Action row"
+  action_row: "Action row",
+  slot: "Dynamic block"
 };
 var BLOCK_DESCRIPTIONS = {
   container: "Groups blocks in a box with an accent color.",
@@ -128,7 +133,8 @@ var BLOCK_DESCRIPTIONS = {
   separator: "Space or a divider line between blocks.",
   media_gallery: "One or more images in a gallery.",
   file: "Attaches a file to the message.",
-  action_row: "A row of up to 5 buttons."
+  action_row: "A row of up to 5 buttons.",
+  slot: "Live actions or content provided by this project."
 };
 function makeBlock(kind) {
   switch (kind) {
@@ -144,6 +150,8 @@ function makeBlock(kind) {
       return makeMediaGallery();
     case "file":
       return makeFile();
+    case "slot":
+      return { type: "slot", id: uid("slot"), source: "", layout: "auto", visible: 3 };
     case "action_row":
       return makeActionRow();
   }
@@ -216,8 +224,10 @@ function accessoryToApi(a) {
 }
 function childToApi(node) {
   switch (node.type) {
+    case "slot":
+      return { type: "dbx.slot", ...placement(node), ...node.pin && { dbx_pin: node.pin } };
     case "text":
-      return { type: 10, content: node.content };
+      return { type: 10, content: node.content, ...node.pin && { dbx_pin: node.pin } };
     case "separator":
       return { type: 14, divider: node.divider, spacing: node.spacing === "large" ? 2 : 1 };
     case "section":
@@ -487,9 +497,12 @@ function accessoryFromApi(a) {
   };
 }
 function childFromApi(c) {
+  const pin = c?.dbx_pin === "top" || c?.dbx_pin === "bottom" ? { pin: c.dbx_pin } : {};
   switch (c?.type) {
+    case "dbx.slot":
+      return { type: "slot", id: uid("slot"), ...pin, ...placement(c) };
     case 10:
-      return { type: "text", id: uid("txt"), content: c.content ?? "" };
+      return { type: "text", id: uid("txt"), ...pin, content: c.content ?? "" };
     case 14:
       return { type: "separator", id: uid("sep"), divider: c.divider !== false, spacing: c.spacing === 2 ? "large" : "small" };
     case 9:

@@ -162,3 +162,20 @@
   .dbx-write { font-size: 16px; }
   .dbx-sheet-toggle { position: sticky; bottom: 0; width: 100%; justify-content: center; padding: 10px; border-radius: 8px; background: #312843; color: #efe7ff; z-index: 1; }
 }
+
+.dbx-source { display: grid; min-width: 0; gap: 7px; color: #dbdee1; font-size: 14px; }
+.dbx-source-name { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #c6bbeb; font-weight: 550; }
+.dbx-source-row { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.dbx-source-row summary, .dbx-source-row span { display: flex; align-items: center; min-height: 32px; border-radius: 6px; background: #4e5058; color: white; font-size: 13px; font-weight: 550; padding: 5px 13px; gap: 5px; overflow-wrap: anywhere; }
+.dbx-source-row summary { list-style: none; cursor: pointer; }
+.dbx-source-row summary::-webkit-details-marker { display:none; }
+.dbx-source-row details[open] { width:100%; }
+.dbx-source-row details[open] summary { width:fit-content; }
+.dbx-source-row .dbx-options { display:grid; border-radius:6px; background:#1e1f22; padding:6px; margin-top:5px; max-height:220px; overflow:auto; }
+.dbx-options div { padding:5px 9px; overflow-wrap:anywhere; }
+.dbx-options small { display:block; color:#b5bac1; }
+.dbx-source-row details.dbx-dropdown { width:100%; max-width:430px; }
+.dbx-source-row .dbx-source-select { background: #1e1f22; justify-content: space-between; color: #b5bac1; width: 100%; max-width: 430px; min-height: 39px; }
+.dbx-slot-controls label { display: grid; gap: 6px; font-size: 13px; }
+.dbx-rights select { margin: 3px 0 8px; color: #eee; }
+.dbx-rights select, .dbx-slot-controls select { background: var(--color-muted); border: 1px solid var(--color-border); padding: 9px; border-radius: 7px; width: 100%; min-width: 0; }

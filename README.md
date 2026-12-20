@@ -209,3 +209,37 @@ with "Contents: read and write" on those repositories. Since it commits to
 them, pull before pushing there after a release. A project joins with one
 line in the workflow's matrix. To roll out a tag again (a project that
 failed, or one that just joined), run the workflow by hand with the tag.
+
+## Dynamic blocks and pinned template content
+
+Pass a list of `DynamicSource` objects to the `sources` prop of the editor and
+preview. Each source has a stable key, a label, and either actions or rendered
+content. A required source appears below old messages until an author places it.
+The visual editor can place it in the message or inside a container. Action
+IDs, availability and button behaviour belong to the host. A stored
+`dbx.slot` contains only the key and appearance settings.
+
+```ts
+const sources = [{
+  key: "menu.categories", label: "Categories", required: true,
+  overflow: true, select: { custom_id: "pick", placeholder: "Choose" },
+  actions: categories.map(c => ({
+    custom_id: "open:" + c.id, label: c.name, style: 1, value: String(c.id)
+  }))
+}];
+const prepared = preparePayload(serverCopy, vars, { sources, trustedTemplate });
+```
+
+Supply real actions at send time. Enable overflow only when the host handles
+menu action interactions. Large lists can use additional selects with suffixes
+`:1`, `:2` and so on. Enable `customize` and give actions stable keys to let
+authors set labels, emoji and colors.
+
+With `templateView.allowPins`, template authors can pin text and dynamic
+blocks to the top or bottom of the message or their container. Call
+`applyTemplatePins(copy.components, trustedTemplate.components)` before opening
+the server editor. Containers correspond by their order. Always load the
+trusted template independently on the server and pass it to the runtime.
+Pass null if there is no template. If the host needs to insert a footer before
+actions, use `deferSlots: true` and then call `resolveSlots(components, sources)`
+once. Never send stored templates containing editor metadata directly to Discord.

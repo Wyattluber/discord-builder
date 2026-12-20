@@ -165,3 +165,35 @@ test('template additions stay above the footer and moving them outside preserves
   await click('Undo');
   assert.equal(value.components[0].children[0].content, '## Title');
 });
+
+test('admin places a dynamic group, fixes it to the bottom and keeps it there on the server', async t => {
+  window.matchMedia = () => ({ matches:false, addEventListener(){}, removeEventListener(){} });
+  const root = createRoot(document.getElementById('app'));
+  t.after(() => act(async () => root.unmount()));
+  let value = { components: [makeContainer()] };
+  let server = false;
+  const sources = [{ key:'test', label:'Categories', required:true, overflow:true,
+    actions: Array.from({length:6}, (_, i) => ({label:'Topic '+i, style:1, custom_id:String(i)})) }];
+  const render = () => root.render(createElement(DiscordMessageBuilder, {
+    key:String(server), editor:'visual', value, sources, onChange:next => {value=next;render();},
+    templateView:{allowPins:true, server, switchTo:v => {server=v;render();}},
+  }));
+  await act(async () => render());
+  await click('Dynamic block');
+  await click('Buttons + ⋯');
+  await click('2');
+  const pin = document.querySelector('[aria-label="Server permissions"]');
+  await act(async () => {
+    pin.value = 'bottom';
+    pin.dispatchEvent(new window.Event('change', {bubbles:true}));
+  });
+  assert.equal(value.components[0].children.at(-1).pin,'bottom');
+  await click('Server');
+  await click('Text display');
+  assert.equal(value.components[0].children.at(-1).pin,'bottom');
+  assert.equal(document.querySelectorAll('[aria-label="Locked"]').length,1);
+  assert.equal(document.querySelector('.dbx-rights'),null);
+  await click('Test');
+  assert.equal(document.querySelectorAll('.dbx-source').length,1);
+  assert.equal(document.querySelectorAll('.dbx-options > div').length,4);
+});

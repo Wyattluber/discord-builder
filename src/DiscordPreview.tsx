@@ -4,6 +4,9 @@
 // something close to how Discord shows it.
 
 import { createContext, useContext } from "react";
+import { deserialize } from "./deserialize";
+import { SourceView, Sources, remaining } from "./Slots";
+import type { DynamicSource } from "./dynamic";
 import { ExternalLink } from "lucide-react";
 import { Markdown, renderInline, previewVars, type Mentions, type PreviewVars } from "./markdown";
 import { PERCENT_PLACEHOLDERS, variablePattern, type PlaceholderSyntax } from "./syntax";
@@ -147,7 +150,16 @@ function Gallery({ items, vars }: { items: MediaItem[]; vars: PreviewVars }) {
 
 export function Child({ node, vars }: { node: ContainerChild; vars: PreviewVars }) {
   const mentions = useContext(MentionsCtx);
+  const sources = useContext(Sources);
   switch (node.type) {
+    case "slot": {
+      const blocks = sources.find(s => s.key === node.source)?.content;
+      if (!blocks) return <SourceView node={node}/>;
+      return <div className="space-y-2">{deserialize(blocks).components.map((c, i) =>
+        c.type === "container" ? c.children.map((item, j) => item.type !== "slot" && <Child key={i+"-"+j} node={item} vars={vars}/>) :
+        c.type !== "slot" && <Child key={i} node={c} vars={vars}/>
+      )}</div>;
+    }
     case "text":
       return (
         <div className="text-sm text-[#dbdee1]">
@@ -379,6 +391,7 @@ export function DiscordPreview({
   botAvatar,
   watermark,
   watermarkPosition,
+  sources = [],
   renderBody,
   syntax = PERCENT_PLACEHOLDERS,
   className = "",
@@ -394,6 +407,7 @@ export function DiscordPreview({
    *  a message, sends it, and finds an extra line they did not put there. */
   watermark?: string | null;
   watermarkPosition?: "end" | "last-container";
+  sources?: DynamicSource[];
   renderBody?: (vars: PreviewVars) => React.ReactNode;
   className?: string;
 }) {
@@ -401,6 +415,7 @@ export function DiscordPreview({
   const markIndex = watermarkPosition === "last-container"
     ? model.components.map(n => n.type).lastIndexOf("container") : -1;
   return (
+    <Sources.Provider value={sources}>
     <MentionsCtx.Provider value={mentions}>
     <div className={`rounded-lg bg-[#313338] p-4 ${className}`}>
       <div className="flex gap-3">
@@ -434,11 +449,14 @@ export function DiscordPreview({
               {watermark && model.components.length === 0 && (
                 <div className="text-xs text-[#949ba4]">{watermark}</div>
               )}
+              {remaining(model, sources).filter(s => s.required).map(s =>
+                <SourceView key={s.key} source={s} node={{type:"slot",source:s.key,id:s.key}}/>)}
             </div>
           )}
         </div>
       </div>
     </div>
     </MentionsCtx.Provider>
+    </Sources.Provider>
   );
 }

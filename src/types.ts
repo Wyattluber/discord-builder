@@ -67,6 +67,7 @@ export interface ButtonNode {
 
 // ── leaf blocks ──────────────────────────────────────────────────
 export interface TextNode {
+  pin?: import("./pins").Pin;
   type: "text";
   id: Id;
   content: string;
@@ -142,6 +143,7 @@ export interface ContainerNode {
 
 /** Anything that may live inside a container (containers cannot nest). */
 export type ContainerChild =
+  | import("./dynamic").SlotNode
   | TextNode
   | SectionNode
   | SeparatorNode

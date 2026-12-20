@@ -1,12 +1,12 @@
 // Model → raw Discord API JSON, plus validation.
 //
-// `serialize(model)` returns `{ flags, components }` ready to spread into a
-// REST/discord.js send call:  channel.send(serialize(model))
+// Templates containing dynamic blocks or pins require preparePayload before sending.
 // A model in embed format returns `{ content?, embeds, components }` instead:
 // no flag, the embeds, and only the action rows under them.
 //
 // Pure TypeScript. No React, no discord.js.
 
+import { placement } from "./dynamic";
 import { IS_COMPONENTS_V2, LIMITS, messageFormat } from "./constants";
 import {
   BUTTON_STYLE_VALUES,
@@ -71,8 +71,10 @@ function accessoryToApi(a: SectionAccessory) {
 // ── leaf blocks ──────────────────────────────────────────────────
 function childToApi(node: ContainerChild): Record<string, unknown> {
   switch (node.type) {
+    case "slot":
+      return { type: "dbx.slot", ...placement(node), ...(node.pin && { dbx_pin: node.pin }) };
     case "text":
-      return { type: 10, content: node.content };
+      return { type: 10, content: node.content, ...(node.pin && { dbx_pin: node.pin }) };
     case "separator":
       return { type: 14, divider: node.divider, spacing: node.spacing === "large" ? 2 : 1 };
     case "section":

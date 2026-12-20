@@ -2,10 +2,11 @@
 // button bar inside a container.
 
 import type { ReactNode } from "react";
-import { Box, Image as ImageIcon, LayoutPanelTop, Minus, MousePointerClick, Paperclip, Plus, Type } from "lucide-react";
+import { Layers, Box, Image as ImageIcon, LayoutPanelTop, Minus, MousePointerClick, Paperclip, Plus, Type } from "lucide-react";
 import { BLOCK_DESCRIPTIONS, BLOCK_LABELS, type BlockKind } from "./constants";
 
 export const BLOCK_ICONS: Record<BlockKind, typeof Box> = {
+  slot: Layers,
   container: Box,
   text: Type,
   section: LayoutPanelTop,

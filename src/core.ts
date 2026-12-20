@@ -2,6 +2,8 @@
 // serializer and deserializer, the placeholder syntax and the variable
 // presets. No React, no DOM, so a bot or a server can use it as well.
 
+export * from "./dynamic";
+export { applyTemplatePins } from "./pins";
 export * from "./types";
 export * from "./constants";
 export * from "./serialize";
