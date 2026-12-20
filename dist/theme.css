@@ -111,7 +111,14 @@
 .dbx-container > .dbx-block, .dbx-locked { cursor: auto; }
 .dbx-block.dbx-box:not([data-selected=true]):has(.dbx-block:hover, .dbx-locked:hover) { outline: none; }
 .dbx-block[data-selected=true] { outline: 1px solid #ba9af6; outline-offset: 4px; }
-.dbx-root [data-over=true] { box-shadow: 0 -3px #ab8dff; }
+.dbx-locked { position: relative; }
+.dbx-root [data-insert]::after {
+  content: ""; position: absolute; pointer-events: none; z-index: 2;
+  left: 0; right: 0; height: 3px; border-radius: 2px; background: #ba9af6;
+}
+.dbx-root [data-insert=before]::after { top: -6px; }
+.dbx-root [data-insert=after]::after { bottom: -6px; }
+.dbx-container[data-over=true] { box-shadow: inset 0 0 0 2px #ba9af6; }
 .dbx-write { width: 100%; padding: 0; background: none; color: inherit; outline: 0; font: inherit; letter-spacing: inherit; cursor: text; }
 .dbx-grip { position: absolute; width: 20px; top: 0; right: 100%; opacity: 0; display: grid; place-items: center; height: 20px; color: #c3bdd5; }
 .dbx-studio .dbx-grip:enabled { cursor: grab; }

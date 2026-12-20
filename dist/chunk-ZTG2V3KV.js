@@ -148,9 +148,9 @@ function applyTemplatePins(components, trusted = []) {
   return insert(body, outer);
 }
 var pinOf = (n) => n.type === "slot" || n.type === "text" ? n.pin : void 0;
+var pinRank = (node) => pinOf(node) === "top" ? -1 : pinOf(node) === "bottom" ? 1 : 0;
 function order(nodes) {
-  const rank = (node) => pinOf(node) === "top" ? -1 : pinOf(node) === "bottom" ? 1 : 0;
-  return [...nodes].sort((a, b) => rank(a) - rank(b));
+  return [...nodes].sort((a, b) => pinRank(a) - pinRank(b));
 }
 function orderPins(next, previous) {
   const components = next.components.map((n) => n.type === "container" ? { ...n, children: order(n.children) } : n);
@@ -169,5 +169,6 @@ export {
   resolveSlots,
   applyTemplatePins,
   pinOf,
+  pinRank,
   orderPins
 };

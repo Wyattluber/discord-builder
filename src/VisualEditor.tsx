@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Box, ChevronDown, ChevronRight, Layers, Play, Server, ShieldCheck, SlidersHorizontal, GripVertical, LockKeyhole, Percent, Plus, Redo2, Trash2, Undo2, X } from "lucide-react";
-import { orderPins, pinOf, type Pin } from "./pins";
+import { orderPins, pinOf, pinRank, type Pin } from "./pins";
 import type { SlotNode } from "./dynamic";
 import { remaining, SlotSettings, SourceView } from "./Slots";
 import { AddComponentBar, AddComponentCards } from "./AddComponent";
@@ -153,24 +153,45 @@ export function VisualEditor({ preview, compact, automatic, history, issues, usa
     select({ id: node.id });
   }
 
-  function dropAt(target: string, before?: string) {
-    const accept = (event: React.DragEvent) => {
+  // Resolve the gap in the destination list, including its padding and footer.
+  // Ignore the moving block when calculating both the marker and insertion.
+  function dropZone(target: string, siblings: RootNode[]) {
+    function destination(event: React.DragEvent<HTMLElement>) {
       const node = dragging.current;
       if (!node || (isContainer(node) && target !== "root")) return;
       event.stopPropagation();
       event.preventDefault();
-      return node;
-    };
+      event.dataTransfer.dropEffect = "move";
+      const other = siblings.filter(n => n.id !== node.id);
+      const rank = pinRank(node);
+      const blocks = Array.from(event.currentTarget.children)
+        .filter(el => el.hasAttribute("data-block-id") && el.getAttribute("data-block-id") !== node.id);
+      let index = 0;
+      for (const sibling of other) {
+        // Match orderPins so a drop over locked content lands at the editable edge.
+        const neighbor = pinRank(sibling);
+        if (neighbor > rank) break;
+        if (neighbor === rank) {
+          const rect = blocks[index].getBoundingClientRect();
+          if (event.clientY < rect.top + rect.height / 2) break;
+        }
+        index++;
+      }
+      const before = other[index]?.id;
+      const marker = before ? "before:" + before : index ? "after:" + other[index - 1].id : "empty:" + target;
+      return { node, before, marker, unchanged: siblings.findIndex(n => n.id === node.id) === index };
+    }
     return {
-      onDragOver(event: React.DragEvent) {
-        if (accept(event)) setOver(before ?? "end-" + target);
+      onDragOver(event: React.DragEvent<HTMLElement>) {
+        const dest = destination(event);
+        if (dest) setOver(dest.unchanged ? "" : dest.marker);
       },
-      onDrop(event: React.DragEvent) {
-        const node = accept(event);
-        if (!node) return;
+      onDrop(event: React.DragEvent<HTMLElement>) {
+        const dest = destination(event);
+        if (!dest) return;
         dragging.current = null;
         setOver("");
-        relocate(node, target, before);
+        if (!dest.unchanged) relocate(dest.node, target, dest.before);
       },
     };
   }
@@ -256,11 +277,12 @@ export function VisualEditor({ preview, compact, automatic, history, issues, usa
       <div className="min-w-0 flex-1">{renderInline(watermark.replace(/^-# /, ""), vars, "fn")}</div>
       <LockKeyhole size={13} aria-label="Locked"/>
     </div>;
-    function block(n: RootNode, owner = "root"): ReactNode {
+    function block(n: RootNode): ReactNode {
       const box = isContainer(n);
+      const edge = over === "before:" + n.id ? "before" : over === "after:" + n.id ? "after" : undefined;
       const admin = templateView && !templateView.server;
       if (pinOf(n) && !admin && (n.type === "slot" || n.type === "text")) {
-        return <div key={n.id} className="dbx-locked flex items-center gap-2 py-1 text-sm text-[#dbdee1]">
+        return <div key={n.id} data-block-id={n.id} data-insert={edge} className="dbx-locked flex items-center gap-2 py-1 text-sm text-[#dbdee1]">
           <div className="min-w-0 flex-1"><Child node={n} vars={vars}/></div>
           <LockKeyhole size={13} aria-label="Locked"/>
         </div>;
@@ -271,26 +293,26 @@ export function VisualEditor({ preview, compact, automatic, history, issues, usa
           e.stopPropagation();
           dragging.current = n;
           e.dataTransfer.effectAllowed = "move";
-          e.dataTransfer.setData("text/plain", n.id);
+          e.dataTransfer.setData("application/x-dbx-block", n.id);
           e.dataTransfer.setDragImage(e.currentTarget.closest(".dbx-block")!, 12, 12);
         },
         onDragEnd() { dragging.current = null; setOver(""); },
       };
-      return <div key={n.id} {...dropAt(owner, n.id)} {...(!compact && n.type === "slot" ? drag : {})}
+      return <div key={n.id} data-block-id={n.id} data-insert={edge} {...(!compact && n.type === "slot" ? drag : {})}
         className={"dbx-block" + (box ? " dbx-box" : "")}
         onClick={box ? e => {
           const hit = e.target as Element;
           if (hit.closest(".dbx-block") === e.currentTarget && !hit.closest("button, a, .dbx-locked")) pick(n);
         } : undefined}
-        data-selected={n === selected && n.type !== "action_row"} data-over={over === n.id}>
+        data-selected={n === selected && n.type !== "action_row"}>
         {pinOf(n) && <LockKeyhole size={13} aria-label="Locked" className="float-right"/>}
         {!compact && <button type="button" title={"Move " + labels[n.type]} {...drag}
           className="dbx-grip" onClick={() => pick(n)}><GripVertical size={14}/></button>}
         {box ? (
-          <div className="dbx-container" {...dropAt(n.id)} data-over={over === "end-" + n.id}
+          <div className="dbx-container" {...dropZone(n.id, n.children)} data-over={over === "empty:" + n.id}
             style={{ borderLeft: n.accentColor != null ? "4px solid " + hexOf(n.accentColor) : undefined }}>
             <button type="button" className="dbx-handle" onClick={() => pick(n)}><Box size={13}/>{name(n)}</button>
-            {n.children.map(c => block(c, n.id))}
+            {n.children.map(block)}
             {n === markedContainer && mark}
             <div className="dbx-add-in">
               <AddComponentBar kinds={[...CHILD_BLOCK_KINDS, ...extra]} onAdd={k => pick(addChild(n.id, k), {}, true)}/>
@@ -299,11 +321,11 @@ export function VisualEditor({ preview, compact, automatic, history, issues, usa
         ) : content(n, vars)}
       </div>;
     }
-    return <div className="dbx-root">
+    return <div className="dbx-root" {...dropZone("root", roots)}>
       {model.components.map(n => block(n))}
       {markedContainer?.type !== "container" && mark}
       {automatic.map(n => block(n))}
-      <div className="dbx-outside" {...dropAt("root")} data-over={over === "end-root"}>
+      <div className="dbx-outside" data-over={over === "empty:root"}>
         <span className="dbx-handle"><Layers size={13}/> Outside</span>
         <button type="button" onClick={() => pick(addRoot("text"), {}, true)}>
           <Plus size={15}/> Drop here or add text outside

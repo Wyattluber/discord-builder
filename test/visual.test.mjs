@@ -326,3 +326,62 @@ for (const compact of [false,true]) {
     assert.equal(serialize(value).components[0].components.at(-1).items[0].components[0].content,'Here is the answer');
   });
 }
+
+for (const footer of ['watermark','locked','next block']) {
+  test('drop ticket categories immediately after Bug Report before ' + footer, async t => {
+    window.matchMedia = () => ({ matches:false, addEventListener(){}, removeEventListener(){} });
+    const root = createRoot(document.getElementById('app'));
+    t.after(() => act(async () => root.unmount()));
+    const container = makeContainer();
+    container.children = [
+      {type:'slot', id:'categories', source:'tickets.topics'},
+      {type:'text', id:'report', content:'### **Bug Report**\nPlease use /bugreport.'},
+    ];
+    if (footer !== 'watermark') container.children.push({type:'text',id:'footer',content:'Footer',
+      pin:footer === 'locked' ? 'bottom' : undefined});
+    let value = {components:[container]};
+    const order = () => value.components[0].children.map(n => n.id);
+    const original = order();
+    const render = () => root.render(createElement(DiscordMessageBuilder, {
+      editor:'visual', value, onChange: next => {value=next;render();},
+      watermark:footer === 'watermark' ? 'Powered by GuildOtter' : undefined, watermarkPosition:'last-container',
+      sources:[{key:'tickets.topics',label:'Ticket categories',required:true,actions:[{custom_id:'help',label:'Help',style:1}]}],
+    }));
+    await act(async () => render());
+    const find = id => document.querySelector('[data-block-id="'+id+'"]');
+    const drag = (el, type, clientY) => act(async () => {
+      const event = new window.MouseEvent(type, {clientY,bubbles:true,cancelable:true});
+      event.dataTransfer = {setData(){},setDragImage(){}};
+      el.dispatchEvent(event);
+    });
+    const layout = () => order().forEach((id,i) => {
+      find(id).getBoundingClientRect = () => ({top:i*100,height:90});
+    });
+    layout();
+    const report = find('report').querySelector('[role=textbox]');
+    await drag(find('categories'),'dragstart',40);
+    await drag(report,'dragover',165);
+    const marker = document.querySelector('[data-insert]');
+    assert.equal(marker.dataset.blockId,footer === 'watermark' ? 'report' : 'footer');
+    assert.equal(marker.dataset.insert,footer === 'watermark' ? 'after' : 'before');
+    await drag(report,'drop',165);
+    assert.deepEqual(order(),['report','categories',...original.slice(2)]);
+    assert.ok(!document.querySelector('[data-insert]'));
+    assert.equal(document.querySelectorAll('.dbx-source').length,1);
+    await click('Undo');
+    assert.deepEqual(order(),original);
+    await click('Redo');
+    layout();
+    await drag(find('categories'),'dragstart',145);
+    await drag(find('report'),'dragover',15);
+    assert.equal(find('report').dataset.insert,'before');
+    await drag(find('report'),'drop',15);
+    assert.deepEqual(order(),original);
+    layout();
+    const gap = footer === 'locked' ? find('footer') : document.querySelector('.dbx-container');
+    await drag(find('categories'),'dragstart',45);
+    await drag(gap,'dragover',footer === 'locked' ? 270 : 195);
+    await drag(gap,'drop',footer === 'locked' ? 270 : 195);
+    assert.deepEqual(order(),['report','categories',...original.slice(2)]);
+  });
+}

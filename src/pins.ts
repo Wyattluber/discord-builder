@@ -31,9 +31,9 @@ export function applyTemplatePins(components: Raw[], trusted: Raw[] = []): Raw[]
 }
 
 export const pinOf = (n: RootNode) => (n.type === "slot" || n.type === "text") ? n.pin : undefined;
+export const pinRank = (node: RootNode) => pinOf(node) === "top" ? -1 : pinOf(node) === "bottom" ? 1 : 0;
 function order<T extends RootNode>(nodes: T[]) {
-  const rank = (node: T) => pinOf(node) === "top" ? -1 : pinOf(node) === "bottom" ? 1 : 0;
-  return [...nodes].sort((a,b) => rank(a) - rank(b));
+  return [...nodes].sort((a,b) => pinRank(a) - pinRank(b));
 }
 
 /** The editable model keeps its IDs for inline selection and undo. */

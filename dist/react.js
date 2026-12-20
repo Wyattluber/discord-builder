@@ -39,15 +39,16 @@ import {
   validate,
   variablePattern,
   wrapVariable
-} from "./chunk-F6T7LUZH.js";
+} from "./chunk-ZZG2ZO5E.js";
 import {
   countRendered,
   orderPins,
   pinOf,
+  pinRank,
   placement,
   resolveSlots,
   sourceBlocks
-} from "./chunk-DISB4DMS.js";
+} from "./chunk-ZTG2V3KV.js";
 
 // src/DiscordMessageBuilder.tsx
 import { useMemo as useMemo3, useRef as useRef8, useState as useState12 } from "react";
@@ -2895,24 +2896,41 @@ function VisualEditor({
     history.commit({ ...model, components });
     select({ id: node.id });
   }
-  function dropAt(target, before) {
-    const accept = (event) => {
+  function dropZone(target, siblings) {
+    function destination(event) {
       const node = dragging.current;
       if (!node || isContainer(node) && target !== "root") return;
       event.stopPropagation();
       event.preventDefault();
-      return node;
-    };
+      event.dataTransfer.dropEffect = "move";
+      const other = siblings.filter((n2) => n2.id !== node.id);
+      const rank = pinRank(node);
+      const blocks = Array.from(event.currentTarget.children).filter((el) => el.hasAttribute("data-block-id") && el.getAttribute("data-block-id") !== node.id);
+      let index = 0;
+      for (const sibling of other) {
+        const neighbor = pinRank(sibling);
+        if (neighbor > rank) break;
+        if (neighbor === rank) {
+          const rect = blocks[index].getBoundingClientRect();
+          if (event.clientY < rect.top + rect.height / 2) break;
+        }
+        index++;
+      }
+      const before = other[index]?.id;
+      const marker = before ? "before:" + before : index ? "after:" + other[index - 1].id : "empty:" + target;
+      return { node, before, marker, unchanged: siblings.findIndex((n2) => n2.id === node.id) === index };
+    }
     return {
       onDragOver(event) {
-        if (accept(event)) setOver(before ?? "end-" + target);
+        const dest = destination(event);
+        if (dest) setOver(dest.unchanged ? "" : dest.marker);
       },
       onDrop(event) {
-        const node = accept(event);
-        if (!node) return;
+        const dest = destination(event);
+        if (!dest) return;
         dragging.current = null;
         setOver("");
-        relocate(node, target, before);
+        if (!dest.unchanged) relocate(dest.node, target, dest.before);
       }
     };
   }
@@ -3077,11 +3095,12 @@ function VisualEditor({
       /* @__PURE__ */ jsx14("div", { className: "min-w-0 flex-1", children: renderInline(watermark.replace(/^-# /, ""), vars, "fn") }),
       /* @__PURE__ */ jsx14(LockKeyhole2, { size: 13, "aria-label": "Locked" })
     ] });
-    function block(n2, owner = "root") {
+    function block(n2) {
       const box = isContainer(n2);
+      const edge = over === "before:" + n2.id ? "before" : over === "after:" + n2.id ? "after" : void 0;
       const admin = templateView && !templateView.server;
       if (pinOf(n2) && !admin && (n2.type === "slot" || n2.type === "text")) {
-        return /* @__PURE__ */ jsxs14("div", { className: "dbx-locked flex items-center gap-2 py-1 text-sm text-[#dbdee1]", children: [
+        return /* @__PURE__ */ jsxs14("div", { "data-block-id": n2.id, "data-insert": edge, className: "dbx-locked flex items-center gap-2 py-1 text-sm text-[#dbdee1]", children: [
           /* @__PURE__ */ jsx14("div", { className: "min-w-0 flex-1", children: /* @__PURE__ */ jsx14(Child, { node: n2, vars }) }),
           /* @__PURE__ */ jsx14(LockKeyhole2, { size: 13, "aria-label": "Locked" })
         ] }, n2.id);
@@ -3092,7 +3111,7 @@ function VisualEditor({
           e2.stopPropagation();
           dragging.current = n2;
           e2.dataTransfer.effectAllowed = "move";
-          e2.dataTransfer.setData("text/plain", n2.id);
+          e2.dataTransfer.setData("application/x-dbx-block", n2.id);
           e2.dataTransfer.setDragImage(e2.currentTarget.closest(".dbx-block"), 12, 12);
         },
         onDragEnd() {
@@ -3103,7 +3122,8 @@ function VisualEditor({
       return /* @__PURE__ */ jsxs14(
         "div",
         {
-          ...dropAt(owner, n2.id),
+          "data-block-id": n2.id,
+          "data-insert": edge,
           ...!compact && n2.type === "slot" ? drag : {},
           className: "dbx-block" + (box ? " dbx-box" : ""),
           onClick: box ? (e2) => {
@@ -3111,7 +3131,6 @@ function VisualEditor({
             if (hit.closest(".dbx-block") === e2.currentTarget && !hit.closest("button, a, .dbx-locked")) pick(n2);
           } : void 0,
           "data-selected": n2 === selected && n2.type !== "action_row",
-          "data-over": over === n2.id,
           children: [
             pinOf(n2) && /* @__PURE__ */ jsx14(LockKeyhole2, { size: 13, "aria-label": "Locked", className: "float-right" }),
             !compact && /* @__PURE__ */ jsx14(
@@ -3129,15 +3148,15 @@ function VisualEditor({
               "div",
               {
                 className: "dbx-container",
-                ...dropAt(n2.id),
-                "data-over": over === "end-" + n2.id,
+                ...dropZone(n2.id, n2.children),
+                "data-over": over === "empty:" + n2.id,
                 style: { borderLeft: n2.accentColor != null ? "4px solid " + hexOf(n2.accentColor) : void 0 },
                 children: [
                   /* @__PURE__ */ jsxs14("button", { type: "button", className: "dbx-handle", onClick: () => pick(n2), children: [
                     /* @__PURE__ */ jsx14(Box2, { size: 13 }),
                     name(n2)
                   ] }),
-                  n2.children.map((c2) => block(c2, n2.id)),
+                  n2.children.map(block),
                   n2 === markedContainer && mark,
                   /* @__PURE__ */ jsx14("div", { className: "dbx-add-in", children: /* @__PURE__ */ jsx14(AddComponentBar, { kinds: [...CHILD_BLOCK_KINDS, ...extra], onAdd: (k) => pick(addChild(n2.id, k), {}, true) }) })
                 ]
@@ -3148,11 +3167,11 @@ function VisualEditor({
         n2.id
       );
     }
-    return /* @__PURE__ */ jsxs14("div", { className: "dbx-root", children: [
+    return /* @__PURE__ */ jsxs14("div", { className: "dbx-root", ...dropZone("root", roots), children: [
       model.components.map((n2) => block(n2)),
       markedContainer?.type !== "container" && mark,
       automatic.map((n2) => block(n2)),
-      /* @__PURE__ */ jsxs14("div", { className: "dbx-outside", ...dropAt("root"), "data-over": over === "end-root", children: [
+      /* @__PURE__ */ jsxs14("div", { className: "dbx-outside", "data-over": over === "empty:root", children: [
         /* @__PURE__ */ jsxs14("span", { className: "dbx-handle", children: [
           /* @__PURE__ */ jsx14(Layers3, { size: 13 }),
           " Outside"
