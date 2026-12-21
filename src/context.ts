@@ -27,6 +27,8 @@ export interface SavedButtonAction {
 }
 
 export interface BuilderIntegrations {
+  /** Only hosts that handle string select interactions should enable this. */
+  allowDropdowns?: boolean;
   /** Channels a button may post to. */
   channels?: ChannelLite[];
   /**

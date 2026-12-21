@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Box, ChevronDown, ChevronRight, Layers, Play, Server, ShieldCheck, SlidersHorizontal, GripVertical, LockKeyhole, Percent, Plus, Redo2, Trash2, Undo2, X } from "lucide-react";
+import { useVisualEmbeds, type EmbedSelection } from "./VisualEmbeds";
+import { useBuilderIntegrations } from "./context";
 import { orderPins, pinOf, pinRank, type Pin } from "./pins";
 import type { SlotNode } from "./dynamic";
 import { remaining, SlotSettings, SourceView } from "./Slots";
@@ -23,7 +25,14 @@ export function useVisualHistory(value: MessageModel, change: (m: MessageModel) 
   const h = state.current;
   const valid = active && h.current === value;
   useEffect(() => {
-    if (!valid) state.current = { current: value, past: [], future: [] };
+    // The handlers in this render already point at h. Replacing the ref
+    // would leave them unable to commit the first edit after a format switch.
+    if (!valid) {
+      h.current = value;
+      h.past = [];
+      h.future = [];
+      lastGesture.current = undefined;
+    }
   }, [value, valid]);
   function apply(next: MessageModel, stack: MessageModel[], gesture?: symbol) {
     // All updates from one drag on the color surface form one undo step.
@@ -50,6 +59,7 @@ export function useVisualHistory(value: MessageModel, change: (m: MessageModel) 
 }
 
 type Props = {
+  textOnly: boolean;
   preview: ComponentProps<typeof DiscordPreview>;
   compact: boolean;
   history: ReturnType<typeof useVisualHistory>;
@@ -71,12 +81,13 @@ type Props = {
 };
 
 const icon = "dbx-icon";
-type Selection = { item?: string; id?: string; button?: string; line?: number };
+type Selection = EmbedSelection & { item?: string; button?: string; line?: number };
 const labels = { ...BLOCK_LABELS, text: "Text" };
 const isContainer = (n: RootNode): n is ContainerNode => n.type === "container";
 
-export function VisualEditor({ preview, compact, automatic, history, issues, usage, onUpload, onUploadFile,
+export function VisualEditor({ textOnly, preview, compact, automatic, history, issues, usage, onUpload, onUploadFile,
   updateNode, deleteNode, addRoot, addChild, moveFor, formatSwitch, templateView, paletteOpen, closePalette, openPalette }: Props) {
+  const { actionEditor } = useBuilderIntegrations();
   const { model, variables, watermark } = preview;
   const roots = automatic.length ? [...model.components, ...automatic] : model.components;
   const sources = preview.sources ?? [];
@@ -102,7 +113,16 @@ export function VisualEditor({ preview, compact, automatic, history, issues, usa
   const side = compact && (details || paletteOpen);
   const name = (c: ContainerNode) => "Container " + (containers.indexOf(c) + 1);
   const line = selection.line ?? 0;
-  const raw = selected?.type === "text" ? selected.content : selected?.type === "section" ? selected.texts[line] : undefined;
+  const embeds = useVisualEmbeds({
+    model, compact, variables, onUpload, inline, selection, history,
+    pick(next, inspect = false, focus = false) {
+      select(next);
+      setDetails(compact && inspect);
+      closePalette();
+      focusNew.current = focus;
+    },
+  });
+  const raw = embeds?.text?.value ?? (selected?.type === "text" ? selected.content : selected?.type === "section" ? selected.texts[line] : undefined);
 
   function pick(n: RootNode, sub: Omit<Selection, "id"> = {}, added = false) {
     focusNew.current = added && (n.type === "text" || n.type === "section");
@@ -128,7 +148,7 @@ export function VisualEditor({ preview, compact, automatic, history, issues, usa
     if (!field || raw == null) return;
     const { start, end } = field.getSelection();
     const next = raw.slice(0, start) + token + raw.slice(end);
-    if (next.length > 4000) return;
+    if (next.length > (embeds?.text?.max ?? 4000)) return;
     setDetails(false);
     // On compact screens the message is hidden behind the inspector.
     // Wait until it is visible to focus and restore the insertion point.
@@ -251,6 +271,9 @@ export function VisualEditor({ preview, compact, automatic, history, issues, usa
           <Accessory a={n.accessory} vars={vars}/>}
       </button>
     </div>;
+    if (n.type === "action_row" && n.select) return <button type="button" className="w-full text-left" onClick={() => pick(n)}>
+      <Child node={n} vars={vars}/>
+    </button>;
     if (n.type === "action_row") return <div className="dbx-buttons">
       {n.buttons.map(b => <button key={b.id} type="button" onClick={() => pick(n, { button: b.id })}
         aria-pressed={n === selected && (n.buttons.find(x => x.id === selection.button) ?? n.buttons[0]) === b}>
@@ -258,7 +281,7 @@ export function VisualEditor({ preview, compact, automatic, history, issues, usa
       </button>)}
       {n.buttons.length < LIMITS.actionRowButtons && <button type="button" title="Add button"
         className="dbx-plus" onClick={() => {
-          const b = makeButton();
+          const b = makeButton(actionEditor === null ? "link" : "primary");
           updateNode(n.id, { ...n, buttons: [...n.buttons, b] });
           pick(n, { button: b.id });
         }}><Plus size={16}/></button>}
@@ -321,6 +344,10 @@ export function VisualEditor({ preview, compact, automatic, history, issues, usa
         ) : content(n, vars)}
       </div>;
     }
+    if (embeds) return <div className="dbx-root">
+      {embeds.canvas(mark)}
+      <div className="dbx-root" {...dropZone("root", roots)}>{model.components.map(block)}</div>
+    </div>;
     return <div className="dbx-root" {...dropZone("root", roots)}>
       {model.components.map(n => block(n))}
       {markedContainer?.type !== "container" && mark}
@@ -344,9 +371,11 @@ export function VisualEditor({ preview, compact, automatic, history, issues, usa
     test(false);
   }
 
-  const title = selected?.type === "action_row"
-    ? (selected.buttons.find(b => b.id === selection.button) ?? selected.buttons[0])?.label || "Button"
-    : source?.label ?? (selected && labels[selected.type]);
+  const variableButton = raw != null && !!variables?.length && <button type="button" onMouseDown={e => e.preventDefault()}
+    onClick={paletteOpen ? closePalette : openPalette} className="dbx-link"><Percent size={14}/> Variables</button>;
+  const title = embeds?.title ?? (selected?.type === "action_row"
+    ? selected.select ? "Dropdown" : (selected.buttons.find(b => b.id === selection.button) ?? selected.buttons[0])?.label || "Button"
+    : source?.label ?? (selected && labels[selected.type]));
   return <div className="dbx-studio">
     <div className="dbx-tools">
       {formatSwitch}
@@ -373,10 +402,11 @@ export function VisualEditor({ preview, compact, automatic, history, issues, usa
       <div className="min-w-0" hidden={side}>
         <div className="dbx-caption">
           <span>{templateView?.server ? "Server version" : "Message"}</span>
-          <span className="font-normal normal-case">{usage.used} / {usage.max} {usage.unit}</span>
+          <span className="font-normal normal-case">{textOnly ? model.content?.length ?? 0 : usage.used} / {textOnly ? LIMITS.contentChars : usage.max} {usage.unit}</span>
         </div>
         <DiscordPreview {...preview} className="dbx-chat" renderBody={canvas}/>
-        <div className="dbx-add"><AddComponentCards kinds={[...ROOT_BLOCK_KINDS, ...extra]} onAdd={k => pick(addRoot(k), {}, true)}/></div>
+        {textOnly ? null : embeds ? embeds.addBar(() => pick(addRoot("action_row"), {}, true)) :
+        <div className="dbx-add"><AddComponentCards kinds={[...ROOT_BLOCK_KINDS, ...extra]} onAdd={k => pick(addRoot(k), {}, true)}/></div>}
       </div>
       <div className="dbx-side" hidden={compact && !side}>
         <div className="dbx-caption">Settings
@@ -384,7 +414,7 @@ export function VisualEditor({ preview, compact, automatic, history, issues, usa
             onClick={() => { setDetails(false); closePalette(); }}><X size={15}/></button>}
         </div>
         {paletteOpen && <VariablePalette variables={variables ?? []} onClose={closePalette} onInsert={raw != null ? insert : undefined}/>}
-        {selected && move ? <div key={selected.id} className="dbx-inspector">
+        {embeds?.title ? embeds.inspector(variableButton) : selected && move ? <div key={selected.id} className="dbx-inspector">
           <div className="dbx-path">
             {parent ? <button type="button" onClick={() => pick(parent)}>{name(parent)}</button> : "Message"}
             <ChevronRight size={13}/>{labels[selected.type]}
@@ -394,8 +424,7 @@ export function VisualEditor({ preview, compact, automatic, history, issues, usa
             <button type="button" className={icon} title="Move up" disabled={!move.canUp} onClick={move.up}><ArrowUp size={16}/></button>
             <button type="button" className={icon} title="Move down" disabled={!move.canDown} onClick={move.down}><ArrowDown size={16}/></button>
           </div>
-          {raw != null && !!variables?.length && <button type="button" onMouseDown={e => e.preventDefault()}
-            onClick={paletteOpen ? closePalette : openPalette} className="dbx-link"><Percent size={14}/> Variables</button>}
+          {variableButton}
           {inspector(selected)}
           {selected.type !== "container" && containers.length > 0 && <label className="dbx-position">Position
             <span>
@@ -424,7 +453,7 @@ export function VisualEditor({ preview, compact, automatic, history, issues, usa
           </button>}
         </div> : <div className="dbx-inspector text-muted-foreground">Select a block to edit it. Write directly in the message.</div>}
       </div>
-      {compact && selected && !side && <button type="button" className="dbx-sheet-toggle" onClick={() => setDetails(true)}>
+      {compact && (selected || embeds?.title) && !side && <button type="button" className="dbx-sheet-toggle" onClick={() => setDetails(true)}>
         <SlidersHorizontal size={15}/> {title} · Settings
       </button>}
     </div> : <div className={device === "mobile" ? "mx-auto max-w-[390px]" : "mx-auto max-w-3xl"}>

@@ -174,3 +174,14 @@ test("emoji search finds by keyword and by shortcode prefix", async () => {
   assert.ok(hits[0].shortcode.startsWith("smil"));
   assert.deepEqual(searchShortcodes(""), []);
 });
+
+test('string select and published timestamp survive opening an embed for editing', () => {
+  const menu = { type: 3, custom_id: 'ticket', placeholder: 'Choose', options: [{ label: 'Help', value: 'help' }] };
+  const embed = { title: 'Help', timestamp: '2026-01-02T03:04:05.000Z' };
+  const raw = { embeds: [embed], components: [{ type: 1, components: [menu] }] };
+  const model = deserialize(raw);
+  assert.deepEqual(JSON.parse(JSON.stringify(serialize(model))), raw);
+  assert.deepEqual(validate(model), []);
+  model.components[0].select.options.push({ label: 'Duplicate', value: 'help' });
+  assert.ok(validate(model).some(issue => issue.message.includes('unique')));
+});

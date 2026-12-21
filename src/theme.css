@@ -207,3 +207,28 @@
 .dbx-item-tools button:disabled { opacity: .35; }
 .dbx-item-tabs button[aria-pressed=true] { background: #8b35e0; color: white; }
 .dbx-test a { pointer-events: none; }
+
+/* Classic messages use the same studio and controls as V2 blocks. */
+.dbx-embed { margin: 8px 0; gap: 12px; cursor: default; }
+.dbx-embed-main, .dbx-byline { display: flex; gap: 10px; align-items: flex-start; }
+.dbx-byline { align-items: center; font-size: 12px; }
+.dbx-byline > img { border-radius: 50%; width: 22px; height: 22px; object-fit: cover; }
+.dbx-embed-line { position: relative; min-width: 0; flex: 1; border-radius: 3px; }
+.dbx-embed-line:hover { outline: 1px dashed #ffffff44; outline-offset: 3px; }
+.dbx-embed-line[data-editing=true] { outline: 1px solid #ba9af6; outline-offset: 3px; }
+.dbx-embed .dbx-title { font-size: 17px; font-weight: 700; color: white; }
+.dbx-embed .dbx-name, .dbx-embed .dbx-author { font-weight: 600; color: white; }
+.dbx-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px 21px; }
+.dbx-field { grid-column: 1/-1; display: flex; flex-direction: column; gap: 6px; }
+.dbx-field[data-inline=true] { grid-column: auto; }
+.dbx-embed .dbx-picture { border-radius: 5px; overflow: hidden; max-width: 100%; }
+.dbx-embed .dbx-picture:hover { outline: 1px solid #ba9af6; }
+.dbx-embed .dbx-thumbnail { width: min(80px,26%); }
+.dbx-embed .dbx-thumbnail img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+.dbx-embed .dbx-image { align-self: flex-start; }
+.dbx-embed .dbx-image img { max-height: 340px; object-fit: contain; }
+.dbx-add button { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 600px) {
+  .dbx-fields { grid-template-columns: minmax(0,1fr); }
+  .dbx-embed { padding: 14px 11px; }
+}

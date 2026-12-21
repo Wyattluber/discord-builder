@@ -129,6 +129,12 @@ export interface ActionRowNode {
   type: "action_row";
   id: Id;
   buttons: ButtonNode[];
+  /** Discord string select, mutually exclusive with buttons. */
+  select?: {
+    custom_id: string; placeholder?: string; disabled?: boolean;
+    min_values?: number; max_values?: number;
+    options: { label: string; value: string; description?: string; default?: boolean; emoji?: object }[];
+  };
 }
 
 // ── container (root only) ────────────────────────────────────────
@@ -210,6 +216,8 @@ export interface EmbedNode {
   footer: EmbedFooter;
   /** Shows the time the message is sent (stored as "now", filled in at send). */
   timestamp: boolean;
+  /** Original time when editing an already published Discord embed. */
+  timestampValue?: string;
 }
 
 export interface MessageModel {

@@ -90,6 +90,12 @@ function childFromApi(c: Raw): ContainerChild | null {
     case 13:
       return { type: "file", id: uid("file"), url: c.file?.url ?? "attachment://", spoiler: !!c.spoiler };
     case 1:
+      if (c.components?.[0]?.type === 3 && Array.isArray(c.components[0].options)) {
+        const { custom_id, placeholder, options, disabled, min_values, max_values } = c.components[0];
+        return { type: "action_row", id: uid("row"), buttons: [],
+          select: { custom_id: str(custom_id), placeholder, disabled, min_values, max_values,
+            options: options.map((o: Raw) => ({ ...o, label: str(o?.label), value: str(o?.value) })) } };
+      }
       return {
         type: "action_row",
         id: uid("row"),
@@ -134,6 +140,7 @@ function embedFromApi(e: Raw): EmbedNode {
     footer: { text: str(e?.footer?.text), iconUrl: str(e?.footer?.icon_url) },
     // "now" as stored, or the ISO time of a message fetched from Discord
     timestamp: !!e?.timestamp,
+    ...(typeof e?.timestamp === "string" && !Number.isNaN(Date.parse(e.timestamp)) ? { timestampValue: e.timestamp } : {}),
   };
 }
 

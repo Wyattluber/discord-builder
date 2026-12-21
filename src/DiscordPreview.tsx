@@ -223,6 +223,9 @@ export function Child({ node, vars }: { node: ContainerChild; vars: PreviewVars 
         </div>
       );
     case "action_row":
+      if (node.select) return <div className="flex items-center justify-between rounded bg-[#1e1f22] px-3 py-2 text-sm text-[#b5bac1]">
+        {node.select.placeholder || "Select an option"}<span aria-hidden>▾</span>
+      </div>;
       return (
         <div className="flex flex-wrap gap-2">
           {node.buttons.map((b) => (
@@ -358,7 +361,7 @@ function Embed({ embed: e, vars, footnote }: { embed: EmbedNode; vars: PreviewVa
               {footer && note && " · "}
               {note}
               {(footer || note) && e.timestamp && <span className="mx-1">•</span>}
-              {e.timestamp && `Today at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}
+              {e.timestamp && e.timestampValue ? new Date(e.timestampValue).toLocaleString() : e.timestamp && `Today at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}
             </span>
           </div>
         )}

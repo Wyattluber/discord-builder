@@ -107,7 +107,7 @@ function childToApi(node: ContainerChild): Record<string, unknown> {
       return out;
     }
     case "action_row":
-      return { type: 1, components: node.buttons.map(buttonToApi) };
+      return { type: 1, components: node.select ? [{ ...node.select, type: 3 }] : node.buttons.map(buttonToApi) };
   }
 }
 
@@ -153,7 +153,7 @@ function embedToApi(e: EmbedNode): Record<string, unknown> {
     if (e.footer.iconUrl) footer.icon_url = e.footer.iconUrl;
     out.footer = footer;
   }
-  if (e.timestamp) out.timestamp = "now";
+  if (e.timestamp) out.timestamp = e.timestampValue ?? "now";
   if (e.color != null) out.color = e.color;
   return out;
 }
@@ -187,7 +187,7 @@ export function countComponents(nodes: RootNode[]): number {
     if (node.type === "container") n += countComponents(node.children);
     if (node.type === "collapsible") for (const item of node.items) n += countComponents(item.children);
     if (node.type === "section") n += node.texts.length + 1;
-    if (node.type === "action_row") n += node.buttons.length;
+    if (node.type === "action_row") n += node.select ? 1 : node.buttons.length;
   }
   return n;
 }
@@ -314,6 +314,20 @@ function validateChild(node: ContainerChild, path: string, issues: ValidationIss
       }
       break;
     case "action_row":
+      if (node.select) {
+        const { custom_id, placeholder, options, min_values = 1, max_values = 1 } = node.select;
+        const fail = (message: string) => issues.push({ level: "error", path, message });
+        if (node.buttons.length) fail("A dropdown needs its own row.");
+        if (!custom_id.trim() || custom_id.length > 100) fail("Dropdown ID must contain 1 to 100 characters.");
+        if ((placeholder?.length ?? 0) > 150) fail("Dropdown placeholder exceeds 150 characters.");
+        if (!options.length || options.length > 25) fail("A dropdown needs 1 to 25 options.");
+        if (min_values < 0 || min_values > max_values || max_values < 1 || max_values > options.length)
+          fail("The selection limits must fit the number of options.");
+        if (new Set(options.map(o => o.value)).size !== options.length) fail("Option values must be unique.");
+        if (options.some(o => !o.label.trim() || !o.value.trim() || o.label.length > 100 || o.value.length > 100 || (o.description?.length ?? 0) > 100))
+          fail("Each option needs a label and value. Each field can contain up to 100 characters.");
+        break;
+      }
       if (node.buttons.length < 1 || node.buttons.length > LIMITS.actionRowButtons)
         issues.push({ level: "error", path, message: `Action row needs 1 to ${LIMITS.actionRowButtons} buttons.` });
       node.buttons.forEach((b, i) => validateButton(b, `${path} › button ${i + 1}`, issues));

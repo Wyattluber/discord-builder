@@ -26,10 +26,20 @@ npm install github:Wyattluber/discord-builder#v1.6.0
 ## In a dashboard
 
 The default editor is `classic`. Use `editor="visual"` on
-`DiscordMessageBuilder` to edit Components V2 in the preview. Switch the prop
+`DiscordMessageBuilder` to edit text, embeds and Components V2 in the preview. Switch the prop
 on the same mounted builder and keep the controlled `value` to carry edits
 across. The selection and undo history are local to the visual session.
-Both editors use the same payload. Classic embeds keep their existing form.
+Both editors use the same payload. Select an embed or field to edit its
+settings. Type in the message, drag by the grips or use the move arrows.
+With both formats enabled, the first switch carries over the leading text.
+After that, each tab retains its own draft. Only the active format is sent.
+Remount with a fresh React key when loading another message or template.
+
+Use `formats={["text"]}` for a simple inline message without a composer,
+embed controls or a format switch. This uses the classic wire format with
+an empty embeds array. A host that handles Discord string select interactions
+can offer dropdowns under embeds via `integrations={{ allowDropdowns: true }}`.
+An action editor set to null defaults new button rows to links.
 
 The host chooses who sees the switch. Send only the message payload to
 Discord. Supply the server-managed footer separately with `watermark` and

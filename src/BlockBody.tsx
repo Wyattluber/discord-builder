@@ -197,6 +197,27 @@ function SectionBody({ node, onChange, variables, onUpload, inline }: { inline?:
 }
 
 function ActionRowBody({ node, onChange, variables }: { node: ActionRowNode; onChange: (n: ActionRowNode) => void; variables?: TemplateVariable[] }) {
+  if (node.select) {
+    const menu = node.select;
+    const set = (patch: Partial<typeof menu>) => onChange({ ...node, select: { ...menu, ...patch } });
+    return <div className="space-y-3">
+      <TextField label="Dropdown ID" value={menu.custom_id} max={100} onChange={custom_id => set({ custom_id })}/>
+      <TextField label="Placeholder" value={menu.placeholder ?? ""} max={150} onChange={placeholder => set({ placeholder })}/>
+      <SwitchRow label="Disabled" checked={!!menu.disabled} onChange={disabled => set({ disabled })}/>
+      {menu.options.map((o, i) => {
+        const edit = (values: Partial<typeof o>) => set({ options: menu.options.map(item => item === o ? { ...o, ...values } : item) });
+        return <div key={i} className="space-y-2 border-t border-border pt-3">
+          <TextField label={"Option " + (i + 1)} value={o.label} max={100} onChange={label => edit({ label })}/>
+          <TextField label="Value" value={o.value} max={100} onChange={value => edit({ value })}/>
+          <TextField label="Description" value={o.description ?? ""} max={100} onChange={description => edit({ description: description || undefined })}/>
+          {menu.options.length > 1 && <button type="button" className="dbx-remove"
+            onClick={() => set({ options: menu.options.filter(item => item !== o) })}>Remove option</button>}
+        </div>;
+      })}
+      {menu.options.length < 25 && <button type="button" className="dbx-link"
+        onClick={() => set({ options: [...menu.options, { label: "", value: "" }] })}>+ Option</button>}
+    </div>;
+  }
   return (
     <div className="space-y-3">
       {node.buttons.map((b, i) => (

@@ -35,6 +35,8 @@ import {
   ROOT_BLOCK_KINDS,
   emptyEmbedMessage,
   hexOf,
+  makeButton,
+  makeText,
   makeBlock,
   makeChildBlock,
   messageFormat,
@@ -48,7 +50,7 @@ const ROOT_ZONE = "root";
 
 // Embed first: the familiar kind, the one most people start from
 const FORMAT_OPTIONS: { value: MessageFormat; label: string }[] = [
-  { value: "embeds", label: "Embed" },
+  { value: "embeds", label: "Embeds" },
   { value: "components", label: "Components" },
 ];
 
@@ -81,6 +83,7 @@ function summarize(node: RootNode): string {
     case "separator":
       return node.divider ? "divider" : "spacing";
     case "action_row":
+      if (node.select) return node.select.placeholder || "Dropdown";
       return `${node.buttons.length} button${node.buttons.length !== 1 ? "s" : ""}`;
     case "media_gallery":
       return `${node.items.length} image${node.items.length !== 1 ? "s" : ""}`;
@@ -90,7 +93,7 @@ function summarize(node: RootNode): string {
 }
 
 export interface DiscordMessageBuilderProps {
-  /** Opt into editing Components V2 in the message itself. Embeds keep their own editor. */
+  /** Edit both message formats directly in their preview. */
   editor?: "classic" | "visual";
   sources?: DynamicSource[];
   /** Optional, host-controlled scratch copy for comparing the server editing experience. */
@@ -100,7 +103,7 @@ export interface DiscordMessageBuilderProps {
   /** What the editor offers: Components V2 blocks, classic embeds, or both
    *  with a switch. Defaults to components only. A stored message in a
    *  format left out here still opens, in its own format. */
-  formats?: MessageFormat[];
+  formats?: MessageFormat[] | ["text"];
   variables?: TemplateVariable[];
   /** How a variable is written in a text; defaults to %name%. */
   syntax?: PlaceholderSyntax;
@@ -126,20 +129,24 @@ export interface DiscordMessageBuilderProps {
 const DEFAULT_FORMATS: MessageFormat[] = ["components"];
 
 export function DiscordMessageBuilder({ value: incoming, onChange, editor = "classic", sources = [], templateView, formats = DEFAULT_FORMATS, variables, syntax = PERCENT_PLACEHOLDERS, sampleOverrides, onUploadImage, onUploadFile, botName, botAvatar, watermark, watermarkPosition, integrations, className = "" }: DiscordMessageBuilderProps) {
-  const offered = formats.length > 0 ? formats : DEFAULT_FORMATS;
+  const textOnly = formats[0] === "text";
+  const offered: MessageFormat[] = formats[0] === "text" ? ["embeds"] : formats.length > 0 ? formats as MessageFormat[] : DEFAULT_FORMATS;
   // A blank starter in a format the host does not offer (a fallback built
   // with startingMessage on an embeds-only page) opens as an empty message in
   // the first format it does; anything with content opens as it is. Keyed on
   // the joined list, so an inline `formats` array does not mint new ids.
   const stored = useMemo(
-    () => (offered.includes(messageFormat(incoming)) || !isBlankMessage(incoming) ? incoming : blankMessage(offered[0])),
-    [incoming, offered.join()],
+    () => {
+      if (textOnly && (messageFormat(incoming) !== "embeds" || incoming.embeds?.length) && isBlankMessage(incoming)) return { format: "embeds" as const, content: "", embeds: [], components: [] };
+      return offered.includes(messageFormat(incoming)) || !isBlankMessage(incoming) ? incoming : blankMessage(offered[0]);
+    },
+    [incoming, offered.join(), textOnly],
   );
   const format = messageFormat(stored);
-  const visual = editor === "visual" && format === "components";
+  const visual = editor === "visual" || textOnly;
   // Give automatic actions the same editing surface as explicit placements.
   // Stable IDs keep selection intact even when the host refreshes the list.
-  const automatic: SlotNode[] = visual ? remaining(stored, sources).filter(s => s.required).map(s => ({
+  const automatic: SlotNode[] = visual && format === "components" ? remaining(stored, sources).filter(s => s.required).map(s => ({
     type: "slot", id: "automatic:" + s.key, source: s.key, layout: "auto", visible: 3,
   })) : [];
   const value = automatic.length ? { ...stored, components: [...stored.components, ...automatic] } : stored;
@@ -150,7 +157,18 @@ export function DiscordMessageBuilder({ value: incoming, onChange, editor = "cla
   const switchFormat = (next: MessageFormat) => {
     if (next === format) return;
     stash.current[format] = stored;
-    onChange(stash.current[next] ?? blankMessage(next));
+    setPaletteOpen(false);
+    const previous = stash.current[next];
+    if (previous) return onChange(previous);
+    // Seed each format once from the draft. Rich blocks stay in their tab.
+    const starter = blankMessage(next);
+    if (next === "components" && stored.content) {
+      starter.components = [makeText(stored.content)];
+    } else if (next === "embeds") {
+      const first = stored.components[0];
+      if (first?.type === "text") starter.content = first.content;
+    }
+    onChange(starter);
   };
 
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -229,6 +247,7 @@ export function DiscordMessageBuilder({ value: incoming, onChange, editor = "cla
 
   function addRoot(kind: BlockKind) {
     const block = makeBlock(kind);
+    if (block.type === "action_row" && integrations?.actionEditor === null) block.buttons = [makeButton("link")];
     if (block.type === "slot") block.source = remaining(value, sources)[0]?.key ?? "";
     set(append(stored.components, block));
     return block;
@@ -375,14 +394,14 @@ export function DiscordMessageBuilder({ value: incoming, onChange, editor = "cla
     <MentionNamesContext.Provider value={previewMentions}>
     <div className={className}>
       {visual ? (
-        <VisualEditor
+        <VisualEditor key={format} textOnly={textOnly}
           preview={{ model: stored, sources, variables: allVariables, syntax, mentions: previewMentions, botName, botAvatar, watermark, watermarkPosition }}
           automatic={automatic} history={history} compact={compact} issues={issues} usage={usage}
           onUpload={onUploadImage} onUploadFile={onUploadFile}
           updateNode={updateNode} deleteNode={deleteNode} addRoot={addRoot} addChild={addChild}
           moveFor={movePropsFor}
           formatSwitch={switchable.length > 1 && <SegmentToggle options={switchable} value={format} onChange={switchFormat} />}
-          templateView={templateView} paletteOpen={paletteOpen} closePalette={() => setPaletteOpen(false)}
+          templateView={format === "components" ? templateView : undefined} paletteOpen={paletteOpen} closePalette={() => setPaletteOpen(false)}
           openPalette={() => setPaletteOpen(true)}
         />
       ) : <>

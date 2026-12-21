@@ -128,6 +128,8 @@ interface SavedButtonAction {
     action: ButtonActionData;
 }
 interface BuilderIntegrations {
+    /** Only hosts that handle string select interactions should enable this. */
+    allowDropdowns?: boolean;
     /** Channels a button may post to. */
     channels?: ChannelLite[];
     /**
@@ -179,7 +181,7 @@ declare const BuilderContext: react.Context<BuilderIntegrations>;
 declare const SyntaxContext: react.Context<PlaceholderSyntax>;
 
 interface DiscordMessageBuilderProps {
-    /** Opt into editing Components V2 in the message itself. Embeds keep their own editor. */
+    /** Edit both message formats directly in their preview. */
     editor?: "classic" | "visual";
     sources?: DynamicSource[];
     /** Optional, host-controlled scratch copy for comparing the server editing experience. */
@@ -194,7 +196,7 @@ interface DiscordMessageBuilderProps {
     /** What the editor offers: Components V2 blocks, classic embeds, or both
      *  with a switch. Defaults to components only. A stored message in a
      *  format left out here still opens, in its own format. */
-    formats?: MessageFormat[];
+    formats?: MessageFormat[] | ["text"];
     variables?: TemplateVariable[];
     /** How a variable is written in a text; defaults to %name%. */
     syntax?: PlaceholderSyntax;

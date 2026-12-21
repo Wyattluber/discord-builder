@@ -395,3 +395,89 @@ for (const footer of ['watermark','locked','next block']) {
     assert.deepEqual(order(),['report','categories',...original.slice(2)]);
   });
 }
+
+for (const compact of [false, true]) {
+  test('visual embeds keep text, fields, rich drafts and button rows (' + (compact ? 'compact' : 'desktop') + ')', async t => {
+    window.matchMedia = () => ({ matches: compact, addEventListener() {}, removeEventListener() {} });
+    let value = { components: [{ type: 'text', id: 'initial', content: 'Draft' }] };
+    const root = createRoot(document.getElementById('app'));
+    t.after(() => act(async () => root.unmount()));
+    const render = () => root.render(createElement(DiscordMessageBuilder, {
+      value, editor: 'visual', formats: ['components', 'embeds'], integrations: { allowDropdowns: true },
+      onChange: next => { value = next; render(); },
+    }));
+    async function write(label, text) {
+      const field = [...document.querySelectorAll('[role=textbox][aria-label="' + label + '"]')].at(-1);
+      assert.ok(field, label);
+      await act(async () => field.focus());
+      await act(async () => {
+        field.textContent = text;
+        field.dispatchEvent(new window.Event('input', { bubbles: true }));
+      });
+    }
+    await act(async () => render());
+    await click('Embeds');
+    assert.equal(value.content, 'Draft');
+    await write('Title', 'Welcome');
+    await write('Description', 'Description here');
+    await click('+ Author');
+    await write('Author', 'Staff');
+    await click('+ Footer');
+    await write('Footer', 'Server');
+    await click('+ Field');
+    await write('Field name', 'First');
+    await write('Field value', 'Hello');
+    await click('+ Field');
+    await write('Field name', 'Second');
+    if (compact) await click(document.querySelector('.dbx-sheet-toggle'));
+    await click('Move up');
+    assert.equal(value.embeds[0].fields[0].name, 'Second');
+    await click('Undo');
+    assert.equal(value.embeds[0].fields[0].name, 'First');
+    await click('Redo');
+    assert.equal(value.embeds[0].fields[0].name, 'Second');
+    if (compact) await click(document.querySelector('[aria-label="Back to message"]'));
+    await click('Embed');
+    assert.equal(value.embeds.length, 2);
+    await click('Undo');
+    assert.equal(value.embeds.length, 1);
+    await click('Action row');
+    assert.equal(serialize(value).components[0].components[0].type, 2);
+    if (compact) await click(document.querySelector('[aria-label="Back to message"]'));
+    await click('Dropdown');
+    assert.equal(serialize(value).components[1].components[0].type, 3);
+    await click('Test');
+    await click('Mobile');
+    assert.equal(document.querySelector('[role=textbox]'), null);
+    assert.ok(document.body.textContent.includes('Welcome'));
+    await click('Components');
+    assert.equal(value.components[0].content, 'Draft');
+    await click('Embeds');
+    const raw = serialize(value);
+    assert.equal(raw.embeds[0].author.name, 'Staff');
+    assert.equal(raw.embeds[0].footer.text, 'Server');
+    assert.equal(raw.content, 'Draft');
+    assert.equal(raw.components.length, 2);
+    assert.equal(raw.flags, undefined);
+  });
+}
+
+test('host can request plain text without an embed or format switch', async t => {
+  window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+  const root = createRoot(document.getElementById('app'));
+  t.after(() => act(async () => root.unmount()));
+  let value = { components: [] };
+  const render = () => root.render(createElement(DiscordMessageBuilder, {
+    value, formats: ['text'], onChange: next => { value = next; render(); },
+  }));
+  await act(async () => render());
+  assert.equal(document.querySelectorAll('[role=textbox]').length, 1);
+  assert.ok(!button('Embeds') && !button('Components') && !button('Embed') && !button('Action row'));
+  const box = document.querySelector('[role=textbox]');
+  await act(async () => {
+    box.focus();
+    box.textContent = 'Only text';
+    box.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  assert.deepEqual(serialize(value), { content: 'Only text', embeds: [], components: [] });
+});
