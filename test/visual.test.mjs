@@ -62,7 +62,7 @@ for (const compact of [false, true]) {
     assert.equal(value.components[0].children[0].content.length, text.length + 6);
     await click('Undo');
     assert.equal(value.components[0].children[0].content, text);
-    await click('Test');
+    await click('Preview');
     await click('Mobile');
     assert.ok(document.body.textContent.includes('Wyatt'));
     assert.ok(!document.body.textContent.includes('##'));
@@ -145,7 +145,7 @@ test('template additions stay above the footer and moving them outside preserves
     templateView: { server: false, switchTo() {}, footerToken: '%branding%' },
   }));
   await act(async () => render());
-  assert.ok(button('Template') && button('Server') && button('Test'));
+  assert.ok(button('Template') && button('Server') && button('Preview'));
   await click('Text display');
   const children = value.components[0].children;
   assert.deepEqual(children.map(n => n.type), ['text', 'text', 'separator', 'text']);
@@ -201,7 +201,7 @@ test('admin places a dynamic group, fixes it to the bottom and keeps it there on
   assert.equal(value.components[0].children.at(-1).pin,'bottom');
   assert.equal(document.querySelectorAll('[aria-label="Locked"]').length,1);
   assert.equal(document.querySelector('.dbx-rights'),null);
-  await click('Test');
+  await click('Preview');
   assert.equal(document.querySelectorAll('.dbx-source').length,1);
   assert.equal(document.querySelectorAll('.dbx-options > div').length,4);
 });
@@ -319,7 +319,7 @@ for (const compact of [false,true]) {
     assert.equal(value.components.at(-1).type,'collapsible');
     await click('Undo');
     await back();
-    await click('Test');
+    await click('Preview');
     const details = document.querySelector('.dbx-fold details');
     assert.equal(details.open,false);
     assert.equal(details.querySelector('summary').textContent,'Need help?Quick guide');
@@ -446,7 +446,7 @@ for (const compact of [false, true]) {
     if (compact) await click(document.querySelector('[aria-label="Back to message"]'));
     await click('Dropdown');
     assert.equal(serialize(value).components[1].components[0].type, 3);
-    await click('Test');
+    await click('Preview');
     await click('Mobile');
     assert.equal(document.querySelector('[role=textbox]'), null);
     assert.ok(document.body.textContent.includes('Welcome'));

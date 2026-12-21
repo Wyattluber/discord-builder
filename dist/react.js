@@ -3655,7 +3655,7 @@ function VisualEditor({
           test(true);
         }, children: [
           /* @__PURE__ */ jsx15(Play, {}),
-          " Test"
+          " Preview"
         ] })
       ] }),
       !testing ? /* @__PURE__ */ jsxs15("div", { className: "ml-auto flex items-center gap-1", children: [

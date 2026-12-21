@@ -387,7 +387,7 @@ export function VisualEditor({ textOnly, preview, compact, automatic, history, i
           <Server/> Server
         </button>}
         <button type="button" aria-pressed={testing} onClick={() => { closePalette(); setDetails(false); test(true); }}>
-          <Play/> Test
+          <Play/> Preview
         </button>
       </div>
       {!testing ? <div className="ml-auto flex items-center gap-1">
