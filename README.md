@@ -211,7 +211,7 @@ branch that project deploys from:
 | Project | Branch | What happens next |
 | --- | --- | --- |
 | `Wyattluber/sorin-support` | `staging` | its pipeline tests, builds and deploys staging; production follows with its next release |
-| `Wyattluber/sorinscriptsdash-jun_2026` | `main` | checked with a build first; Cloudflare Pages deploys |
+| `Wyattluber/sorinscriptsdash-jun_2026` | `staging` | the staging workflow builds and deploys after the project check |
 | `Wyattluber/botvault` | `main` | checked with typecheck and build first; deployed by hand |
 
 The workflow pushes with the `CONSUMER_TOKEN` secret, a fine-grained token
