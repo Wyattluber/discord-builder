@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Box, ChevronDown, ChevronRight, Layers, Play, Server, ShieldCheck, SlidersHorizontal, GripVertical, LockKeyhole, Percent, Plus, Redo2, Trash2, Undo2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Box, ChevronDown, ChevronRight, Layers, Play, Server, ShieldCheck, SlidersHorizontal, GripVertical, LockKeyhole, Percent, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
 import { useVisualEmbeds, type EmbedSelection } from "./VisualEmbeds";
 import { useBuilderIntegrations } from "./context";
 import { orderPins, pinOf, pinRank, type Pin } from "./pins";
@@ -85,8 +85,21 @@ type Selection = EmbedSelection & { item?: string; button?: string; line?: numbe
 const labels = { ...BLOCK_LABELS, text: "Text" };
 const isContainer = (n: RootNode): n is ContainerNode => n.type === "container";
 
-export function VisualEditor({ textOnly, preview, compact, automatic, history, issues, usage, onUpload, onUploadFile,
+export function VisualEditor({ textOnly, preview, compact: viewportCompact, automatic, history, issues, usage, onUpload, onUploadFile,
   updateNode, deleteNode, addRoot, addChild, moveFor, formatSwitch, templateView, paletteOpen, closePalette, openPalette }: Props) {
+  // A phone in desktop mode may have room for both panes. Conversely, a
+  // dialog can be narrow even on a desktop. Measure the editor itself.
+  const studio = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState<boolean>();
+  const compact = narrow ?? viewportCompact;
+  useEffect(() => {
+    if (!studio.current || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width > 0) setNarrow(entry.contentRect.width < 880);
+    });
+    observer.observe(studio.current);
+    return () => observer.disconnect();
+  }, []);
   const { actionEditor } = useBuilderIntegrations();
   const { model, variables, watermark } = preview;
   const roots = automatic.length ? [...model.components, ...automatic] : model.components;
@@ -110,7 +123,8 @@ export function VisualEditor({ textOnly, preview, compact, automatic, history, i
   const move = selected && moveFor(zone, selected.id);
   const source = selected?.type === "slot" ? sources.find(s => s.key === selected.source) : undefined;
   const implicit = selected?.type === "slot" && automatic.includes(selected);
-  const side = compact && (details || paletteOpen);
+  const back = useRef<HTMLButtonElement>(null);
+  const revealBlock = useRef(false);
   const name = (c: ContainerNode) => "Container " + (containers.indexOf(c) + 1);
   const line = selection.line ?? 0;
   const embeds = useVisualEmbeds({
@@ -122,17 +136,42 @@ export function VisualEditor({ textOnly, preview, compact, automatic, history, i
       focusNew.current = focus;
     },
   });
+  const hasSelection = !!(selected || embeds?.title);
+  const side = compact && (paletteOpen || (details && hasSelection));
+  useEffect(() => {
+    if (!compact || !hasSelection) setDetails(false);
+  }, [compact, hasSelection]);
+  useEffect(() => {
+    if (side) {
+      back.current?.focus({ preventScroll: true });
+      // A long inspector can inherit the scroll offset of a long message.
+      const nav = back.current?.parentElement;
+      const panel = nav?.parentElement;
+      if (nav && panel && panel.getBoundingClientRect().top < nav.getBoundingClientRect().top) {
+        panel.scrollIntoView({ block: "start" });
+      }
+    }
+  }, [side]);
   const raw = embeds?.text?.value ?? (selected?.type === "text" ? selected.content : selected?.type === "section" ? selected.texts[line] : undefined);
 
   function pick(n: RootNode, sub: Omit<Selection, "id"> = {}, added = false) {
     focusNew.current = added && (n.type === "text" || n.type === "section");
     select({ id: n.id, ...sub });
-    setDetails(compact && n.type !== "text" && (n.type !== "section" || !added && sub.line == null));
+    // Structural blocks are usable immediately. Keep the insertion visible.
+    const structural = added && (n.type === "container" || n.type === "separator");
+    revealBlock.current = structural;
+    setDetails(compact && !structural && n.type !== "text" && (n.type !== "section" || !added && sub.line == null));
     closePalette();
   }
 
   useEffect(() => {
     if (side || testing) return;
+    if (revealBlock.current) {
+      revealBlock.current = false;
+      const block = studio.current?.querySelector<HTMLElement>('.dbx-block[data-selected=true], .dbx-buttons [aria-pressed=true], .dbx-embed-line[data-editing=true]');
+      block?.scrollIntoView({ block: "nearest" });
+      studio.current?.querySelector<HTMLButtonElement>(".dbx-sheet-toggle")?.focus({ preventScroll: true });
+    }
     if (pendingEdit.current) {
       const { text, caret } = pendingEdit.current;
       pendingEdit.current = null;
@@ -376,7 +415,7 @@ export function VisualEditor({ textOnly, preview, compact, automatic, history, i
   const title = embeds?.title ?? (selected?.type === "action_row"
     ? selected.select ? "Dropdown" : (selected.buttons.find(b => b.id === selection.button) ?? selected.buttons[0])?.label || "Button"
     : source?.label ?? (selected && labels[selected.type]));
-  return <div className="dbx-studio">
+  return <div className="dbx-studio" ref={studio} data-compact={compact}>
     <div className="dbx-tools">
       {formatSwitch}
       <div className="dbx-modes">
@@ -409,10 +448,16 @@ export function VisualEditor({ textOnly, preview, compact, automatic, history, i
         <div className="dbx-add"><AddComponentCards kinds={[...ROOT_BLOCK_KINDS, ...extra]} onAdd={k => pick(addRoot(k), {}, true)}/></div>}
       </div>
       <div className="dbx-side" hidden={compact && !side}>
-        <div className="dbx-caption">Settings
-          {compact && <button type="button" className={icon} aria-label="Back to message"
-            onClick={() => { setDetails(false); closePalette(); }}><X size={15}/></button>}
-        </div>
+        {compact ? <div className="dbx-settings-nav">
+          <button type="button" ref={back} aria-label="Back to message" onClick={() => {
+            revealBlock.current = true;
+            setDetails(false);
+            closePalette();
+          }}>
+            <ArrowLeft size={18} aria-hidden/> Back to message
+          </button>
+          <span>Settings</span>
+        </div> : <div className="dbx-caption">Settings</div>}
         {paletteOpen && <VariablePalette variables={variables ?? []} onClose={closePalette} onInsert={raw != null ? insert : undefined}/>}
         {embeds?.title ? embeds.inspector(variableButton) : selected && move ? <div key={selected.id} className="dbx-inspector">
           <div className="dbx-path">
@@ -453,8 +498,8 @@ export function VisualEditor({ textOnly, preview, compact, automatic, history, i
           </button>}
         </div> : <div className="dbx-inspector text-muted-foreground">Select a block to edit it. Write directly in the message.</div>}
       </div>
-      {compact && (selected || embeds?.title) && !side && <button type="button" className="dbx-sheet-toggle" onClick={() => setDetails(true)}>
-        <SlidersHorizontal size={15}/> {title} · Settings
+      {compact && hasSelection && !side && <button type="button" className="dbx-sheet-toggle" onClick={() => setDetails(true)}>
+        <SlidersHorizontal size={16}/> <span>{selected?.type === "container" ? name(selected) : title} · Settings</span> <ChevronRight size={16}/>
       </button>}
     </div> : <div className={device === "mobile" ? "mx-auto max-w-[390px]" : "mx-auto max-w-3xl"}>
       <div className="dbx-test" onClickCapture={e => {

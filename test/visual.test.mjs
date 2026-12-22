@@ -22,6 +22,78 @@ async function click(target) {
   await act(async () => element.click());
 }
 
+test('visual layout follows editor width even in a compact viewport', async t => {
+  window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
+  let measure;
+  const previous = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    constructor(callback) { this.callback = callback; }
+    observe(element) {
+      if (element.classList.contains('dbx-studio')) {
+        measure = width => act(async () => this.callback([{ contentRect: { width } }]));
+      }
+    }
+    disconnect() {}
+  };
+  const root = createRoot(document.getElementById('app'));
+  t.after(async () => {
+    await act(async () => root.unmount());
+    if (previous) globalThis.ResizeObserver = previous;
+    else delete globalThis.ResizeObserver;
+  });
+  await act(async () => root.render(createElement(DiscordMessageBuilder, {
+    editor: 'visual', value: { components: [makeContainer()] }, onChange() {},
+  })));
+  const message = document.querySelector('.dbx-workspace').firstElementChild;
+  const settings = document.querySelector('.dbx-side');
+  await measure(898);
+  await click('Container 1');
+  assert.equal(message.hidden, false);
+  assert.equal(settings.hidden, false);
+  await measure(340);
+  assert.equal(settings.hidden, true);
+  await click('Container 1');
+  assert.equal(message.hidden, true);
+  await measure(898);
+  assert.equal(message.hidden, false);
+  assert.equal(settings.hidden, false);
+  await measure(340);
+  assert.equal(message.hidden, false);
+});
+
+test('compact structural inserts keep the canvas visible and settings have a visible way back', async t => {
+  window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
+  const root = createRoot(document.getElementById('app'));
+  t.after(() => act(async () => root.unmount()));
+  let value = { components: [makeContainer()] };
+  const render = () => root.render(createElement(DiscordMessageBuilder, {
+    editor: 'visual', value, onChange: next => { value = next; render(); },
+  }));
+  await act(async () => render());
+  const message = document.querySelector('.dbx-workspace').firstElementChild;
+  const settings = document.querySelector('.dbx-side');
+  await click('Container');
+  assert.equal(message.hidden, false);
+  assert.equal(settings.hidden, true);
+  assert.equal(value.components.length, 2);
+  assert.ok(button('Container 2 · Settings'));
+  await click('Container 2 · Settings');
+  assert.equal(message.hidden, true);
+  assert.equal(settings.hidden, false);
+  assert.equal(document.activeElement, button('Back to message'));
+  await click('Back to message');
+  assert.equal(message.hidden, false);
+  assert.equal(document.activeElement, button('Container 2 · Settings'));
+  assert.equal(value.components.length, 2);
+  await click('Separator');
+  assert.equal(message.hidden, false);
+  assert.equal(settings.hidden, true);
+  await click('Separator · Settings');
+  await click('Undo');
+  assert.equal(message.hidden, false);
+  assert.equal(settings.hidden, true);
+});
+
 for (const compact of [false, true]) {
   test('visual edits survive switching to classic (' + (compact ? 'compact' : 'desktop') + ')', async t => {
     window.matchMedia = () => ({ matches: compact, addEventListener() {}, removeEventListener() {} });

@@ -2360,7 +2360,7 @@ function BlockCard({
 
 // src/VisualEditor.tsx
 import { useEffect as useEffect6, useRef as useRef7, useState as useState9 } from "react";
-import { ArrowDown as ArrowDown4, ArrowUp as ArrowUp4, Box as Box2, ChevronDown as ChevronDown4, ChevronRight as ChevronRight3, Layers as Layers3, Play, Server, ShieldCheck, SlidersHorizontal as SlidersHorizontal2, GripVertical as GripVertical3, LockKeyhole as LockKeyhole2, Percent as Percent2, Plus as Plus4, Redo2, Trash2 as Trash25, Undo2, X as X4 } from "lucide-react";
+import { ArrowDown as ArrowDown4, ArrowLeft, ArrowUp as ArrowUp4, Box as Box2, ChevronDown as ChevronDown4, ChevronRight as ChevronRight3, Layers as Layers3, Play, Server, ShieldCheck, SlidersHorizontal as SlidersHorizontal2, GripVertical as GripVertical3, LockKeyhole as LockKeyhole2, Percent as Percent2, Plus as Plus4, Redo2, Trash2 as Trash25, Undo2 } from "lucide-react";
 
 // src/VisualEmbeds.tsx
 import { ArrowDown as ArrowDown3, ArrowUp as ArrowUp3, ChevronRight, GripVertical as GripVertical2, LayoutPanelTop as LayoutPanelTop2, MousePointerClick as MousePointerClick2, Plus as Plus3, SlidersHorizontal, Trash2 as Trash24 } from "lucide-react";
@@ -3216,7 +3216,7 @@ var isContainer = (n2) => n2.type === "container";
 function VisualEditor({
   textOnly,
   preview,
-  compact,
+  compact: viewportCompact,
   automatic,
   history,
   issues,
@@ -3234,6 +3234,17 @@ function VisualEditor({
   closePalette,
   openPalette
 }) {
+  const studio = useRef7(null);
+  const [narrow, setNarrow] = useState9();
+  const compact = narrow ?? viewportCompact;
+  useEffect6(() => {
+    if (!studio.current || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width > 0) setNarrow(entry.contentRect.width < 880);
+    });
+    observer.observe(studio.current);
+    return () => observer.disconnect();
+  }, []);
   const { actionEditor } = useBuilderIntegrations();
   const { model, variables, watermark } = preview;
   const roots = automatic.length ? [...model.components, ...automatic] : model.components;
@@ -3257,7 +3268,8 @@ function VisualEditor({
   const move = selected && moveFor(zone, selected.id);
   const source = selected?.type === "slot" ? sources.find((s2) => s2.key === selected.source) : void 0;
   const implicit = selected?.type === "slot" && automatic.includes(selected);
-  const side = compact && (details || paletteOpen);
+  const back = useRef7(null);
+  const revealBlock = useRef7(false);
   const name = (c2) => "Container " + (containers.indexOf(c2) + 1);
   const line = selection.line ?? 0;
   const embeds = useVisualEmbeds({
@@ -3275,15 +3287,38 @@ function VisualEditor({
       focusNew.current = focus;
     }
   });
+  const hasSelection = !!(selected || embeds?.title);
+  const side = compact && (paletteOpen || details && hasSelection);
+  useEffect6(() => {
+    if (!compact || !hasSelection) setDetails(false);
+  }, [compact, hasSelection]);
+  useEffect6(() => {
+    if (side) {
+      back.current?.focus({ preventScroll: true });
+      const nav = back.current?.parentElement;
+      const panel = nav?.parentElement;
+      if (nav && panel && panel.getBoundingClientRect().top < nav.getBoundingClientRect().top) {
+        panel.scrollIntoView({ block: "start" });
+      }
+    }
+  }, [side]);
   const raw = embeds?.text?.value ?? (selected?.type === "text" ? selected.content : selected?.type === "section" ? selected.texts[line] : void 0);
   function pick(n2, sub = {}, added = false) {
     focusNew.current = added && (n2.type === "text" || n2.type === "section");
     select({ id: n2.id, ...sub });
-    setDetails(compact && n2.type !== "text" && (n2.type !== "section" || !added && sub.line == null));
+    const structural = added && (n2.type === "container" || n2.type === "separator");
+    revealBlock.current = structural;
+    setDetails(compact && !structural && n2.type !== "text" && (n2.type !== "section" || !added && sub.line == null));
     closePalette();
   }
   useEffect6(() => {
     if (side || testing) return;
+    if (revealBlock.current) {
+      revealBlock.current = false;
+      const block = studio.current?.querySelector(".dbx-block[data-selected=true], .dbx-buttons [aria-pressed=true], .dbx-embed-line[data-editing=true]");
+      block?.scrollIntoView({ block: "nearest" });
+      studio.current?.querySelector(".dbx-sheet-toggle")?.focus({ preventScroll: true });
+    }
     if (pendingEdit.current) {
       const { text, caret } = pendingEdit.current;
       pendingEdit.current = null;
@@ -3634,7 +3669,7 @@ function VisualEditor({
     }
   );
   const title = embeds?.title ?? (selected?.type === "action_row" ? selected.select ? "Dropdown" : (selected.buttons.find((b2) => b2.id === selection.button) ?? selected.buttons[0])?.label || "Button" : source?.label ?? (selected && labels[selected.type]));
-  return /* @__PURE__ */ jsxs15("div", { className: "dbx-studio", children: [
+  return /* @__PURE__ */ jsxs15("div", { className: "dbx-studio", ref: studio, "data-compact": compact, children: [
     /* @__PURE__ */ jsxs15("div", { className: "dbx-tools", children: [
       formatSwitch,
       /* @__PURE__ */ jsxs15("div", { className: "dbx-modes", children: [
@@ -3682,22 +3717,17 @@ function VisualEditor({
         textOnly ? null : embeds ? embeds.addBar(() => pick(addRoot("action_row"), {}, true)) : /* @__PURE__ */ jsx15("div", { className: "dbx-add", children: /* @__PURE__ */ jsx15(AddComponentCards, { kinds: [...ROOT_BLOCK_KINDS, ...extra], onAdd: (k) => pick(addRoot(k), {}, true) }) })
       ] }),
       /* @__PURE__ */ jsxs15("div", { className: "dbx-side", hidden: compact && !side, children: [
-        /* @__PURE__ */ jsxs15("div", { className: "dbx-caption", children: [
-          "Settings",
-          compact && /* @__PURE__ */ jsx15(
-            "button",
-            {
-              type: "button",
-              className: icon,
-              "aria-label": "Back to message",
-              onClick: () => {
-                setDetails(false);
-                closePalette();
-              },
-              children: /* @__PURE__ */ jsx15(X4, { size: 15 })
-            }
-          )
-        ] }),
+        compact ? /* @__PURE__ */ jsxs15("div", { className: "dbx-settings-nav", children: [
+          /* @__PURE__ */ jsxs15("button", { type: "button", ref: back, "aria-label": "Back to message", onClick: () => {
+            revealBlock.current = true;
+            setDetails(false);
+            closePalette();
+          }, children: [
+            /* @__PURE__ */ jsx15(ArrowLeft, { size: 18, "aria-hidden": true }),
+            " Back to message"
+          ] }),
+          /* @__PURE__ */ jsx15("span", { children: "Settings" })
+        ] }) : /* @__PURE__ */ jsx15("div", { className: "dbx-caption", children: "Settings" }),
         paletteOpen && /* @__PURE__ */ jsx15(VariablePalette, { variables: variables ?? [], onClose: closePalette, onInsert: raw != null ? insert : void 0 }),
         embeds?.title ? embeds.inspector(variableButton) : selected && move ? /* @__PURE__ */ jsxs15("div", { className: "dbx-inspector", children: [
           /* @__PURE__ */ jsxs15("div", { className: "dbx-path", children: [
@@ -3765,11 +3795,15 @@ function VisualEditor({
           )
         ] }, selected.id) : /* @__PURE__ */ jsx15("div", { className: "dbx-inspector text-muted-foreground", children: "Select a block to edit it. Write directly in the message." })
       ] }),
-      compact && (selected || embeds?.title) && !side && /* @__PURE__ */ jsxs15("button", { type: "button", className: "dbx-sheet-toggle", onClick: () => setDetails(true), children: [
-        /* @__PURE__ */ jsx15(SlidersHorizontal2, { size: 15 }),
+      compact && hasSelection && !side && /* @__PURE__ */ jsxs15("button", { type: "button", className: "dbx-sheet-toggle", onClick: () => setDetails(true), children: [
+        /* @__PURE__ */ jsx15(SlidersHorizontal2, { size: 16 }),
         " ",
-        title,
-        " \xB7 Settings"
+        /* @__PURE__ */ jsxs15("span", { children: [
+          selected?.type === "container" ? name(selected) : title,
+          " \xB7 Settings"
+        ] }),
+        " ",
+        /* @__PURE__ */ jsx15(ChevronRight3, { size: 16 })
       ] })
     ] }) : /* @__PURE__ */ jsxs15("div", { className: device === "mobile" ? "mx-auto max-w-[390px]" : "mx-auto max-w-3xl", children: [
       /* @__PURE__ */ jsx15("div", { className: "dbx-test", onClickCapture: (e2) => {
