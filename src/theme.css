@@ -213,6 +213,13 @@
 .dbx-item-tools button, .dbx-item-tabs button { border-radius: 6px; background: #2a263c; min-width: 30px; min-height: 30px; justify-content: center; padding: 5px 8px; color: #ded8ed; font-size: 12px; }
 .dbx-item-tools button:disabled { opacity: .35; }
 .dbx-item-tabs button[aria-pressed=true] { background: #8b35e0; color: white; }
+/* Device simulation is local to Preview. The host modal never needs to pan. */
+.dbx-device { width: 100%; min-width: 0; margin-inline: auto; }
+.dbx-device-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 8px; }
+.dbx-device-size, .dbx-device-size span, .dbx-device-size button { display: flex; align-items: center; gap: 6px; }
+.dbx-device-size { justify-content: space-between; min-height: 36px; margin: -4px 0 4px; color: var(--studio-dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dbx-device-size button { min-height: 36px; padding-inline: 9px; color: var(--studio-action); border-radius: 7px; }
+.dbx-device-size button:hover { background: #302944; }
 .dbx-test a { pointer-events: none; }
 
 /* Classic messages use the same studio and controls as V2 blocks. */

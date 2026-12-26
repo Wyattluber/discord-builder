@@ -2360,7 +2360,7 @@ function BlockCard({
 
 // src/VisualEditor.tsx
 import { useEffect as useEffect6, useRef as useRef7, useState as useState9 } from "react";
-import { ArrowDown as ArrowDown4, ArrowLeft, ArrowUp as ArrowUp4, Box as Box2, ChevronDown as ChevronDown4, ChevronRight as ChevronRight3, Layers as Layers3, Play, Server, ShieldCheck, SlidersHorizontal as SlidersHorizontal2, GripVertical as GripVertical3, LockKeyhole as LockKeyhole2, Percent as Percent2, Plus as Plus4, Redo2, Trash2 as Trash25, Undo2 } from "lucide-react";
+import { ArrowDown as ArrowDown4, ArrowLeft, ArrowUp as ArrowUp4, Box as Box2, ChevronDown as ChevronDown4, ChevronRight as ChevronRight3, Layers as Layers3, Monitor, Play, Server, Smartphone, ZoomIn, ZoomOut, ShieldCheck, SlidersHorizontal as SlidersHorizontal2, GripVertical as GripVertical3, LockKeyhole as LockKeyhole2, Percent as Percent2, Plus as Plus4, Redo2, Trash2 as Trash25, Undo2 } from "lucide-react";
 
 // src/VisualEmbeds.tsx
 import { ArrowDown as ArrowDown3, ArrowUp as ArrowUp3, ChevronRight, GripVertical as GripVertical2, LayoutPanelTop as LayoutPanelTop2, MousePointerClick as MousePointerClick2, Plus as Plus3, SlidersHorizontal, Trash2 as Trash24 } from "lucide-react";
@@ -3210,6 +3210,8 @@ function useVisualHistory(value, change, active, admin = false, automatic = []) 
     redo: valid && h2.future.length ? () => apply(h2.future.pop(), h2.past) : void 0
   };
 }
+var desktopWidth = 768;
+var mobileWidth = 390;
 var icon = "dbx-icon";
 var labels = { ...BLOCK_LABELS, text: "Text" };
 var isContainer = (n2) => n2.type === "container";
@@ -3235,12 +3237,12 @@ function VisualEditor({
   openPalette
 }) {
   const studio = useRef7(null);
-  const [narrow, setNarrow] = useState9();
-  const compact = narrow ?? viewportCompact;
+  const [width, setWidth] = useState9();
+  const compact = width == null ? viewportCompact : width < 880;
   useEffect6(() => {
     if (!studio.current || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(([entry]) => {
-      if (entry.contentRect.width > 0) setNarrow(entry.contentRect.width < 880);
+      if (entry.contentRect.width > 0) setWidth(entry.contentRect.width);
     });
     observer.observe(studio.current);
     return () => observer.disconnect();
@@ -3254,7 +3256,16 @@ function VisualEditor({
   const containers = roots.filter(isContainer);
   const markedContainer = preview.watermarkPosition === "last-container" ? containers.at(-1) : model.components.at(-1);
   const [testing, test] = useState9(false);
-  const [device, setDevice] = useState9("desktop");
+  const [selectedDevice, selectDevice] = useState9();
+  const [actualSize, setActualSize] = useState9(false);
+  const device = selectedDevice ?? ((width == null ? viewportCompact : width < 560) ? "mobile" : "desktop");
+  const available = width ?? desktopWidth;
+  const previewWidth = device === "mobile" ? Math.min(available, mobileWidth) : desktopWidth;
+  const fit = Math.min(1, available / previewWidth);
+  function setDevice(next) {
+    selectDevice(next);
+    if (device !== next) setActualSize(false);
+  }
   const [selection, select] = useState9({});
   const [details, setDetails] = useState9(false);
   const [over, setOver] = useState9("");
@@ -3653,6 +3664,7 @@ function VisualEditor({
     }
     closePalette();
     setDetails(false);
+    setActualSize(false);
     test(false);
   }
   const variableButton = raw != null && !!variables?.length && /* @__PURE__ */ jsxs15(
@@ -3805,13 +3817,36 @@ function VisualEditor({
         " ",
         /* @__PURE__ */ jsx15(ChevronRight3, { size: 16 })
       ] })
-    ] }) : /* @__PURE__ */ jsxs15("div", { className: device === "mobile" ? "mx-auto max-w-[390px]" : "mx-auto max-w-3xl", children: [
-      /* @__PURE__ */ jsx15("div", { className: "dbx-test", onClickCapture: (e2) => {
+    ] }) : /* @__PURE__ */ jsxs15("div", { className: "dbx-device", style: { maxWidth: previewWidth }, children: [
+      available < desktopWidth && /* @__PURE__ */ jsxs15("div", { className: "dbx-device-size", children: [
+        /* @__PURE__ */ jsxs15("span", { children: [
+          device === "mobile" ? /* @__PURE__ */ jsx15(Smartphone, { size: 14 }) : /* @__PURE__ */ jsx15(Monitor, { size: 14 }),
+          " ",
+          Math.round(previewWidth),
+          " px"
+        ] }),
+        fit < 1 && /* @__PURE__ */ jsxs15(
+          "button",
+          {
+            type: "button",
+            "aria-label": actualSize ? "Fit preview to width" : "View at actual size",
+            title: actualSize ? "Fit preview to width" : "View at actual size",
+            onClick: () => setActualSize(!actualSize),
+            children: [
+              actualSize ? /* @__PURE__ */ jsx15(ZoomOut, { size: 15 }) : /* @__PURE__ */ jsx15(ZoomIn, { size: 15 }),
+              " ",
+              actualSize ? 100 : Math.round(fit * 100),
+              "%"
+            ]
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsx15("div", { className: "dbx-device-scroll", tabIndex: actualSize && fit < 1 ? 0 : void 0, children: /* @__PURE__ */ jsx15("div", { className: "dbx-test", style: { width: previewWidth, zoom: actualSize ? 1 : fit }, onClickCapture: (e2) => {
         if (!e2.target.closest(".dbx-fold summary, .dbx-source summary")) {
           e2.preventDefault();
           e2.stopPropagation();
         }
-      }, children: /* @__PURE__ */ jsx15(DiscordPreview, { ...preview }) }),
+      }, children: /* @__PURE__ */ jsx15(DiscordPreview, { ...preview }) }) }),
       /* @__PURE__ */ jsx15("p", { className: "mt-2 text-xs text-muted-foreground", children: "Discord may show the message slightly differently on some devices." })
     ] }),
     issues.map((issue, i2) => /* @__PURE__ */ jsxs15("p", { className: issue.level === "error" ? "text-xs text-red-400" : "text-xs text-amber-400", children: [

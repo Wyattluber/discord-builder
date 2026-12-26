@@ -59,6 +59,31 @@ test('visual layout follows editor width even in a compact viewport', async t =>
   assert.equal(settings.hidden, false);
   await measure(340);
   assert.equal(message.hidden, false);
+
+  // The dialog may be much narrower than both device sizes.
+  await click('Preview');
+  const preview = document.querySelector('.dbx-test');
+  assert.equal(button('Mobile').getAttribute('aria-pressed'), 'true');
+  assert.equal(preview.style.width, '340px');
+  await click('PC');
+  assert.equal(preview.style.width, '768px');
+  assert.equal(Number(preview.style.zoom), 340 / 768);
+  await click('View at actual size');
+  assert.equal(Number(preview.style.zoom), 1);
+  await click('Fit preview to width');
+  assert.equal(Number(preview.style.zoom), 340 / 768);
+  await click('View at actual size');
+  await click('Mobile');
+  await click('PC');
+  assert.equal(Number(preview.style.zoom), 340 / 768);
+  await measure(898);
+  assert.equal(preview.style.width, '768px');
+  assert.equal(Number(preview.style.zoom), 1);
+  assert.equal(button('View at actual size'), undefined);
+  await click('Mobile');
+  assert.equal(preview.style.width, '390px');
+  await measure(300);
+  assert.equal(preview.style.width, '300px');
 });
 
 test('compact structural inserts keep the canvas visible and settings have a visible way back', async t => {

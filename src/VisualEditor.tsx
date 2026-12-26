@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, Box, ChevronDown, ChevronRight, Layers, Play, Server, ShieldCheck, SlidersHorizontal, GripVertical, LockKeyhole, Percent, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Box, ChevronDown, ChevronRight, Layers, Monitor, Play, Server, Smartphone, ZoomIn, ZoomOut, ShieldCheck, SlidersHorizontal, GripVertical, LockKeyhole, Percent, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
 import { useVisualEmbeds, type EmbedSelection } from "./VisualEmbeds";
 import { useBuilderIntegrations } from "./context";
 import { orderPins, pinOf, pinRank, type Pin } from "./pins";
@@ -80,6 +80,8 @@ type Props = {
   openPalette(): void;
 };
 
+const desktopWidth = 768;
+const mobileWidth = 390;
 const icon = "dbx-icon";
 type Selection = EmbedSelection & { item?: string; button?: string; line?: number };
 const labels = { ...BLOCK_LABELS, text: "Text" };
@@ -90,12 +92,12 @@ export function VisualEditor({ textOnly, preview, compact: viewportCompact, auto
   // A phone in desktop mode may have room for both panes. Conversely, a
   // dialog can be narrow even on a desktop. Measure the editor itself.
   const studio = useRef<HTMLDivElement>(null);
-  const [narrow, setNarrow] = useState<boolean>();
-  const compact = narrow ?? viewportCompact;
+  const [width, setWidth] = useState<number>();
+  const compact = width == null ? viewportCompact : width < 880;
   useEffect(() => {
     if (!studio.current || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(([entry]) => {
-      if (entry.contentRect.width > 0) setNarrow(entry.contentRect.width < 880);
+      if (entry.contentRect.width > 0) setWidth(entry.contentRect.width);
     });
     observer.observe(studio.current);
     return () => observer.disconnect();
@@ -109,7 +111,16 @@ export function VisualEditor({ textOnly, preview, compact: viewportCompact, auto
   const containers = roots.filter(isContainer);
   const markedContainer = preview.watermarkPosition === "last-container" ? containers.at(-1) : model.components.at(-1);
   const [testing, test] = useState(false);
-  const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+  const [selectedDevice, selectDevice] = useState<"desktop" | "mobile">();
+  const [actualSize, setActualSize] = useState(false);
+  const device = selectedDevice ?? ((width == null ? viewportCompact : width < 560) ? "mobile" : "desktop");
+  const available = width ?? desktopWidth;
+  const previewWidth = device === "mobile" ? Math.min(available, mobileWidth) : desktopWidth;
+  const fit = Math.min(1, available / previewWidth);
+  function setDevice(next: "desktop" | "mobile") {
+    selectDevice(next);
+    if (device !== next) setActualSize(false);
+  }
   const [selection, select] = useState<Selection>({});
   const [details, setDetails] = useState(false);
   const [over, setOver] = useState("");
@@ -407,6 +418,7 @@ export function VisualEditor({ textOnly, preview, compact: viewportCompact, auto
     }
     closePalette();
     setDetails(false);
+    setActualSize(false);
     test(false);
   }
 
@@ -501,13 +513,24 @@ export function VisualEditor({ textOnly, preview, compact: viewportCompact, auto
       {compact && hasSelection && !side && <button type="button" className="dbx-sheet-toggle" onClick={() => setDetails(true)}>
         <SlidersHorizontal size={16}/> <span>{selected?.type === "container" ? name(selected) : title} · Settings</span> <ChevronRight size={16}/>
       </button>}
-    </div> : <div className={device === "mobile" ? "mx-auto max-w-[390px]" : "mx-auto max-w-3xl"}>
-      <div className="dbx-test" onClickCapture={e => {
-        if (!(e.target as Element).closest(".dbx-fold summary, .dbx-source summary")) {
-          e.preventDefault();
-          e.stopPropagation();
-        }
-      }}><DiscordPreview {...preview}/></div>
+    </div> : <div className="dbx-device" style={{ maxWidth: previewWidth }}>
+      {available < desktopWidth && <div className="dbx-device-size">
+        <span>{device === "mobile" ? <Smartphone size={14}/> : <Monitor size={14}/>} {Math.round(previewWidth)} px</span>
+        {fit < 1 && <button type="button" aria-label={actualSize ? "Fit preview to width" : "View at actual size"}
+          title={actualSize ? "Fit preview to width" : "View at actual size"} onClick={() => setActualSize(!actualSize)}>
+          {actualSize ? <ZoomOut size={15}/> : <ZoomIn size={15}/>} {actualSize ? 100 : Math.round(fit * 100)}%
+        </button>}
+      </div>}
+      {/* Lay out at desktop width before scaling. Zoom keeps the scroll height
+          in sync with late-loading media and collapsible sections. */}
+      <div className="dbx-device-scroll" tabIndex={actualSize && fit < 1 ? 0 : undefined}>
+        <div className="dbx-test" style={{ width: previewWidth, zoom: actualSize ? 1 : fit }} onClickCapture={e => {
+          if (!(e.target as Element).closest(".dbx-fold summary, .dbx-source summary")) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }}><DiscordPreview {...preview}/></div>
+      </div>
       <p className="mt-2 text-xs text-muted-foreground">Discord may show the message slightly differently on some devices.</p>
     </div>}
     {issues.map((issue, i) => <p key={i} className={issue.level === "error" ? "text-xs text-red-400" : "text-xs text-amber-400"}>
